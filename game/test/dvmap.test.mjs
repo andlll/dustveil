@@ -112,6 +112,25 @@ test("§9.339 le porte dove una strada attraversa le mura (roadGates)", async ()
   assert.equal(roadGates([e], [{ pts: [[100, 100], [200, 200]] }]).n, 0);
 });
 
+// [§9.343] la porta nell'editor: placeGate la mette o la sposta (mai la
+// toglie: si sceglie con gateAt e si toglie con Canc); gateEnds i suoi
+// estremi sull'asse; un tratto troppo corto non la prende
+test("§9.343 la porta dell'editor (placeGate, gateAt, gateEnds)", async () => {
+  const { placeGate, gateAt, gateEnds } = await import("../src/editcinta.js");
+  const e = { side: "red", nodes: [[2400, 2850], [2980, 2760], [3333, 2964]], faces: ["int", "est"], gates: [] };
+  assert.deepEqual(placeGate(e, 0, 0.5), [[0, 0.5]]);
+  const f = { ...e, gates: [[0, 0.5]] };
+  assert.deepEqual(placeGate(f, 0, 0.52), [[0, 0.52]]); // (vicino alla sua: si sposta, non si toglie)
+  assert.deepEqual(placeGate(f, 1, 0.5), [[0, 0.5], [1, 0.5]]);
+  const q = gateEnds(f, 0, 0.5);
+  assert.ok(q && Math.abs((q[0][0] + q[1][0]) / 2 - 2690) < 2);
+  assert.deepEqual(gateAt([f], 2690, 2805, 20) && [gateAt([f], 2690, 2805, 20).e, gateAt([f], 2690, 2805, 20).seg], [f, 0]);
+  assert.equal(gateAt([f], 2450, 2842, 20), null); // (sul tratto, lontano dalla porta)
+  const short = { side: "red", nodes: [[2400, 2850], [2510, 2833]], faces: ["est"], gates: [] };
+  assert.equal(placeGate(short, 0, 0.5), null);
+  assert.equal(cleanCinta({ ...f, gates: placeGate(f, 1, 0.5) }, () => true).gates.length, 2);
+});
+
 // [§9.340] la simmetria delle mura: la gemella specchiata, dell'altra parte,
 // sempre nelle 6 direzioni (passa cleanCinta); le facce uguali con lo
 // specchio orizzontale, scambiate col verticale e la diagonale; la porta

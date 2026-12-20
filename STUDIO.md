@@ -19750,3 +19750,41 @@ faccia").
 est a int, nessun fantasma della stalla, al rilascio due cantieri `p8_int`;
 il riquadro col costo (142) e "F: l'altra faccia". `npm test` (219); nel
 browser cinta, hintgap, hover, selstuck.
+
+### 9.343 Editor, "Mura": il pulsante della porta, con l'anteprima
+
+Richiesta dell'autore: "mettiamo un pulsante fisico porta nella schermata
+delle mura richiamabile con q e mettiamo l'anteprima. Per cancellare la
+porta bisogna selezionarla e premere canc e il tratto diventa un muro come
+prima". Prima (§9.337) Q metteva, spostava o toglieva la porta sul tratto
+sotto il puntatore, senza vedere prima dove cadeva.
+- Nel riquadro delle mura, fra i pallini della parte e i comandi, il
+  pulsante con l'icona della porta (`cintaLayout gate`; suggerimento
+  "Porta (Q)"). Il pulsante o Q accendono il modo porta (il pulsante
+  diventa chiaro); si spegne con Esc, col destro, o col pulsante o Q di
+  nuovo.
+- Col modo porta acceso, sul tratto piu' vicino al puntatore si vedono le
+  mura come saranno: la porta vera col centro sotto il puntatore (dove la
+  mette `gatePlan`: attaccata alla torretta se il pezzo accanto resterebbe
+  troppo corto) e il suo segno bianco sull'asse; con la simmetria anche la
+  gemella (§9.340). Le mura della mappa si ridisegnano con la porta
+  (`scene.cintaSwap`, ombre comprese), rifatte solo quando il punto
+  cambia. Un tratto troppo corto si colora di rosso e il clic lo dice.
+- Il clic mette la porta, o la sposta se il tratto ne ha gia' una (una
+  per tratto); il modo resta acceso per metterne altre.
+- La porta non si toglie piu' con Q: un clic sulla porta la sceglie (il
+  suo tratto d'asse evidenziato), Canc la toglie e il tratto torna muro,
+  con la gemella; Esc lascia la porta scelta. `toggleGate` diventa
+  `placeGate` (mette o sposta, mai toglie: lo usa anche roadGates,
+  §9.339), con `gateEnds` e `gateAt` (editcinta.js).
+- Testo del riquadro accorciato (due righe anche in tedesco), nuovi i
+  testi del modo porta e della porta scelta, nelle sei lingue.
+
+*Verifiche:* nell'editor col mouse vero, simmetria orizzontale, una catena
+di due tratti: il pulsante accende il modo; col puntatore a un terzo del
+primo tratto l'anteprima c'e' e la mappa non cambia; il clic mette la
+porta sui due lati (attaccata alla torretta), un altro clic la sposta;
+Esc e destro spengono, Q riaccende; clic sulla porta: scelta; Canc la
+toglie dalle due catene, che restano; Ctrl+Z la rimette. Nessun errore.
+`npm test` (220, con placeGate/gateAt/gateEnds); nel browser editor,
+cinta, edinsert, hintgap.

@@ -98,25 +98,41 @@ export function segmentAt(list, x, y, tol) {
 }
 
 // la porta sul tratto `seg` della catena e con il centro a t: le porte
-// nuove (una per tratto: quella che c'era si sposta; un clic vicino a
-// quella che c'e' la toglie); null se il tratto e' troppo corto
-export function toggleGate(e, seg, t) {
-  const gates = (e.gates || []).map((g) => g.slice()), at = gates.findIndex((g) => g[0] === seg);
+// nuove (una per tratto: quella che c'era si sposta); null se il tratto e'
+// troppo corto. ([STUDIO.md §9.343, richiesta dell'autore] non toglie piu'
+// la porta: la porta si sceglie e si toglie con Canc, gateAt)
+function gateSeg(e, seg) {
   let a = e.nodes[seg], b = e.nodes[seg + 1];
+  if (!a || !b) return null;
   if (b[1] > a[1]) [a, b] = [b, a];
-  const mname = wallName(a[0], a[1], b[0], b[1], (e.faces && e.faces[seg]) || "est");
-  const plan = gatePlan(a[0], a[1], b[0], b[1], mname, t, true, true);
-  if (at >= 0) {
-    const was = gatePlan(a[0], a[1], b[0], b[1], mname, gates[at][1], true, true);
-    const glen = was ? was.glen / was.len : 0.3;
-    if (Math.abs(gates[at][1] - t) < glen / 2 + 0.02) { gates.splice(at, 1); return gates; }
-    if (!plan) return null;
-    gates[at] = [seg, Math.round(t * 1000) / 1000];
-    return gates;
-  }
-  if (!plan) return null;
+  return [a, b, wallName(a[0], a[1], b[0], b[1], (e.faces && e.faces[seg]) || "est")];
+}
+export function placeGate(e, seg, t) {
+  const s = gateSeg(e, seg);
+  if (!s || !gatePlan(s[0][0], s[0][1], s[1][0], s[1][1], s[2], t, true, true)) return null;
+  const gates = (e.gates || []).filter((g) => g[0] !== seg).map((g) => g.slice());
   gates.push([seg, Math.round(t * 1000) / 1000]);
   return gates;
+}
+// [§9.343] i due estremi della porta col centro a t sul tratto `seg` (dove
+// la mette gatePlan: verso la torretta se il pezzo accanto resterebbe
+// troppo corto), o null
+export function gateEnds(e, seg, t) {
+  const s = gateSeg(e, seg), p = s && gatePlan(s[0][0], s[0][1], s[1][0], s[1][1], s[2], t, true, true);
+  return p ? [p.a, p.b] : null;
+}
+// [§9.343] la porta sotto (x, y), entro tol dal suo tratto d'asse: { e, seg }, o null
+export function gateAt(list, x, y, tol) {
+  let best = null;
+  for (const e of list || []) for (const [seg, t] of e.gates || []) {
+    const q = gateEnds(e, seg, t);
+    if (!q) continue;
+    const [a, b] = q, vx = b[0] - a[0], vy = b[1] - a[1], l2 = vx * vx + vy * vy || 1;
+    const u = Math.max(0, Math.min(1, ((x - a[0]) * vx + (y - a[1]) * vy) / l2));
+    const d = dhypot(x - (a[0] + vx * u), y - (a[1] + vy * u));
+    if (d < tol && (!best || d < best.d)) best = { e, seg, d };
+  }
+  return best;
 }
 
 // [§9.338, segnalazione dell'autore] cosa c'e' sotto i pezzi e le torrette
@@ -155,7 +171,7 @@ export function underChain(w, list, chain, blocked) {
 // polilinea del sentiero o della strada vengono attraversate mura si crea
 // una porta in quel punto"] Le strade nuove `roads` (le loro polilinee) e le
 // catene `list`: su ogni tratto che una strada attraversa, una porta col
-// centro nel punto d'incrocio (toggleGate: verso la torretta se il pezzo
+// centro nel punto d'incrocio (placeGate: verso la torretta se il pezzo
 // accanto resterebbe troppo corto). Un tratto con gia' una porta, o troppo
 // corto per averne una, resta com'e' (una porta per tratto). { gates: Map
 // catena -> porte nuove, n: quante porte nuove }
@@ -176,11 +192,11 @@ export function roadGates(list, roads) {
     for (let k = 0; k + 1 < e.nodes.length; k++) {
       if (cur.some((g) => g[0] === k)) continue;
       let a = e.nodes[k], b = e.nodes[k + 1];
-      if (b[1] > a[1]) [a, b] = [b, a]; // da quello in basso, come toggleGate
+      if (b[1] > a[1]) [a, b] = [b, a]; // da quello in basso, come placeGate
       let t = null;
       for (const r of roads) for (let j = 0; t === null && j + 1 < r.pts.length; j++) t = crossT(a, b, r.pts[j], r.pts[j + 1]);
       if (t === null) continue;
-      const now = toggleGate({ ...e, gates: cur }, k, t);
+      const now = placeGate({ ...e, gates: cur }, k, t);
       if (!now || now.length <= cur.length) continue;
       cur = now; changed = true; n++;
     }
