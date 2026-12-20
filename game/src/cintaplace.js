@@ -202,6 +202,7 @@ export function cintaPlacer() {
       if (!i.plan || i.plan.short) { i.cost = 0; return; }
       const ch = i.plan.chain;
       i.faces = ch.slice(1).map((b, k) => faceFor(w, ch[k][0], ch[k][1], b[0], b[1]));
+      if (i.flip) i.faces = i.faces.map((f) => (f === "est" ? "int" : "est")); // (§9.342: F, l'altra faccia)
       i.cost = chainCost(w, ch);
       if (!i.blocked) i.blocked = wallBlocked(w); // (§9.338: il terreno, una volta)
       i.free = chainFree(w, ch, i.blocked);
@@ -221,11 +222,17 @@ export function cintaPlacer() {
       if (i.plan && !i.plan.short) confirm(i, w);
     },
     keyboard27(i, w) { stop(i, w); },
+    // [§9.342, richiesta dell'autore: "anche li' sarebbe figo mettere un
+    // tasto per far vedere la faccia opposta sul muro che si sta piazzando"]
+    // F: le facce del muro che si tira passano all'altra (est <-> int); resta
+    // cosi' finche' non si ripreme (anche continuando col Maiusc)
+    // (solo mentre si tira: prima F e' il tasto della stalla, buildings.js)
+    keyPress70(i) { if (i.sx !== null) i.flip = !i.flip; },
     drawGUI(i, w, dr) {
       const title = tr("Wall");
       const desc = i.plan && !i.plan.short ? tr("Release to build. Hold Shift to continue from the last turret.")
         : tr("Press where the wall starts and drag: a turret at every corner.");
-      costPanel(w, dr, title, desc, i.plan && !i.plan.short ? i.cost : TURRET_COST, "ico_stone");
+      costPanel(w, dr, title, desc, i.plan && !i.plan.short ? i.cost : TURRET_COST, "ico_stone", i.sx !== null ? tr("F: other face") : ""); // (§9.342)
     },
   };
 }

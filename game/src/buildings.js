@@ -161,7 +161,11 @@ export function clicker(fam) {
     leftReleased(i, w) { activate(i, w, true); },
     // KeyPress del tasto [C]: lo stesso senza il controllo "un solo placer"
     // (solo la casa lo controlla anche da tastiera)
-    ["keyPress" + d.key](i, w) { activate(i, w, fam === "casa" || !!d.keyCheckOne); },
+    ["keyPress" + d.key](i, w) {
+      // ([§9.342] mentre si tira un muro F gira la faccia: la stalla no)
+      if (d.key === 70 && [...w.all("mura_placer")].some((p) => p.sx !== null && p.sx !== undefined)) return;
+      activate(i, w, fam === "casa" || !!d.keyCheckOne);
+    },
     // Draw [C]: il fantasma dell'edificio sotto il puntatore, rosso se il
     // posto non e' libero.
     draw(i, w, dr) {
@@ -174,8 +178,12 @@ export function clicker(fam) {
     drawGUITop(i, w, dr) {
       if (i.hover !== 1 && i.active !== 1) return;
       const H = w.cam.cssH, P = d.panel;
+      // ([§9.342] le mura: mentre si tira la linea il riquadro e' quello della
+      // linea, cintaplace.js, col costo che cresce e il tasto F; questo lo copriva)
+      const own = !(d.noGhost && [...w.all(placer)].some((p) => p.sx !== null && p.sx !== undefined));
       const title = tr(P.title), desc = tr(P.desc), sc = tr("Shortcut: {key}", { key: P.shortcut[0].slice(-1) });
-      const ex = dr.panelExtra(P.w, title, desc, sc);
+      const ex = own ? dr.panelExtra(P.w, title, desc, sc) : 0;
+      if (own) {
       dr.setAlpha(0.69);
       dr.tooltipBegin(w); // §6.1 n.85
       dr.roundrectColourExt(20, H - 150, P.w + ex, H - 20, P.r || 60, P.r || 60, WHITE, WHITE, false);
@@ -192,6 +200,7 @@ export function clicker(fam) {
       dr.setHalign("right");
       dr.text(P.shortcut[1] + ex, H - 120, sc);
       dr.tooltipEnd(w);
+      }
       const k = buttonAlpha(w.g, d.cost); // §9.93
       dr.setAlpha(0.99 * k);
       dr.circleColour(d.bx, d.by, 30, WHITE, WHITE, false);

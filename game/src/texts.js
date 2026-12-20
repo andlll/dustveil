@@ -1649,8 +1649,6 @@ export const TEXTS = {
     pt: "Desenhe muralhas de pedra ponto a ponto nas seis direções, com uma torre em cada canto; coloque portões nos trechos e escolha o lado.",
     de: "Zeichne Steinmauern Punkt für Punkt in den sechs Richtungen, mit einem Türmchen an jeder Ecke; setze Tore auf die Abschnitte und wähle die Seite.",
     fr: "Trace des remparts de pierre point par point dans les six directions, avec une tourelle à chaque angle ; place des portes sur les tronçons et choisis le camp." },
-  "Red side": { it: "Parte rossa", es: "Bando rojo", pt: "Lado vermelho", de: "Rote Seite", fr: "Camp rouge" },
-  "Blue side": { it: "Parte blu", es: "Bando azul", pt: "Lado azul", de: "Blaue Seite", fr: "Camp bleu" },
   "Click: start (on a turret: from there), then the next turrets; right click or Enter: finish. On a stretch: Q gate, F face. Click a wall: select, Del: delete.": {
     it: "Clic: inizio (su una torretta: da li'), poi le torrette successive; destro o Invio: fine. Su un tratto: Q porta, F faccia. Clic su un muro: sceglie, Canc: cancella.",
     es: "Clic: inicio (en una torreta: desde allí), luego las torretas siguientes; clic derecho o Intro: terminar. En un tramo: Q puerta, F cara. Clic en un muro: elegir, Supr: borrar.",
@@ -1659,6 +1657,7 @@ export const TEXTS = {
     fr: "Clic : début (sur une tourelle : à partir d'elle), puis les tourelles suivantes ; clic droit ou Entrée : fin. Sur un tronçon : Q porte, F face. Clic sur un mur : choisir, Suppr : effacer." },
   "Walls can't go on rivers, mountains or bridges.": { it: "Le mura non vanno su fiumi, montagne o ponti.", es: "Las murallas no pueden ir sobre ríos, montañas o puentes.", pt: "As muralhas não podem ficar sobre rios, montanhas ou pontes.", de: "Mauern gehen nicht auf Flüsse, Berge oder Brücken.", fr: "Les remparts ne vont pas sur les rivières, les montagnes ou les ponts." },
   "Something is in the way of the walls.": { it: "C'e' qualcosa sulla strada delle mura.", es: "Hay algo en el camino de las murallas.", pt: "Há algo no caminho das muralhas.", de: "Etwas steht den Mauern im Weg.", fr: "Quelque chose gêne les remparts." },
+  "F: other face": { it: "F: l'altra faccia", es: "F: la otra cara", pt: "F: a outra face", de: "F: andere Seite", fr: "F : l'autre face" },
   "Gates added: {n}": { it: "Porte aggiunte: {n}", es: "Puertas añadidas: {n}", pt: "Portões adicionados: {n}", de: "Tore hinzugefügt: {n}", fr: "Portes ajoutées : {n}" },
   "Trees removed under the walls: {n}": { it: "Alberi tolti sotto le mura: {n}", es: "Árboles quitados bajo las murallas: {n}", pt: "Árvores removidas sob as muralhas: {n}", de: "Bäume unter den Mauern entfernt: {n}", fr: "Arbres retirés sous les remparts : {n}" },
   "This stretch is too short for a gate.": { it: "Questo tratto e' troppo corto per una porta.", es: "Este tramo es demasiado corto para una puerta.", pt: "Este trecho é curto demais para um portão.", de: "Dieser Abschnitt ist zu kurz für ein Tor.", fr: "Ce tronçon est trop court pour une porte." },

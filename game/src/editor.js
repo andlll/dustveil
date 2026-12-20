@@ -155,8 +155,8 @@ export const TOOLS = ["select", "line", "mountain", "cinta", "brush", "insert", 
 // i tasti 1-6: quelli di prima restano (la gomma e' ancora il 5), la montagna e' il 6 (§9.337: le mura il 7)
 export const TOOL_KEYS = ["select", "line", "brush", "insert", "erase", "mountain", "cinta"];
 export const ACTIONS = ["new", "open", "save", "test", "settings"];
-// [§9.337] lo strumento "Mura": le schede della parte e i comandi
-export const CINTA_LABEL = { red: "Red side", blue: "Blue side" };
+// [§9.337] lo strumento "Mura": i comandi ([§9.341] la parte: l'interruttore
+// dei pallini, come in Inserisci)
 // ([§9.340] due righe: sotto c'e' la riga della simmetria)
 export const CINTA_HINTS = "Click: start (on a turret: from there), then the next turrets; right click or Enter: finish. "
   + "On a stretch: Q gate, F face. Click a wall: select, Del: delete.";
@@ -300,7 +300,7 @@ export const EDITOR_TEXTS = ["Map editor", "Coming soon", "Open map", "This map 
                              "Bouquet", "Particles every 100 x 100 px", ...Object.values(MEADOW_LABEL), "Choose at least one kind of particle.", // §9.216
                              "Too much grass on this map: erase some first.",
                              ...MTN_TEXTS, // §9.214
-                             CINTA_HINTS, ...Object.values(CINTA_LABEL), // §9.337
+                             CINTA_HINTS, // §9.337
                              CINTA_NO_TERRAIN, CINTA_NO_OBJECT, // §9.338
                              "Speed", "Range", "Duration", "Clouds", "Every", // §9.206: la nebbia
                              "Move the pointer: straight or around the corner. Click: place. Right click: cancel.", "Wall",
@@ -790,12 +790,20 @@ export function lineLayout(panel) {
   const tabs = LINE_KINDS.map((kind, k) => ({ kind, x1: x1 + 20 + k * tw + 3, y1: y1 + 62, x2: x1 + 20 + (k + 1) * tw - 3, y2: y1 + 90 }));
   return { tabs, width: B.width, end: B.density };
 }
-// [§9.337] il riquadro delle mura: le schede della parte (rossa, blu) e i comandi
+// [§9.337] il riquadro delle mura: la parte (rossa, blu) e i comandi.
+// [§9.341, richiesta dell'autore: "invece che le scritte Red side e
+// l'equivalente blu usa i pallini come facciamo per lo strumento inserisci
+// oggetto"] la parte e' l'interruttore dei due pallini di Inserisci
+// (paletteLayout side: stesse misure), a sinistra; i comandi accanto
 export function cintaLayout(panel) {
-  const [x1, y1, x2] = panel, tw = (x2 - x1 - 40) / 2;
-  const tabs = CINTA_SIDES.map((side, k) => ({ side, x1: x1 + 20 + k * tw + 3, y1: y1 + 62, x2: x1 + 20 + (k + 1) * tw - 3, y2: y1 + 90 }));
-  return { tabs, text: [x1 + 26, y1 + 104, x2 - x1 - 52] };
+  const [x1, y1, x2] = panel, top = y1 + 66, sw = SWITCH_W;
+  const side = { red: [x1 + 20 + sw / 2, top + CELL / 2 - 14, 11], blue: [x1 + 20 + sw / 2, top + CELL / 2 + 14, 11],
+                 box: [x1 + 20 + 4, top + 2, x1 + 20 + sw - 4, top + CELL - 2] };
+  const tx = x1 + 20 + sw + 16;
+  return { side, text: [tx, top + 6, x2 - 26 - tx] };
 }
+// il pallino della parte sotto (mx, my), o null
+export const cintaSideAt = (B, mx, my) => CINTA_SIDES.find((k) => dhypot(mx - B.side[k][0], my - B.side[k][1]) <= B.side[k][2] + 5) || null;
 // la distanza di (px, py) dal segmento a-b, e il punto piu' vicino
 export function segDist(px, py, a, b) {
   const vx = b[0] - a[0], vy = b[1] - a[1], L2 = vx * vx + vy * vy || 1;
@@ -1217,7 +1225,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
       if (Q.side && (inRect(mx, my, Q.side.box) || ["red", "blue"].some((k) => dhypot(mx - Q.side[k][0], my - Q.side[k][1]) <= Q.side[k][2] + 5))) return true;
     }
     if (ed.tool === "line" && lineLayout(P).tabs.some(box)) return true;
-    if (ed.tool === "cinta" && cintaLayout(P).tabs.some(box)) return true; // §9.337
+    if (ed.tool === "cinta") { const B = cintaLayout(P); if (inRect(mx, my, B.side.box) || cintaSideAt(B, mx, my)) return true; } // §9.337, §9.341
     if (ed.tool === "mountain") {
       const B = mountainLayout(P);
       if (inRect(mx, my, B.seed) || inRect(mx, my, B.auto) || B.skins.some((q) => dhypot(mx - q.x, my - q.y) <= q.r + 4)) return true;
@@ -2639,8 +2647,8 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     }
     // [§9.337] il riquadro delle mura: la parte (delle nuove, e della scelta)
     if (ed.tool === "cinta" && hit && hit.kind === "ui") {
-      const tab = cintaLayout(L.panel).tabs.find((q) => inRect(mx, my, [q.x1, q.y1, q.x2, q.y2]));
-      ed.palHover = tab || null;
+      const sd = cintaSideAt(cintaLayout(L.panel), mx, my), tab = sd && { side: sd }; // (§9.341: i pallini)
+      ed.palHover = sd ? "cside" : null;
       if (input.mouseReleased[0] && tab) {
         ed.cinta.side = tab.side;
         if (ed.cdraw) ed.cdraw.side = tab.side;
@@ -3117,7 +3125,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     // parte), la scelta coi suoi tratti, il tratto sotto il puntatore (dove
     // vanno Q e F), le porte (un segno sull'asse), la catena che si disegna
     if (ed.tool === "cinta") {
-      const SIDE_COL = { red: 0x3030d0, blue: 0xd07030 }; // (BGR)
+      const SIDE_COL = SIDE_COLOUR; // (§9.341: i colori dei pallini)
       const [gx, gy] = view.toRoom(input.x, input.y);
       for (const e of scene.map.cinte || []) {
         const col = SIDE_COL[e.side] || c.white, on = e === ed.csel;
@@ -3836,13 +3844,15 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     draw.setFont("overdue");
     draw.setHalign("center");
     draw.setValign("middle");
-    for (const q of B.tabs) {
-      const on = q.side === side, hov = ed.palHover === q;
-      draw.setAlpha(on ? 0.85 : hov ? 0.9 : 0.45);
-      draw.roundrectColourExt(q.x1, q.y1, q.x2, q.y2, 26, 26, on ? DARK : c.white, on ? DARK : c.white, false);
-      draw.setColour(on ? c.white : c.black);
-      draw.setAlpha(on ? 1 : 0.8);
-      draw.text((q.x1 + q.x2) / 2, (q.y1 + q.y2) / 2 + 1, tr(CINTA_LABEL[q.side]));
+    { // ([§9.341] l'interruttore dei pallini, come Inserisci: la parte scelta piena)
+      const [bx1, by1, bx2, by2] = B.side.box;
+      draw.setAlpha(ed.palHover === "cside" ? 0.95 : 0.75);
+      draw.roundrectColourExt(bx1, by1, bx2, by2, 16, 16, c.white, c.white, false);
+      for (const k of CINTA_SIDES) {
+        const [sx, sy, sr] = B.side[k], on = side === k, col = SIDE_COLOUR[k];
+        draw.setAlpha(on ? 1 : 0.3);
+        draw.circleColour(sx, sy, on ? sr : sr - 3, col, col, false);
+      }
     }
     draw.setColour(c.black);
     draw.setHalign("left");

@@ -19709,3 +19709,44 @@ entro 2 px, nello stesso ordine o al contrario).
   gemella; la scheda "Parte blu" sulla scelta la fa blu e la gemella rossa;
   Canc le toglie tutte e due, Ctrl+Z le rimette.
 - `npm test` (219); nel browser editor, mountains, edinsert.
+
+### 9.341 Editor, "Mura": la parte coi pallini, come in Inserisci
+
+Richiesta dell'autore: "Invece che le scritte Red side e l'equivalente blu
+usa i pallini come facciamo per lo strumento inserisci oggetto". Le due
+schede "Parte rossa" / "Parte blu" del riquadro delle mura (§9.337) sono
+diventate l'interruttore di Inserisci (§9.195): il riquadrino bianco a
+sinistra coi due pallini uno sopra l'altro, la parte scelta piena, l'altra
+attenuata, stesse misure (`cintaLayout` come `paletteLayout side`); i
+comandi accanto. Il clic su un pallino fa quello che facevano le schede
+(la parte delle catene nuove e di quella scelta, con la gemella, §9.340).
+I nodi delle catene sulla mappa prendono gli stessi colori dei pallini
+(`SIDE_COLOUR`). Tolti i testi "Red side" / "Blue side", che non servono
+piu'.
+
+*Verifiche:* nell'editor col mouse vero il pallino blu e poi il rosso
+cambiano la parte (blue, red), nessun errore; la foto del riquadro;
+`npm test` (219, i18n compreso); nel browser editor.
+
+### 9.342 In gioco: F gira la faccia del muro che si tira
+
+Richiesta dell'autore: "In game: anche li' sarebbe figo mettere un tasto
+per far vedere la faccia opposta sul muro che si sta piazzando in quel
+momento". Mentre si tira la linea delle mura (S, §9.337), F passa tutti i
+tratti all'altra faccia (est <-> int); resta cosi' finche' non si ripreme,
+anche continuando col Maiusc. Il riquadro in basso lo dice ("F: l'altra
+faccia").
+- F e' gia' il tasto della stalla: provato, mentre si tirava il muro la
+  stalla prendeva il posto della linea. Ora, solo mentre si tira, il
+  pulsante della stalla non risponde a F (buildings.js); prima di premere
+  il mouse F resta la stalla come per gli altri edifici. Stesso tasto
+  dell'editor (F gira la faccia, §9.337).
+- Trovato provando: mentre si tirava la linea il riquadro del pulsante
+  "Mura" ("20+") copriva quello della linea (cintaplace.js), quindi il
+  costo che cresce con la lunghezza, voluto dall'autore, non si vedeva.
+  Mentre si tira, ora il riquadro e' solo quello della linea.
+
+*Verifiche:* nel match col mouse vero (S, trascinamento, F): le facce da
+est a int, nessun fantasma della stalla, al rilascio due cantieri `p8_int`;
+il riquadro col costo (142) e "F: l'altra faccia". `npm test` (219); nel
+browser cinta, hintgap, hover, selstuck.
