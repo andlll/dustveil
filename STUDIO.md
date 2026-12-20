@@ -19846,3 +19846,43 @@ prima 3: la prova fallisce). Un video per l'autore (fotogrammi del gioco
 uno ogni 2 passi, 30 al secondo: tempo vero) con civile, cavaliere, 4
 fanti e una porta che si richiude mentre arriva un altro. `npm test`
 (220); nel browser cinta, enemygarrison.
+
+### 9.346 I pulsanti nuovi di mura, porta e palizzata; il segnaposto della palizzata
+
+Richiesta dell'autore (con tre disegni: muro coi merli, saracinesca,
+palizzata a cinque pali): "ti giro i nuovi pulsanti per mura, porta e
+palizzata che prevederemo. Inserisci gia' il placeholder del pulsante
+palizzata in partita, nell'editor invece facciamo un secondo switch
+vicino a quello rosso/blu per muro in pietra/palizzata in legno".
+- I disegni (neri, 1254 px) ritagliati e ridotti a 512 px in
+  `nuovi/sprites/ico_muro_autore.png`, `ico_porta_autore.png`,
+  `ico_palizzata_autore.png`. Come le icone degli edifici dell'autore
+  (§9.229): `ico_mura` e `ico_gate` derivate da questi al posto di quelle
+  del progetto (`sostituisce`: nere al 70%, 56 px nella tela 63 x 65,
+  nitide), quindi cambiano i pulsanti Mura (S) e Porta (Y) e i riquadri di
+  mura e porte, anche quelle vecchie; `ico_palizzata` nuova. Per l'editor
+  le stesse bianche: `ico_ed_gate` (il pulsante della porta, §9.344: ora
+  la saracinesca dell'autore; via `ed_porta.png`), `ico_ed_muro`,
+  `ico_ed_palizzata`. Icone nitide: 73.
+- In partita il pulsante della palizzata sotto quello della porta (la
+  seconda fila torna di sei, al posto del tasto H): un segnaposto,
+  attenuato come i pulsanti che non si possono pagare; col puntatore sopra
+  il riquadro "Palizzata / Muro di legno: costa meno e si costruisce
+  prima, ma e' piu' debole e brucia. / Prossimamente"; il clic e H non
+  fanno niente (`palizzata_clicker`, cintaplace.js).
+- Nell'editor, accanto ai pallini della parte, l'interruttore del
+  materiale: il muro sopra, la palizzata sotto, lo scelto pieno, l'altro
+  attenuato (suggerimento col nome). La palizzata si sceglie ma non si
+  disegna ancora: lo dicono un avviso e la riga in alto ("Palizzata di
+  legno: prossimamente"), e il clic sulla mappa per una catena nuova lo
+  rifiuta; scegliere, porte e facce delle mura di pietra vanno come prima.
+
+*Verifiche:* atlas rifatto (`tools/05_atlas.py`, `tools/07_scene.py`);
+nel match con un civile scelto i pulsanti nuovi (porta, mura) e la
+palizzata attenuata col suo riquadro, H e il clic non creano niente; nell'editor
+l'interruttore col mouse vero: legno (avviso, niente catena), pietra (la
+catena parte). `npm test` (220; icone nitide 73); nel browser editor,
+cinta, hintgap, hover, selstuck, edinsert, garrison, nocentro. Il rapporto ui.mjs
+(non nella CI) segnala che nel match, a 1280 px, i pulsanti della porta
+(da §9.337) e ora della palizzata coprono il riquadro degli obiettivi in
+alto a destra: detto all'autore.

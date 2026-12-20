@@ -213,7 +213,7 @@ export function clicker(fam) {
 // manager Step, "pulsanti di costruzione" [C]: con civili selezionati e
 // nessun soldato, un pulsante per famiglia (nell'ordine dell'originale).
 const BUTTON_ORDER = ["torre", "magazzino", "barn", "campo", "casa", "caserma", "stalla", "castello", "chiesa", "mura",
-                      "cinta_porta"]; // §9.337: la porta delle mura nuove (cintaplace.js)
+                      "cinta_porta", "palizzata"]; // §9.337: la porta delle mura nuove (cintaplace.js); §9.346: la palizzata (segnaposto)
 // [§9.101, regia del livello 6] gli edifici che in una room non si possono
 // costruire: niente pulsante (ne' tasto). Nella citta' in rovina si
 // addestrano solo arcieri (production.js, ONLY_UNITS): niente caserme

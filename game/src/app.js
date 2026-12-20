@@ -27,7 +27,7 @@ import { cloudBlobs, drawCloudShadows, shadeAt, ambienceStep, treeSway, SWAY_DRA
 import { allyRam, allyCatapult, catapultBullet, debris, bloodSplat, fireBullet, smoke, enemyRam, enemyCatapult, settleSiege } from "./siege.js";
 import { cintaMuro, cintaTorre, cintaPorta, cintaFond, enemyCinta, cintaAction, cintaGateAction, cintaTurretAction,
          cintaDrawExtras, drawCintaShadows, spawnCintaFeature, worldNet } from "./cinta.js"; // §9.337
-import { cintaPlacer, cintaSlider, cintaGateClicker, chainFree } from "./cintaplace.js"; // §9.337
+import { cintaPlacer, cintaSlider, cintaGateClicker, palizzataClicker, chainFree } from "./cintaplace.js"; // §9.337; §9.346: la palizzata (segnaposto)
 import { allyArrow, enemyArrow, allyArcher, garrisoned, centroArrows, enemyTower, flag } from "./ranged.js";
 import { omino, resource, dying, recountIdle } from "./civilians.js";
 import { FAM, clicker, placer, buildAction, fond, built, allyBuild, campoFond, campo, foodBullet, centro, ominoClicker, centroCancel, workerAction, cancelWorkerAction, blink, WOOD_RUINS, woodRuin,
@@ -514,6 +514,7 @@ async function main() {
   world.register("mura_placer", cintaPlacer());
   world.register("cinta_slider", cintaSlider());
   world.register("cinta_porta_clicker", cintaGateClicker());
+  world.register("palizzata_clicker", palizzataClicker()); // §9.346
   world.action("cinta", cintaAction);
   world.action("cinta_porta", cintaGateAction);
   world.action("cinta_torretta", cintaTurretAction);

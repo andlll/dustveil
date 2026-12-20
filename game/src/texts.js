@@ -66,6 +66,11 @@ export const TEXTS = {
     pt: "Pode ser construída nas duas direções.", de: "Kann in beide Richtungen gebaut werden.",
     fr: "Se construit dans les deux sens." },
   "Gate": { it: "Porta", es: "Puerta", pt: "Portão", de: "Tor", fr: "Porte" },
+  // §9.346: la palizzata di legno (per ora un segnaposto) e l'interruttore pietra/legno dell'editor
+  "Palisade": { it: "Palizzata", es: "Empalizada", pt: "Paliçada", de: "Palisade", fr: "Palissade" },
+  "Wooden wall: cheaper and quicker to build, but weaker, and it burns.": { it: "Muro di legno: costa meno e si costruisce prima, ma e' piu' debole e brucia.", es: "Muro de madera: cuesta menos y se construye antes, pero es más débil y arde.", pt: "Muro de madeira: custa menos e se constrói mais rápido, mas é mais fraco e queima.", de: "Holzwall: billiger und schneller gebaut, aber schwächer, und er brennt.", fr: "Mur de bois : moins cher et plus rapide à construire, mais plus faible, et il brûle." },
+  "Stone wall": { it: "Muro di pietra", es: "Muro de piedra", pt: "Muro de pedra", de: "Steinmauer", fr: "Mur de pierre" },
+  "Wooden palisade: coming soon.": { it: "Palizzata di legno: prossimamente.", es: "Empalizada de madera: próximamente.", pt: "Paliçada de madeira: em breve.", de: "Holzpalisade: demnächst.", fr: "Palissade en bois : bientôt disponible." },
   // §9.337: le mura nuove (cinta.js, cintaplace.js)
   "Drag a line: a turret at every corner, the cost grows with the length.": {
     it: "Trascina una linea: una torretta a ogni angolo, il costo cresce con la lunghezza.",

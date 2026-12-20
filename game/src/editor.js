@@ -162,6 +162,7 @@ export const CINTA_HINTS = "Click: start, then the next turrets; right click or 
   + "Q: gate. F: face. Click a wall or a gate: select, Del: delete."; // (§9.343: il pulsante della porta)
 // [§9.338] perche' un tratto non va (cWhyNot)
 const CINTA_NO_TERRAIN = "Walls can't go on rivers, mountains or bridges.";
+const CINTA_WOOD_SOON = "Wooden palisade: coming soon."; // §9.346
 const CINTA_NO_OBJECT = "Something is in the way of the walls.";
 // [§9.195, richiesta dell'autore] il secondo gruppo, fra gli strumenti e le
 // azioni: annulla, taglia, copia, incolla (oltre ai tasti)
@@ -302,6 +303,7 @@ export const EDITOR_TEXTS = ["Map editor", "Coming soon", "Open map", "This map 
                              ...MTN_TEXTS, // §9.214
                              CINTA_HINTS, // §9.337
                              CINTA_NO_TERRAIN, CINTA_NO_OBJECT, // §9.338
+                             CINTA_WOOD_SOON, "Stone wall", "Palisade", // §9.346
                              "Speed", "Range", "Duration", "Clouds", "Every", // §9.206: la nebbia
                              "Move the pointer: straight or around the corner. Click: place. Right click: cancel.", "Wall",
                              "The changes to this map will be lost.", "Continue", "Cancel",
@@ -800,13 +802,21 @@ export function lineLayout(panel) {
 // simmetria cosi' ottimizziamo lo spazio, dagli lo stesso stile grafico
 // glass (come fatto ad esempio col dado...)"] al posto del dado di
 // Inserisci, in fondo alla riga della simmetria)
+// ([§9.346, richiesta dell'autore: "facciamo un secondo switch vicino a
+// quello rosso/blu per muro in pietra/palizzata in legno"] accanto alla
+// parte, l'interruttore del materiale: il muro sopra, la palizzata sotto)
+export const CINTA_MATS = ["pietra", "legno"];
 export function cintaLayout(panel) {
-  const [x1, y1, x2] = panel, top = y1 + 66, sw = SWITCH_W;
+  const [x1, y1, x2] = panel, top = y1 + 66, sw = SWITCH_W, mw = 50;
   const side = { red: [x1 + 20 + sw / 2, top + CELL / 2 - 14, 11], blue: [x1 + 20 + sw / 2, top + CELL / 2 + 14, 11],
                  box: [x1 + 20 + 4, top + 2, x1 + 20 + sw - 4, top + CELL - 2] };
-  const tx = x1 + 20 + sw + 16;
-  return { side, gate: diceLayout(panel), text: [tx, top + 6, x2 - 26 - tx] };
+  const mx = x1 + 20 + sw + 4;
+  const mat = { pietra: [mx + mw / 2, top + CELL / 2 - 14, 13], legno: [mx + mw / 2, top + CELL / 2 + 14, 13], box: [mx, top + 2, mx + mw, top + CELL - 2] };
+  const tx = mx + mw + 16;
+  return { side, mat, gate: diceLayout(panel), text: [tx, top + 6, x2 - 26 - tx] };
 }
+// il materiale sotto (mx, my), o null
+export const cintaMatAt = (B, mx, my) => CINTA_MATS.find((k) => dhypot(mx - B.mat[k][0], my - B.mat[k][1]) <= B.mat[k][2] + 4) || null;
 // il pallino della parte sotto (mx, my), o null
 export const cintaSideAt = (B, mx, my) => CINTA_SIDES.find((k) => dhypot(mx - B.side[k][0], my - B.side[k][1]) <= B.side[k][2] + 5) || null;
 // la distanza di (px, py) dal segmento a-b, e il punto piu' vicino
@@ -895,7 +905,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
                // ({ e }), il punto trascinato, le forme gia' fatte (l'anteprima)
                dice: false, // [§9.227] Inserisci: lo stile a caso a ogni inserimento
                mtn: { height: 260, width: 520, rough: 0.5, detail: 0.5, skin: "rock" }, mdraw: null, msel: null, mdrag: null, mcache: new Map(),
-               cinta: { side: "red" }, cdraw: null, csel: null, cgate: false, cgsel: null, // [§9.343] il modo porta, la porta scelta
+               cinta: { side: "red", mat: "pietra" }, cdraw: null, csel: null, cgate: false, cgsel: null, // [§9.343] il modo porta, la porta scelta
                // [§9.337] le mura: la parte delle nuove, la catena che si disegna, quella scelta
                mseed: null, mprev: null, // [§9.334] il seme della prossima montagna, l'anteprima prima del primo clic
                mmove: null, mover: null, // [§9.237] la montagna trascinata con Sposta, quella sotto il puntatore
@@ -1231,7 +1241,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
       if (Q.side && (inRect(mx, my, Q.side.box) || ["red", "blue"].some((k) => dhypot(mx - Q.side[k][0], my - Q.side[k][1]) <= Q.side[k][2] + 5))) return true;
     }
     if (ed.tool === "line" && lineLayout(P).tabs.some(box)) return true;
-    if (ed.tool === "cinta") { const B = cintaLayout(P); if (inRect(mx, my, B.side.box) || cintaSideAt(B, mx, my) || inRect(mx, my, B.gate)) return true; } // §9.337, §9.341, §9.343
+    if (ed.tool === "cinta") { const B = cintaLayout(P); if (inRect(mx, my, B.side.box) || cintaSideAt(B, mx, my) || inRect(mx, my, B.mat.box) || inRect(mx, my, B.gate)) return true; } // §9.337, §9.341, §9.343, §9.346
     if (ed.tool === "mountain") {
       const B = mountainLayout(P);
       if (inRect(mx, my, B.seed) || inRect(mx, my, B.auto) || B.skins.some((q) => dhypot(mx - q.x, my - q.y) <= q.r + 4)) return true;
@@ -2691,7 +2701,13 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     // [§9.337] il riquadro delle mura: la parte (delle nuove, e della scelta)
     if (ed.tool === "cinta" && hit && hit.kind === "ui") {
       const CB = cintaLayout(L.panel), sd = cintaSideAt(CB, mx, my), tab = sd && { side: sd }; // (§9.341: i pallini)
-      ed.palHover = sd ? "cside" : inRect(mx, my, CB.gate) ? "cgate" : null;
+      const mt = cintaMatAt(CB, mx, my); // (§9.346: il materiale)
+      ed.palHover = sd ? "cside" : mt ? "cmat:" + mt : inRect(mx, my, CB.gate) ? "cgate" : null;
+      if (input.mouseReleased[0] && mt) { // ([§9.346] la palizzata e' ancora un segnaposto: si sceglie, ma non si disegna)
+        ed.cinta.mat = mt;
+        if (mt === "legno") { ed.cdraw = null; ed.cgate = false; toast(tr(CINTA_WOOD_SOON)); }
+        return;
+      }
       if (input.mouseReleased[0] && ed.palHover === "cgate" && !ed.cdraw) { ed.cgate = !ed.cgate; ed.cgsel = null; return; } // §9.343: il pulsante della porta
       if (input.mouseReleased[0] && tab) {
         ed.cinta.side = tab.side;
@@ -2815,6 +2831,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
         const n = nodeNear(cList(), rx, ry, cTol()), h = !n && segmentAt(cList(), rx, ry, cTol());
         if (h) { ed.csel = h.e; return; }
         ed.csel = null;
+        if (ed.cinta.mat === "legno") { toast(tr(CINTA_WOOD_SOON), "warning"); return; } // (§9.346: la palizzata, non ancora)
         ed.cdraw = { side: ed.cinta.side, nodes: [n ? [n[0], n[1]] : [px0, py0]] };
       }
       return;
@@ -3492,6 +3509,10 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
       const R = mountainLayout(L.panel)[ed.palHover];
       tooltip(R[0], R[1] - 26, tr(ed.palHover === "seed" ? "New variant" : "Automatic base"));
     }
+    if (!ed.open && !ed.confirm && !ed.dom && ed.tool === "cinta" && typeof ed.palHover === "string" && ed.palHover.startsWith("cmat:")) { // §9.346
+      const k = ed.palHover.slice(5), q = cintaLayout(L.panel).mat[k];
+      tooltip(q[0] - 20, q[1] - q[2] - 30, tr(k === "pietra" ? "Stone wall" : "Palisade"));
+    }
     if (!ed.open && !ed.confirm && !ed.dom && ed.tool === "cinta" && ed.palHover === "cgate") { const G = cintaLayout(L.panel).gate; tooltip(G[0], G[1] - 26, tr("Gate") + " (Q)"); } // §9.343
     if (!ed.open && !ed.confirm && !ed.dom && ed.tool === "mountain" && typeof ed.palHover === "string" && ed.palHover.startsWith("skin:")) { // §9.237
       const q = mountainLayout(L.panel).skins.find((o) => "skin:" + o.skin === ed.palHover);
@@ -3554,7 +3575,8 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
       : ed.tool === "cinta" ? tr(ed.cdraw ? "Click: next turret. Right click or Enter: finish. Esc: cancel."
         : ed.cgate ? "Click on a stretch: place the gate there (or move it). Right click or Esc: done." // (§9.343)
         : ed.cgsel ? "Del: delete the gate (the stretch goes back to a wall)."
-        : ed.csel ? "Del: delete the wall. Q: gate. F: flip the face." : "Click: new wall. Click on a wall: select it.") // §9.337
+        : ed.csel ? "Del: delete the wall. Q: gate. F: flip the face." : ed.cinta.mat === "legno" ? CINTA_WOOD_SOON // (§9.346)
+        : "Click: new wall. Click on a wall: select it.") // §9.337
       : ed.tool === "mountain" ? tr(ed.mdraw ? MTN_HINTS[ed.mdraw.step] : ed.msel && ed.msel.peak != null ? MTN_HINTS.peak : ed.msel ? MTN_HINTS.sel : MTN_HINTS.idle, // §9.214, §9.215
                                    ed.msel && ed.msel.peak != null ? { n: ed.msel.peak + 1 } : undefined)
       : ed.tool === "select" ? (ed.mpick ? tr(MTN_PICK_HINT) : ed.sel.size ? tr("{n} selected", { n: ed.sel.size }) : "") // (§9.239)
@@ -3756,12 +3778,12 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
   // in un riquadro di w x h px col centro in (cx, cy); i disegni a linee di
   // prima restano se l'icona manca
   const ICON_SPRITE = { sym: "ico_ed_sym", rough: "ico_ed_rough", detail: "ico_ed_detail", width: "ico_ed_width", height: "ico_ed_height",
-                        density: "ico_ed_density", dice: "ico_ed_dice", autobase: "ico_ed_autobase", gate: "ico_ed_gate" }; // (§9.228: la densita' e il dado; §9.230: la base automatica)
-  const iconSprite = (key, cx, cy, w, h, ink = DARK) => {
+                        density: "ico_ed_density", dice: "ico_ed_dice", autobase: "ico_ed_autobase", gate: "ico_ed_gate", pietra: "ico_ed_muro", legno: "ico_ed_palizzata" }; // (§9.346: pietra e legno) // (§9.228: la densita' e il dado; §9.230: la base automatica)
+  const iconSprite = (key, cx, cy, w, h, ink = DARK, alpha = 0.9) => { // (§9.346: alpha, per l'interruttore del materiale)
     const name = ICON_SPRITE[key], fr = name && assets.sprites[name] && assets.frame(name, 0);
     if (!fr) return false;
     const [, , fw, fh] = fr.f.trim, k = Math.min(w / fw, h / fh);
-    drawSprite(r, assets, name, 0, cx, cy, k, k, 0, ink, 0.9);
+    drawSprite(r, assets, name, 0, cx, cy, k, k, 0, ink, alpha);
     return true;
   };
   const labelIcon = (icon, x, y) => {
@@ -3924,6 +3946,17 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
         draw.setAlpha(on ? 1 : 0.3);
         draw.circleColour(sx, sy, on ? sr : sr - 3, col, col, false);
       }
+    }
+    { // ([§9.346] l'interruttore del materiale: il muro e la palizzata, come quello della parte)
+      const [bx1, by1, bx2, by2] = B.mat.box, hov = typeof ed.palHover === "string" && ed.palHover.startsWith("cmat:");
+      draw.setAlpha(hov ? 0.95 : 0.75);
+      draw.roundrectColourExt(bx1, by1, bx2, by2, 16, 16, c.white, c.white, false);
+      for (const k of CINTA_MATS) {
+        const [sx, sy, sr] = B.mat[k], on = ed.cinta.mat === k;
+        draw.setAlpha(on ? 1 : 0.3);
+        if (!iconSprite(k, sx, sy, on ? 34 : 28, on ? 23 : 19, DARK, on ? 0.95 : 0.3)) draw.circleColour(sx, sy, on ? sr : sr - 3, DARK, DARK, false);
+      }
+      draw.setAlpha(1);
     }
     { // ([§9.343] il pulsante della porta; [§9.344] come il dado: scuro col modo porta acceso)
       const G = B.gate, on = ed.cgate, hov = ed.palHover === "cgate", ok = !ed.cdraw;

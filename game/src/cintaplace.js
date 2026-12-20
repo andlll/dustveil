@@ -23,6 +23,7 @@ import { polyMaskName } from "./polymask.js";
 import { K, SQ3, HALF, gdir, footprint, turretFoot, buildNet, asRecord, drawItems, wallName, nodeKey } from "./cintadraw.js";
 import { SEG_MAX, SEG_MIN, TURRET_COST, GATE_COST, worldNet, chainCost, splitPlan, KIND_OF } from "./cinta.js";
 import { wallBlocked, chainOnTerrain } from "./cintaterra.js"; // §9.338
+import { POOR_ALPHA } from "./buildings.js"; // §9.346: il segnaposto della palizzata, attenuato
 
 const WHITE = 0xffffff, RED = 0x0000ff, BLACK = 0;
 const SNAP = 45;   // px dal nodo di una torretta per agganciarsi
@@ -133,6 +134,7 @@ function previewItems(w, cam, virt, colour, hide = null) {
   return drawItems(only, w.assets, view, [], colour, 0.55);
 }
 
+// ([§9.346] cost null: senza la riga del costo, per il segnaposto della palizzata)
 function costPanel(w, dr, title, desc, cost, ico, sc = "") {
   const H = w.cam.cssH;
   const ex = dr.panelExtra(430, title, desc, sc);
@@ -147,10 +149,10 @@ function costPanel(w, dr, title, desc, cost, ico, sc = "") {
   dr.setFont("overdue");
   dr.text(40, H - 90, desc);
   dr.setFont("GUI_1");
-  dr.text(40, H - 50, String(cost));
+  if (cost !== null) dr.text(40, H - 50, String(cost));
   if (sc) { dr.setHalign("right"); dr.text(410 + ex, H - 120, sc); }
   dr.setAlpha(1);
-  dr.sprite(ico, 0, 95, H - 50);
+  if (cost !== null) dr.sprite(ico, 0, 95, H - 50);
   dr.tooltipEnd(w);
 }
 
@@ -337,6 +339,37 @@ export function cintaGateClicker() {
       dr.setAlpha(1);
       dr.spriteExt("ico_gate", 0, GATE_BX, GATE_BY, 0.5, 0.5, 0, WHITE, 1);
       if (i.hover === 1) costPanel(w, dr, tr("Gate"), tr("Slide the gate along a wall and click to place it."), GATE_COST, "ico_gold", tr("Shortcut: {key}", { key: "Y" }));
+    },
+  };
+}
+
+// [§9.346, richiesta dell'autore: "inserisci gia' il placeholder del
+// pulsante palizzata in partita"] il pulsante della palizzata di legno,
+// sotto quello della porta (la seconda fila torna di sei, tasto H): per ora
+// un segnaposto, attenuato come un pulsante che non si puo' pagare; col
+// puntatore sopra il riquadro dice cos'e' e "Prossimamente"; il clic non fa
+// niente
+export const PAL_BX = 800, PAL_BY = 120;
+export function palizzataClicker() {
+  return {
+    create(i) { i.hover = 0; },
+    step(i, w) {
+      const g = w.g, c = w.cam;
+      w.setPos(i, c.x + PAL_BX * g.scaleview, c.y + PAL_BY * g.scaleview);
+      i.depth = -i.y - 999;
+      if (g.sel === 0 || g.milsel !== 0) { w.destroy(i); return; }
+      i.image_xscale = g.scaleview;
+      i.image_yscale = g.scaleview;
+    },
+    mouseEnter(i, w) { i.hover = 1; w.g.sele = 2; },
+    mouseLeave(i, w) { i.hover = 0; w.g.sele = 0; },
+    destroy(i, w) { if (i.hover === 1) w.g.sele = 0; },
+    drawGUITop(i, w, dr) {
+      dr.setAlpha((i.hover === 1 ? 0.99 : 0.69) * POOR_ALPHA);
+      dr.circleColour(PAL_BX, PAL_BY, 30, WHITE, WHITE, false);
+      dr.setAlpha(1);
+      dr.spriteExt("ico_palizzata", 0, PAL_BX, PAL_BY, 0.5, 0.5, 0, WHITE, POOR_ALPHA);
+      if (i.hover === 1) costPanel(w, dr, tr("Palisade"), tr("Wooden wall: cheaper and quicker to build, but weaker, and it burns."), null, null, tr("Coming soon"));
     },
   };
 }

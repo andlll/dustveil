@@ -45,7 +45,7 @@ export const poolOf = (w, i) => (i.object === "enemy_omino" ? w.g.en : w.g);
 const carriedValue = (pool, v) => (pool.mult && pool.mult !== 1 ? Math.round(v * pool.mult) : v);
 const CLICKERS = ["casa_clicker", "magazzino_clicker", "barn_clicker", "campo_clicker", "chiesa_clicker",
                   "torre_clicker", "caserma_clicker", "stalla_clicker", "castello_clicker", "mura_clicker",
-                  "cinta_porta_clicker"]; // §9.337
+                  "cinta_porta_clicker", "palizzata_clicker"]; // §9.337, §9.346
 
 function inView(w, i) {
   const c = w.cam;

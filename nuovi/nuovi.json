@@ -4351,6 +4351,15 @@
       "depth": 0,
       "kit": false,
       "nota": "il pulsante della porta fra quelli di costruzione (§9.337, cintaplace.js): la porta scorre sul tratto piu' vicino"
+    },
+    "palizzata_clicker": {
+      "sprite": null,
+      "parents": ["clicchero"],
+      "solid": false,
+      "mask": "puls_mask",
+      "depth": 0,
+      "kit": false,
+      "nota": "il pulsante della palizzata di legno fra quelli di costruzione (§9.346, cintaplace.js): per ora un segnaposto (Prossimamente)"
     }
   },
   "derivati": {
@@ -4949,11 +4958,57 @@
       "nota": "[§9.311] togli la copertina o la password (impostazioni della mappa): disegno caricato dall'autore (128 px, ripulito e ritagliato), bianco (l'editor lo tinge, di rosso col puntatore sopra)"
     },
     "ico_ed_gate": {
-      "da": "ed_porta",
+      "da": "ico_porta_autore",
       "alto": 64,
       "gruppo": "gui",
       "colore": [255, 255, 255],
-      "nota": "[§9.344] il pulsante della porta dello strumento Mura dell'editor: l'icona della porta del gioco (nitide/ico_gate) bianca piena, perche' l'editor la tinge (scura, o bianca sul pulsante acceso) come il dado"
+      "nota": "[§9.344] il pulsante della porta dello strumento Mura dell'editor, bianco (l'editor lo tinge, scuro o bianco sul pulsante acceso, come il dado); [§9.346] dal disegno dell'autore della saracinesca"
+    },
+    "ico_ed_muro": {
+      "da": "ico_muro_autore",
+      "lato": 64,
+      "gruppo": "gui",
+      "colore": [255, 255, 255],
+      "nota": "[§9.346] il muro di pietra nell'interruttore pietra/legno dello strumento Mura dell'editor: disegno dell'autore, bianco (l'editor lo tinge)"
+    },
+    "ico_ed_palizzata": {
+      "da": "ico_palizzata_autore",
+      "alto": 64,
+      "gruppo": "gui",
+      "colore": [255, 255, 255],
+      "nota": "[§9.346] la palizzata di legno nell'interruttore pietra/legno dello strumento Mura dell'editor: disegno dell'autore, bianco (l'editor lo tinge)"
+    },
+    "ico_mura": {
+      "da": "ico_muro_autore",
+      "lato": 256,
+      "gruppo": "gui",
+      "colore": [0, 0, 0],
+      "alpha": 0.7,
+      "tela": [63, 65],
+      "contenuto": 56,
+      "sostituisce": true,
+      "nota": "[§9.346] il pulsante delle mura (e i pannelli delle mura) col disegno dell'autore al posto di quello del progetto: nero al 70% come le icone dell'originale, 56 px di lato al centro della tela 63 x 65"
+    },
+    "ico_gate": {
+      "da": "ico_porta_autore",
+      "lato": 256,
+      "gruppo": "gui",
+      "colore": [0, 0, 0],
+      "alpha": 0.7,
+      "tela": [63, 65],
+      "contenuto": 56,
+      "sostituisce": true,
+      "nota": "[§9.346] il pulsante della porta (e i pannelli delle porte) con la saracinesca dell'autore al posto dell'icona del progetto: nera al 70%, 56 px di lato al centro della tela 63 x 65"
+    },
+    "ico_palizzata": {
+      "da": "ico_palizzata_autore",
+      "lato": 256,
+      "gruppo": "gui",
+      "colore": [0, 0, 0],
+      "alpha": 0.7,
+      "tela": [63, 65],
+      "contenuto": 56,
+      "nota": "[§9.346] il pulsante della palizzata di legno (per ora un segnaposto, cintaplace.js): disegno dell'autore, nero al 70% nella tela 63 x 65 delle icone dei pulsanti"
     },
     "ico_choice": {
       "da": "ed_scelta_giocatore",
@@ -4980,7 +5035,7 @@
     "ico_difesa": {"scala": 0.75},
     "ico_food": {"scala": 1.2},
     "ico_food_prize": {"scala": 1.0},
-    "ico_gate": {"scala": 1.0},
+    "ico_gate": {"da": "sprites/ico_porta_autore", "scala": 1.0},
     "ico_gold": {"scala": 1.2},
     "ico_gold_prize": {"scala": 1.0},
     "ico_guerriero": {"scala": 1.0},
@@ -5033,6 +5088,10 @@
     "ico_desync": {"da": "sprites/net_globo", "scala": 0.55},
     "ico_ed_trash": {"da": "sprites/ed_cestino", "scala": 0.54},
     "ico_ed_image_add": {"da": "sprites/ed_carica_immagine", "scala": 0.54},
-    "ico_ed_gate": {"da": "sprites/ed_porta", "scala": 0.6}
+    "ico_ed_gate": {"da": "sprites/ico_porta_autore", "scala": 0.6},
+    "ico_ed_muro": {"da": "sprites/ico_muro_autore", "scala": 0.6},
+    "ico_ed_palizzata": {"da": "sprites/ico_palizzata_autore", "scala": 0.6},
+    "ico_mura": {"da": "sprites/ico_muro_autore", "scala": 1.0},
+    "ico_palizzata": {"da": "sprites/ico_palizzata_autore", "scala": 1.0}
   }
 }
