@@ -11,6 +11,11 @@ import { SQ3, K, gdir, buildNet, nodeKey } from "./cintadraw.js";
 import { featureShapes, SEG_MAX, SEG_MIN, gatePlan } from "./cinta.js";
 import { wallName } from "./cintadraw.js";
 import { isStart } from "./mapfile.js";
+import { polyMaskName } from "./polymask.js";
+import { HALF, footprint, turretFoot } from "./cintadraw.js";
+import { wallBlocked, chainOnTerrain } from "./cintaterra.js"; // §9.338
+import { TREES } from "./editmap.js";
+export { wallBlocked };
 
 const C15 = 0.9659258262890683, S15 = 0.25881904510252074, C45 = Math.SQRT1_2;
 const DIRS = [[C15, -S15], [C45, -C45], [S15, -C15], [S15, C15], [C45, C45], [C15, S15]];
@@ -112,6 +117,38 @@ export function toggleGate(e, seg, t) {
   if (!plan) return null;
   gates.push([seg, Math.round(t * 1000) / 1000]);
   return gates;
+}
+
+// [§9.338, segnalazione dell'autore] cosa c'e' sotto i pezzi e le torrette
+// nuove di una catena `chain` (le torrette che ci sono gia' nella mappa,
+// list, non contano): { terrain: acqua, montagne o ponti (cintaterra.js),
+// trees: gli alberi (istanze del mondo della scena: la catena finita li
+// toglie, come il fiume), others: gli altri oggetti solidi (edifici,
+// rocce, miniere, le mura vecchie...) }. Come la prova del gioco
+// (cintaplace.js chainFree): le maschere degli oggetti sulla pianta.
+function probe(polys, x, y) {
+  return { id: -1, object: "cinta_slider", parents: [], alive: true, ui: false, fx: false, solid: false, x, y,
+           mask_index: polyMaskName(polys.map((P) => P.map(([px, py]) => [px - x, py - y]))),
+           sprite_index: null, image_xscale: 1, image_yscale: 1, image_angle: 0, image_index: 0 };
+}
+export function underChain(w, list, chain, blocked) {
+  const have = new Set(cintaNodes(list).map(([x, y]) => nodeKey(x, y)));
+  const res = { terrain: chainOnTerrain(blocked, chain, have, nodeKey), trees: new Set(), others: new Set() };
+  const look = (pr) => {
+    const bb = w.bbox(pr, pr.x, pr.y);
+    if (!bb) return;
+    w._eachNear(bb, (o) => {
+      if (o.alive && o.solid && !o.ui && !o.fx && w.overlap(pr, pr.x, pr.y, o)) (TREES.has(o.object) ? res.trees : res.others).add(o);
+      return null;
+    });
+  };
+  for (let k = 0; k + 1 < chain.length; k++) {
+    const [ax, ay] = chain[k], [bx, by] = chain[k + 1];
+    const len = gdir(ax, ay, bx, by)[2], cut = Math.min(0.45, (HALF + 12) / len);
+    look(probe([footprint(ax, ay, bx, by, cut, 1 - cut)], (ax + bx) / 2, (ay + by) / 2));
+  }
+  for (const [x, y] of chain) if (!have.has(nodeKey(x, y))) look(probe([turretFoot(x, y)], x, y));
+  return res;
 }
 
 export { nodeKey };

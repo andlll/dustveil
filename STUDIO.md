@@ -19578,3 +19578,55 @@ di prima non cambiano (le mura vecchie restano mura vecchie).
   edstyles, garrison, enemygarrison, hover, selstuck, hintgap, nocentro,
   startgate, pausevol, minimap; soak su match, lvl01, lvl03; salvataggi su
   match e lvl02.
+
+### 9.338 Mura nuove: montagne, fiumi e ponti non le fermavano
+
+Segnalazione dell'autore guardando le foto di §9.337: "vedo mura sopra
+montagne boschi e altri oggetti dove non dovrebbero essere costruibili:
+sono solo prove o c'e' ancora questo bug da risolvere?". In parte erano
+prove: il poligono di 12 tratti era messo con l'aiuto di prova
+(`__game.cinta.spawn`, nessun controllo) e la catena di "Prova mappa"
+veniva dall'editor, che non controllava nulla. Ma un difetto vero c'era
+anche nel gioco.
+
+*Nel gioco.* La linea tirata (`cintaplace.js chainFree`) provava la pianta
+dei pezzi e delle torrette con `placeFree`. Per gli oggetti solidi
+funzionava (alberi, rocce, miniere, edifici bloccano). Il terreno invece
+(`terrainBlocks`: l'acqua dei fiumi, le montagne del generatore, i ponti
+modulari) lo guarda solo per le unita' e per i fantasmi degli edifici
+(`stopsAtWater`), e per le unita' solo ai piedi: l'istanza finta della prova
+non e' ne' l'una ne' l'altra cosa, quindi le mura passavano sopra montagne,
+fiumi e ponti. Provato su sk_padus: 30 punti di montagna o di fiume su 30
+dati per costruibili, e cosi' i ponti modulari.
+
+*Correzione.* `cintaterra.js` (nuovo): il terreno vietato alle mura
+(`wallBlocked`: l'acqua dei fiumi anche sotto i ponti, cosi' un muro non
+chiude un ponte; le montagne; la sagoma dei ponti modulari, rampe
+comprese), provato su tutta la pianta di ogni pezzo (file lungo l'asse ogni
+8 px, le celle dell'acqua e delle montagne) e di ogni torretta nuova.
+`chainFree` lo guarda prima degli oggetti; il terreno si calcola una volta
+quando si comincia a tirare la linea. L'anteprima diventa rossa e il
+rilascio non costruisce, come con un albero. Porte e torrette a meta'
+tratto si mettono su mura che ci sono gia': non cambiano.
+
+*Nell'editor.* Lo strumento "Mura" non controllava niente. Ora, con la
+stessa prova del gioco (`editcinta.js underChain`):
+- su fiumi, montagne e ponti l'anteprima del tratto diventa rossa e il clic
+  non aggiunge il nodo ("Le mura non vanno su fiumi, montagne o ponti.");
+- lo stesso sopra un oggetto solido che non sia un albero (edifici, rocce,
+  miniere, le mura vecchie): "C'e' qualcosa sulla strada delle mura.";
+- gli alberi sotto i pezzi e le torrette nuove la catena finita li toglie,
+  come il fiume toglie quelli nell'acqua (§9.204): nello stesso passo da
+  annullare, con l'avviso "Alberi tolti sotto le mura: n".
+Le catene gia' nella mappa non si ricontrollano.
+
+*Verifiche:*
+- sk_padus, nel gioco: prima 30 su 30 punti di montagna o fiume liberi,
+  dopo 0; i ponti modulari prima liberi, dopo no; alberi, rocce, miniere,
+  centri bloccano come prima.
+- `game/test/browser/cinta.mjs`: il controllo nuovo "terreno" (nel match 20
+  punti di montagna o fiume, nessuno costruibile; l'erba libera si').
+- Nell'editor (sk_padus, mouse vero): un tratto dentro un bosco toglie 8
+  alberi, Ctrl+Z rimette alberi e muro insieme; sul fiume col ponte
+  l'anteprima rossa, l'avviso e il clic rifiutato.
+- `npm test` (217); nel browser editor, editorbridge, modbridge.

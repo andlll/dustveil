@@ -8,6 +8,8 @@
 //   torretta    = la torretta a meta' del secondo tratto: un cantiere in piu',
 //                 il tratto diviso in due
 //   presidio    = un arciere col clic destro entra nella torretta (1 posto)
+//   terreno     = [§9.338] su montagne e fiumi la linea non si puo' costruire,
+//                 sull'erba libera si'
 //   salvataggio = mura rosse e blu (anche coi cantieri) salvate e ricaricate:
 //                 lo stato identico, 500 passi dopo nessun errore e le
 //                 maschere tutte risolte
@@ -78,6 +80,15 @@ const r = await page.evaluate(async () => {
   w.fire(t, "rightReleased");
   let s2 = 0; while (a.alive && s2 < 3000) { G.advance(20); s2 += 20; }
   out.garrison = [!a.alive, t.npresidio];
+  // [§9.338] il terreno: su montagne e fiumi la linea non si costruisce
+  // (prima la prova guardava solo gli oggetti solidi), sull'erba si'
+  const seg = (x, y) => [[x - 250 * c15, y + 250 * s15 * K], [x + 250 * c15, y - 250 * s15 * K]];
+  let wet = 0, wetFree = 0;
+  for (let y = 300; y < w.roomH - 300 && wet < 20; y += 97) for (let x = 300; x < w.roomW - 300 && wet < 20; x += 89) {
+    if (!w.inTerrain(x, y, x, y)) continue;
+    wet++; if (G.cinta.free(seg(x, y))) wetFree++;
+  }
+  out.terrain = [wet, wetFree, G.cinta.free(seg(CX, CY + 600))];
   // mura blu (dalla mappa) per il salvataggio
   G.cinta.spawn([{ side: "blue", nodes: [[CX + 700, CY + 400], [CX + 700 + 400 * c45, CY + 400 - 400 * c45 * K]], faces: ["int"], gates: [[0, 0.5]] }]);
   G.advance(50);
@@ -100,11 +111,12 @@ const checks = {
   porta: r.gate[0] && r.gate[1] === 100 && r.gate[2] === 3 && r.near === 9 && r.away === 0,
   torretta: r.turret[0] === 4 && r.turret[1] === 1,
   presidio: r.garrison[0] && r.garrison[1] === 1,
+  terreno: r.terrain[0] > 0 && r.terrain[1] === 0 && r.terrain[2],
   salvataggio: (r.json === back || console.log("stato diverso")) && after.n === r.n && after.masks,
   errori: errs.length === 0,
 };
 console.log(JSON.stringify({ paid: r.paid, fonds: r.fonds, built: r.built, gate: r.gate, near: r.near, away: r.away, turret: r.turret,
-                             garrison: r.garrison, n: r.n, after, errs: errs.slice(0, 3) }));
+                             garrison: r.garrison, terrain: r.terrain, n: r.n, after, errs: errs.slice(0, 3) }));
 console.log(JSON.stringify(checks));
 await browser.close();
 process.exit(Object.values(checks).every(Boolean) ? 0 : 1);

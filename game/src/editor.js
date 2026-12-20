@@ -83,7 +83,7 @@ import { saveMap, listMaps, loadMap, deleteMap, openMapFile, makeCover, saveMapA
 import { ISO, riverGeometry, riverCells, riverIn } from "./rivers.js";
 import { MOD_ITEMS, MOD_PIECES, MOD_RAILS, modLayoutBest, expandModItems, bridgeGroups, bridgeCenter, restyleBridge, roadBridge, crossings,
          waterOnly, styleOf, itemOfStyle } from "./modbridge.js"; // §9.245, §9.247, §9.253, §9.255 (§9.258: le ringhiere)
-import { CINTA_SIDES, cintaNet, nextNodes, nodeNear, segmentAt, defaultFaces, toggleGate as cintaGateToggle } from "./editcinta.js"; // §9.337
+import { CINTA_SIDES, cintaNet, nextNodes, nodeNear, segmentAt, defaultFaces, toggleGate as cintaGateToggle, underChain, wallBlocked } from "./editcinta.js"; // §9.337
 import { drawShadowsOf } from "./cinta.js"; // §9.337: le ombre delle mura
 import { MOUNTAIN_STEPS, MOUNTAIN_LIMITS, MOUNTAIN_SKINS, crestProblem, baseProblem } from "./mountains.js"; // §9.214, §9.215 (§9.237: le pelli; §9.263: i limiti)
 import { MEADOW_KEYS, MEADOW_LABEL, MEADOW_MAX, MEADOW_DEFAULT, MEADOW_LIMITS, meadowTotal } from "./meadows.js"; // §9.216
@@ -157,7 +157,10 @@ export const TOOL_KEYS = ["select", "line", "brush", "insert", "erase", "mountai
 export const ACTIONS = ["new", "open", "save", "test", "settings"];
 // [§9.337] lo strumento "Mura": le schede della parte e i comandi
 export const CINTA_LABEL = { red: "Red side", blue: "Blue side" };
-export const CINTA_HINTS = "Click: start (on a turret: from there). Click: next turret. Right click, Enter or double click: finish. "
+export // [§9.338] perche' un tratto non va (cWhyNot)
+const CINTA_NO_TERRAIN = "Walls can't go on rivers, mountains or bridges.";
+const CINTA_NO_OBJECT = "Something is in the way of the walls.";
+const CINTA_HINTS = "Click: start (on a turret: from there). Click: next turret. Right click, Enter or double click: finish. "
   + "Q on a stretch: gate (again: remove). F on a stretch: flip the face. Click on a wall: select it, Del: delete.";
 // [§9.195, richiesta dell'autore] il secondo gruppo, fra gli strumenti e le
 // azioni: annulla, taglia, copia, incolla (oltre ai tasti)
@@ -297,6 +300,7 @@ export const EDITOR_TEXTS = ["Map editor", "Coming soon", "Open map", "This map 
                              "Too much grass on this map: erase some first.",
                              ...MTN_TEXTS, // §9.214
                              CINTA_HINTS, ...Object.values(CINTA_LABEL), // §9.337
+                             CINTA_NO_TERRAIN, CINTA_NO_OBJECT, // §9.338
                              "Speed", "Range", "Duration", "Clouds", "Every", // §9.206: la nebbia
                              "Move the pointer: straight or around the corner. Click: place. Right click: cancel.", "Wall",
                              "The changes to this map will be lost.", "Continue", "Cancel",
@@ -1463,18 +1467,37 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
   // porte e le facce sui tratti; la catena scelta
   const cList = () => scene.map.cinte || [];
   const cTol = () => 14 * view.scale + 30; // (l'aggancio ai nodi: un po' piu' largo da lontano)
+  // [§9.338] la catena finita toglie gli alberi sotto i pezzi e le torrette
+  // nuove (come il fiume quelli nell'acqua): un passo solo da annullare
   const cFinish = () => {
     const d = ed.cdraw;
     ed.cdraw = null;
     if (!d || d.nodes.length < 2) return;
     const e = { side: d.side, nodes: d.nodes, faces: defaultFaces(scene.map, d.side, d.nodes), gates: [] };
+    const under = underChain(scene.world, cList(), d.nodes, cBlocked(d)).trees;
+    const trees = [...scene.byEntry].filter(([, i]) => under.has(i)).map(([en]) => en);
+    scene.begin();
     scene.addFeatures("cinte", [e]);
+    if (trees.length) scene.remove(trees);
+    scene.end();
+    if (trees.length) { tidySel(); toast(tr("Trees removed under the walls: {n}", { n: trees.length })); }
     ed.csel = scene.map.cinte[scene.map.cinte.length - 1];
   };
+  // il terreno vietato alle mura (cintaterra.js), una volta per catena
+  const cBlocked = (d) => d.blocked || (d.blocked = wallBlocked(scene.world));
   // i nodi che il prossimo clic aggiungerebbe (verso il puntatore)
   const cNext = (rx, ry) => {
     const d = ed.cdraw, last = d && d.nodes[d.nodes.length - 1];
     return last ? nextNodes([...cList(), { nodes: d.nodes.slice(0, -1) }], last[0], last[1], rx, ry, cTol()) : null;
+  };
+  // [§9.338] perche' i nodi `add` non vanno (dopo l'ultimo della catena che
+  // si disegna): sull'acqua, le montagne o un ponte, o sopra un oggetto
+  // solido che non sia un albero; null se vanno
+  const cWhyNot = (add) => {
+    const d = ed.cdraw;
+    if (!d || !add || !add.length) return null;
+    const u = underChain(scene.world, [...cList(), { nodes: d.nodes }], [d.nodes[d.nodes.length - 1], ...add], cBlocked(d));
+    return u.terrain ? CINTA_NO_TERRAIN : u.others.size ? CINTA_NO_OBJECT : null;
   };
   // Q e F col puntatore su un tratto: la porta (messa, spostata o tolta) e la faccia
   const cGate = (rx, ry) => {
@@ -2659,7 +2682,8 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
       if (ed.cdraw) { // un nodo a clic (sulla direzione piu' vicina); il destro o il doppio clic finiscono
         if (onMap && input.mousePressed[1]) { cFinish(); return; }
         if (onMap && input.mousePressed[0]) {
-          const add = cNext(px0, py0);
+          const add = cNext(px0, py0), why = cWhyNot(add);
+          if (why) { toast(tr(why), "warning"); return; } // §9.338
           if (add) ed.cdraw.nodes.push(...add);
           if (dbl) { cFinish(); return; }
         }
@@ -2854,6 +2878,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
       const [gx, gy] = view.toRoom(input.x, input.y), add = cNext(gx, gy) || [];
       const nodes = [...ed.cdraw.nodes, ...add];
       if (nodes.length > 1) scene.cintaPreview = cintaNet([{ side: ed.cdraw.side, nodes, faces: defaultFaces(scene.map, ed.cdraw.side, nodes), gates: [] }]);
+      scene.cintaPreviewColour = cWhyNot(add) ? 0x0000ff : 0xffffff; // §9.338: rossa dove non va
     }
     scene.world.draw(r, draw, view);
     draw.reset();

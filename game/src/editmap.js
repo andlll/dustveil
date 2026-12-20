@@ -393,7 +393,7 @@ export class EditScene {
     world.drawExtras = (cam) => {
       const view = [cam.x - 50, cam.y - 50, cam.x + cam.w + 50, cam.y + cam.h + 50], out = [];
       if (this.cintaNet) drawItems(this.cintaNet, ctx.assets, view, out);
-      if (this.cintaPreview) drawItems(this.cintaPreview, ctx.assets, view, out, 0xffffff, 0.55);
+      if (this.cintaPreview) drawItems(this.cintaPreview, ctx.assets, view, out, this.cintaPreviewColour ?? 0xffffff, 0.55); // (§9.338: rossa dove non va)
       return out;
     };
     this.byEntry = new Map();

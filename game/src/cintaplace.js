@@ -22,6 +22,7 @@ import { dhypot } from "./dmath.js";
 import { polyMaskName } from "./polymask.js";
 import { K, SQ3, HALF, gdir, footprint, turretFoot, buildNet, asRecord, drawItems, wallName, nodeKey } from "./cintadraw.js";
 import { SEG_MAX, SEG_MIN, TURRET_COST, GATE_COST, worldNet, chainCost, splitPlan, KIND_OF } from "./cinta.js";
+import { wallBlocked, chainOnTerrain } from "./cintaterra.js"; // §9.338
 
 const WHITE = 0xffffff, RED = 0x0000ff, BLACK = 0;
 const SNAP = 45;   // px dal nodo di una torretta per agganciarsi
@@ -86,9 +87,14 @@ function chainTo(w, sx, sy, mx, my, snapStartId) {
 }
 
 // la catena si puo' costruire? i pezzi (senza le punte sotto le torrette) e
-// le torrette nuove liberi da ostacoli, dentro la mappa
-function chainFree(w, chain) {
+// le torrette nuove liberi da ostacoli, dentro la mappa; [§9.338] e fuori
+// dall'acqua, dalle montagne e dai ponti su tutta la pianta (la prova degli
+// ostacoli, place_free, il terreno lo guarda solo per unita' e fantasmi
+// degli edifici: le mura passavano sopra montagne e fiumi). `blocked`: il
+// terreno (cintaterra.js wallBlocked), fatto una volta da chi tira la linea
+export function chainFree(w, chain, blocked = null) {
   const net = worldNet(w);
+  if (chainOnTerrain(blocked || wallBlocked(w), chain, net.turrets, nodeKey)) return false;
   for (let k = 0; k + 1 < chain.length; k++) {
     const [ax, ay] = chain[k], [bx, by] = chain[k + 1];
     const len = gdir(ax, ay, bx, by)[2], cut = Math.min(0.45, (HALF + 12) / len);
@@ -197,7 +203,8 @@ export function cintaPlacer() {
       const ch = i.plan.chain;
       i.faces = ch.slice(1).map((b, k) => faceFor(w, ch[k][0], ch[k][1], b[0], b[1]));
       i.cost = chainCost(w, ch);
-      i.free = chainFree(w, ch);
+      if (!i.blocked) i.blocked = wallBlocked(w); // (§9.338: il terreno, una volta)
+      i.free = chainFree(w, ch, i.blocked);
     },
     globalLeftPressed(i, w) {
       if (i.sx === null) {

@@ -27,7 +27,7 @@ import { cloudBlobs, drawCloudShadows, shadeAt, ambienceStep, treeSway, SWAY_DRA
 import { allyRam, allyCatapult, catapultBullet, debris, bloodSplat, fireBullet, smoke, enemyRam, enemyCatapult, settleSiege } from "./siege.js";
 import { cintaMuro, cintaTorre, cintaPorta, cintaFond, enemyCinta, cintaAction, cintaGateAction, cintaTurretAction,
          cintaDrawExtras, drawCintaShadows, spawnCintaFeature, worldNet } from "./cinta.js"; // §9.337
-import { cintaPlacer, cintaSlider, cintaGateClicker } from "./cintaplace.js"; // §9.337
+import { cintaPlacer, cintaSlider, cintaGateClicker, chainFree } from "./cintaplace.js"; // §9.337
 import { allyArrow, enemyArrow, allyArcher, garrisoned, centroArrows, enemyTower, flag } from "./ranged.js";
 import { omino, resource, dying, recountIdle } from "./civilians.js";
 import { FAM, clicker, placer, buildAction, fond, built, allyBuild, campoFond, campo, foodBullet, centro, ominoClicker, centroCancel, workerAction, cancelWorkerAction, blink, WOOD_RUINS, woodRuin,
@@ -1237,7 +1237,7 @@ async function main() {
     // §9.153: registro e replay dei comandi (record(), stop(), replay(log))
     commands, record: () => commands.record({ room: roomName, seed: simSeedValue() }),
                     objectives: () => objectiveMarks(world), // §9.114, per le prove
-                    cinta: { spawn: (feat) => spawnCintaFeature(world, feat), net: () => worldNet(world) }, // §9.337, per le prove
+                    cinta: { spawn: (feat) => spawnCintaFeature(world, feat), net: () => worldNet(world), free: (chain) => chainFree(world, chain) }, // §9.337, per le prove
                     // [§9.97] per le prove: altri fiumi a linee (ricuoce il suolo, rifa' acqua e percorsi)
                     // (se una macchia usa uno sfondo non ancora caricato, lo carica: allora restituisce una promessa)
                     // ([§9.214] anche le montagne del generatore)
