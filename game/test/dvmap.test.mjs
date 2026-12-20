@@ -111,3 +111,33 @@ test("§9.339 le porte dove una strada attraversa le mura (roadGates)", async ()
   assert.equal(roadGates([{ ...e, gates: [[0, 0.2]] }], [{ pts: [[2690, 2700], [2690, 3000]] }]).n, 0);
   assert.equal(roadGates([e], [{ pts: [[100, 100], [200, 200]] }]).n, 0);
 });
+
+// [§9.340] la simmetria delle mura: la gemella specchiata, dell'altra parte,
+// sempre nelle 6 direzioni (passa cleanCinta); le facce uguali con lo
+// specchio orizzontale, scambiate col verticale e la diagonale; la porta
+// allo stesso punto specchiato; niente gemella di se stessa; twinChain la
+// trova anche coi nodi al contrario
+test("§9.340 la catena gemella (mirrorChain, twinChain)", async () => {
+  const { mirrorChain, twinChain } = await import("../src/editcinta.js");
+  const W = 6000, H = 6000, ins = () => true;
+  const e = { side: "red", nodes: [[2400, 2850], [2980, 2760], [3333, 2964]], faces: ["int", "est"], gates: [[0, 0.3]] };
+  for (const mode of ["horizontal", "vertical", "diagonal"]) {
+    const t = mirrorChain(e, mode, W, H);
+    assert.equal(t.side, "blue");
+    assert.ok(cleanCinta(t, ins), mode);
+    assert.deepEqual(t.faces, mode === "horizontal" ? ["int", "est"] : ["est", "int"], mode);
+    // il centro della porta specchiato
+    const at = (c, [k, u]) => { let a = c.nodes[k], b = c.nodes[k + 1]; if (b[1] > a[1]) [a, b] = [b, a]; return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]; };
+    const p = at(e, e.gates[0]), q = at(t, t.gates[0]);
+    const want = mode === "horizontal" ? [W - p[0], p[1]] : mode === "vertical" ? [p[0], H - p[1]] : [W - p[0], H - p[1]];
+    assert.ok(Math.abs(q[0] - want[0]) < 1 && Math.abs(q[1] - want[1]) < 1, mode);
+    const rev = { ...t, nodes: [...t.nodes].reverse() };
+    const tw = twinChain([e, rev], e, mode, W, H);
+    assert.equal(tw.e, rev);
+    assert.equal(tw.seg(0), 1);
+  }
+  assert.equal(mirrorChain(e, "none", W, H), null);
+  // sull'asse: gemella di se stessa
+  const axis = { side: "red", nodes: [[3000 - 290, 3000 + 45], [3000, 3000], [3000 + 290, 3000 + 45]], faces: ["est", "est"], gates: [] };
+  assert.equal(mirrorChain(axis, "horizontal", W, H), null);
+});

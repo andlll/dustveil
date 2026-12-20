@@ -19663,3 +19663,49 @@ finiti entrano nella mappa, nello stesso passo da annullare.
   l'avviso "Porte aggiunte: 3"; Ctrl+Z toglie il sentiero e le tre porte
   insieme.
 - `npm test` (218); nel browser editorbridge ed editor.
+
+### 9.340 Editor: la simmetria dello strumento "Mura"
+
+Richiesta dell'autore ("La simmetria per la creazione di mura funziona gia'
+o ancora e' da implementare?"; poi, sulla mia proposta: "Si tutto
+giusto, implementale pure cosi'"). In §9.337 lo strumento "Mura" non aveva
+la simmetria.
+
+*Come va.* La riga della simmetria (§9.186) anche nel riquadro delle mura,
+con le stesse quattro modalita'. Le tre simmetrie dell'editor (orizzontale,
+verticale, diagonale: mezzo giro) mandano ognuna delle 6 direzioni delle
+mura in un'altra delle 6, quindi la gemella si costruisce sempre (passa
+`cleanCinta`). `editcinta.js mirrorChain` fa la gemella: i nodi
+specchiati, l'altra parte; le facce: con lo specchio orizzontale chi guarda
+vede la stessa faccia, col verticale e la diagonale l'altra (est <-> int);
+le porte allo stesso punto specchiato (t dal nodo in basso, che col
+verticale diventa quello in alto). Una catena gemella di se stessa (sull'asse)
+non ne ha. `twinChain` trova la gemella gia' nella mappa (nodi specchiati
+entro 2 px, nello stesso ordine o al contrario).
+- Disegnando: l'anteprima e i nodi della gemella; un nodo che manderebbe la
+  gemella su fiumi, montagne, ponti o un oggetto solido si rifiuta come per
+  la catena (§9.338).
+- Finita: la catena e la gemella nello stesso passo da annullare; le facce
+  di ognuna dal centro della sua parte (come proposto); gli alberi sotto
+  tutte e due tolti.
+- Con la simmetria accesa, Q (porta), F (faccia), Canc e la scheda della
+  parte valgono anche sulla gemella: la porta specchiata sul tratto gemello
+  (o via), la faccia del tratto gemello girata, la gemella cancellata,
+  l'altra parte alla gemella.
+- La strada che attraversa le mura (§9.339) ha gia' la sua gemella, che fa
+  le sue porte.
+- Le istruzioni del riquadro accorciate a due righe (sotto c'e' la riga
+  della simmetria). E `CINTA_HINTS` torna esportato: in §9.338 l'`export`
+  era finito, staccato, sulla riga dopo.
+
+*Verifiche:*
+- `dvmap.test.mjs`: per le tre simmetrie la gemella blu passa
+  `cleanCinta`, le facce come sopra, il centro della porta specchiato entro
+  1 px; `twinChain` la trova anche coi nodi al contrario (tratto 0 -> 1);
+  niente gemella con la simmetria spenta o per la catena sull'asse.
+- Nell'editor col mouse vero (mappa vuota, simmetria orizzontale scelta col
+  clic sulla riga): tre nodi e Invio, la catena rossa e la gemella blu
+  specchiata; Q sul primo tratto e F sul secondo cambiano anche la
+  gemella; la scheda "Parte blu" sulla scelta la fa blu e la gemella rossa;
+  Canc le toglie tutte e due, Ctrl+Z le rimette.
+- `npm test` (219); nel browser editor, mountains, edinsert.

@@ -83,7 +83,7 @@ import { saveMap, listMaps, loadMap, deleteMap, openMapFile, makeCover, saveMapA
 import { ISO, riverGeometry, riverCells, riverIn } from "./rivers.js";
 import { MOD_ITEMS, MOD_PIECES, MOD_RAILS, modLayoutBest, expandModItems, bridgeGroups, bridgeCenter, restyleBridge, roadBridge, crossings,
          waterOnly, styleOf, itemOfStyle } from "./modbridge.js"; // §9.245, §9.247, §9.253, §9.255 (§9.258: le ringhiere)
-import { CINTA_SIDES, cintaNet, nextNodes, nodeNear, segmentAt, defaultFaces, toggleGate as cintaGateToggle, underChain, wallBlocked, roadGates } from "./editcinta.js"; // §9.337
+import { CINTA_SIDES, cintaNet, nextNodes, nodeNear, segmentAt, defaultFaces, toggleGate as cintaGateToggle, underChain, wallBlocked, roadGates, mirrorChain, twinChain } from "./editcinta.js"; // §9.337
 import { drawShadowsOf } from "./cinta.js"; // §9.337: le ombre delle mura
 import { MOUNTAIN_STEPS, MOUNTAIN_LIMITS, MOUNTAIN_SKINS, crestProblem, baseProblem } from "./mountains.js"; // §9.214, §9.215 (§9.237: le pelli; §9.263: i limiti)
 import { MEADOW_KEYS, MEADOW_LABEL, MEADOW_MAX, MEADOW_DEFAULT, MEADOW_LIMITS, meadowTotal } from "./meadows.js"; // §9.216
@@ -157,11 +157,12 @@ export const TOOL_KEYS = ["select", "line", "brush", "insert", "erase", "mountai
 export const ACTIONS = ["new", "open", "save", "test", "settings"];
 // [§9.337] lo strumento "Mura": le schede della parte e i comandi
 export const CINTA_LABEL = { red: "Red side", blue: "Blue side" };
-export // [§9.338] perche' un tratto non va (cWhyNot)
+// ([§9.340] due righe: sotto c'e' la riga della simmetria)
+export const CINTA_HINTS = "Click: start (on a turret: from there), then the next turrets; right click or Enter: finish. "
+  + "On a stretch: Q gate, F face. Click a wall: select, Del: delete.";
+// [§9.338] perche' un tratto non va (cWhyNot)
 const CINTA_NO_TERRAIN = "Walls can't go on rivers, mountains or bridges.";
 const CINTA_NO_OBJECT = "Something is in the way of the walls.";
-const CINTA_HINTS = "Click: start (on a turret: from there). Click: next turret. Right click, Enter or double click: finish. "
-  + "Q on a stretch: gate (again: remove). F on a stretch: flip the face. Click on a wall: select it, Del: delete.";
 // [§9.195, richiesta dell'autore] il secondo gruppo, fra gli strumenti e le
 // azioni: annulla, taglia, copia, incolla (oltre ai tasti)
 export const EDITS = ["undo", "redo", "cut", "copy", "paste"]; // §9.199: anche Ripeti
@@ -805,7 +806,7 @@ export function segDist(px, py, a, b) {
 // [§9.186, richiesta dell'autore] La simmetria e' un'impostazione degli
 // strumenti (Sposta, Inserisci, Pennello), non della mappa: una riga in fondo
 // al loro riquadro, "Simmetria" e le quattro modalita'
-export const SYM_TOOLS = new Set(["select", "insert", "brush", "line", "erase", "mountain"]); // §9.187: anche la polilinea; §9.194: la gomma; §9.214: la montagna
+export const SYM_TOOLS = new Set(["select", "insert", "brush", "line", "erase", "mountain", "cinta"]); // §9.187: anche la polilinea; §9.194: la gomma; §9.214: la montagna; §9.340: le mura
 // [§9.227, richiesta dell'autore] "Inserisci": il dado degli stili, in fondo
 // alla riga della simmetria: acceso, ogni oggetto con piu' stili si
 // inserisce con uno stile a caso
@@ -860,7 +861,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
                mixTip: null, // [§9.218] l'icona sotto il puntatore (il suo nome)
                meadowOpen: true, meadowHover: false, // [§9.318] il riquadro delle particelle aperto; la riga del titolo sotto il puntatore
                // [§9.186] la simmetria di ogni strumento (spenta di partenza)
-               sym: { select: "none", insert: "none", brush: "none", line: "none", erase: "none", mountain: "none" }, symHover: null,
+               sym: { select: "none", insert: "none", brush: "none", line: "none", erase: "none", mountain: "none", cinta: "none" }, symHover: null,
                // [§9.194] la gomma (larghezza in px, §9.263; cancellando); le mura:
                // il "+" da cui si prolunga (wall) e il pulsante sotto il puntatore
                erase: { w: 600 }, erasing: false, wall: null, wallHover: null,
@@ -1469,20 +1470,32 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
   const cTol = () => 14 * view.scale + 30; // (l'aggancio ai nodi: un po' piu' largo da lontano)
   // [§9.338] la catena finita toglie gli alberi sotto i pezzi e le torrette
   // nuove (come il fiume quelli nell'acqua): un passo solo da annullare
+  // ([§9.340] con la simmetria anche la gemella, dell'altra parte, con le
+  // facce dal centro della sua parte)
   const cFinish = () => {
     const d = ed.cdraw;
     ed.cdraw = null;
     if (!d || d.nodes.length < 2) return;
     const e = { side: d.side, nodes: d.nodes, faces: defaultFaces(scene.map, d.side, d.nodes), gates: [] };
-    const under = underChain(scene.world, cList(), d.nodes, cBlocked(d)).trees;
+    const t = cMirror(e), list = t ? [e, t] : [e];
+    const under = new Set();
+    for (const q of list) for (const i of underChain(scene.world, [...cList(), ...list.filter((o) => o !== q)], q.nodes, cBlocked(d)).trees) under.add(i);
     const trees = [...scene.byEntry].filter(([, i]) => under.has(i)).map(([en]) => en);
     scene.begin();
-    scene.addFeatures("cinte", [e]);
+    scene.addFeatures("cinte", list);
     if (trees.length) scene.remove(trees);
     scene.end();
     if (trees.length) { tidySel(); toast(tr("Trees removed under the walls: {n}", { n: trees.length })); }
-    ed.csel = scene.map.cinte[scene.map.cinte.length - 1];
+    ed.csel = scene.map.cinte[scene.map.cinte.length - list.length];
   };
+  // [§9.340] la gemella di una catena nuova (mirrorChain: altra parte, facce
+  // dal centro della sua parte), o null; quella gia' nella mappa (twinChain)
+  const cMirror = (e) => {
+    const t = symOn() ? mirrorChain(e, symMode(), scene.map.width, scene.map.height) : null;
+    return t ? { ...t, faces: defaultFaces(scene.map, t.side, t.nodes) } : null;
+  };
+  const cTwin = (e) => (symOn() ? twinChain(cList(), e, symMode(), scene.map.width, scene.map.height) : null);
+  const cMirrorNodes = (nodes) => (symOn() ? nodes.map(([x, y]) => mirrorPoint(symMode(), scene.map.width, scene.map.height, x, y)) : null);
   // il terreno vietato alle mura (cintaterra.js), una volta per catena
   const cBlocked = (d) => d.blocked || (d.blocked = wallBlocked(scene.world));
   // i nodi che il prossimo clic aggiungerebbe (verso il puntatore)
@@ -1496,8 +1509,14 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
   const cWhyNot = (add) => {
     const d = ed.cdraw;
     if (!d || !add || !add.length) return null;
-    const u = underChain(scene.world, [...cList(), { nodes: d.nodes }], [d.nodes[d.nodes.length - 1], ...add], cBlocked(d));
-    return u.terrain ? CINTA_NO_TERRAIN : u.others.size ? CINTA_NO_OBJECT : null;
+    const piece = [d.nodes[d.nodes.length - 1], ...add], tw = cMirrorNodes(d.nodes);
+    const have = [...cList(), { nodes: d.nodes }, ...(tw ? [{ nodes: tw }] : [])];
+    for (const q of tw ? [piece, cMirrorNodes(piece)] : [piece]) { // ([§9.340] e il pezzo gemello)
+      const u = underChain(scene.world, have, q, cBlocked(d));
+      if (u.terrain) return CINTA_NO_TERRAIN;
+      if (u.others.size) return CINTA_NO_OBJECT;
+    }
+    return null;
   };
   // Q e F col puntatore su un tratto: la porta (messa, spostata o tolta) e la faccia
   const cGate = (rx, ry) => {
@@ -1505,14 +1524,26 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     if (!h) return;
     const gates = cintaGateToggle(h.e, h.seg, h.t);
     if (!gates) { toast(tr("This stretch is too short for a gate.")); return; }
-    scene.modifyFeatures("cinte", [h.e], () => ({ gates }));
+    // ([§9.340] la gemella: sul tratto gemello la porta specchiata, o niente)
+    const tw = cTwin(h.e), now = new Map([[h.e, gates]]);
+    if (tw) {
+      const k2 = tw.seg(h.seg), mine = gates.find((g) => g[0] === h.seg);
+      const m = mine && mirrorChain({ ...h.e, gates: [mine] }, symMode(), scene.map.width, scene.map.height).gates[0];
+      now.set(tw.e, [...(tw.e.gates || []).filter((g) => g[0] !== k2), ...(m ? [[k2, m[1]]] : [])]);
+    }
+    scene.modifyFeatures("cinte", [...now.keys()], (e) => ({ gates: now.get(e) }));
   };
   const cFlip = (rx, ry) => {
     const h = segmentAt(cList(), rx, ry, cTol());
     if (!h) return;
-    const faces = h.e.nodes.slice(1).map((_, k) => (h.e.faces && h.e.faces[k]) || "est");
-    faces[h.seg] = faces[h.seg] === "est" ? "int" : "est";
-    scene.modifyFeatures("cinte", [h.e], () => ({ faces }));
+    const flip = (e, k) => {
+      const faces = e.nodes.slice(1).map((_, j) => (e.faces && e.faces[j]) || "est");
+      faces[k] = faces[k] === "est" ? "int" : "est";
+      return faces;
+    };
+    const tw = cTwin(h.e), now = new Map([[h.e, flip(h.e, h.seg)]]); // ([§9.340] e il tratto gemello)
+    if (tw) now.set(tw.e, flip(tw.e, tw.seg(h.seg)));
+    scene.modifyFeatures("cinte", [...now.keys()], (e) => ({ faces: now.get(e) }));
   };
 
   // ------------------------------------------------------------ polilinea
@@ -2411,7 +2442,10 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
       if (K(8)) { ed.cdraw.nodes.pop(); if (!ed.cdraw.nodes.length) ed.cdraw = null; return; } // Backspace: via l'ultimo nodo
     } else if (ed.tool === "cinta") {
       if (K(27) && ed.csel) { ed.csel = null; return; }
-      if ((K(46) || K(8)) && ed.csel) { scene.removeFeatures("cinte", [ed.csel]); ed.csel = null; return; } // Canc: via la catena
+      if ((K(46) || K(8)) && ed.csel) { // Canc: via la catena ([§9.340] e la gemella)
+        const tw = cTwin(ed.csel);
+        scene.removeFeatures("cinte", tw ? [ed.csel, tw.e] : [ed.csel]); ed.csel = null; return;
+      }
       if (K(81) && !ctrl) { cGate(rx, ry); return; } // Q: la porta sul tratto
       if (K(70) && !ctrl) { cFlip(rx, ry); return; } // F: la faccia del tratto
     }
@@ -2611,8 +2645,9 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
         ed.cinta.side = tab.side;
         if (ed.cdraw) ed.cdraw.side = tab.side;
         if (ed.csel && ed.csel.side !== tab.side) {
-          const e = ed.csel;
-          scene.modifyFeatures("cinte", [e], () => ({ side: tab.side, faces: defaultFaces(scene.map, tab.side, e.nodes) }));
+          const e = ed.csel, tw = cTwin(e), other = tab.side === "red" ? "blue" : "red"; // ([§9.340] la gemella: l'altra parte)
+          const side = new Map([[e, tab.side], ...(tw ? [[tw.e, other]] : [])]);
+          scene.modifyFeatures("cinte", [...side.keys()], (q) => ({ side: side.get(q), faces: defaultFaces(scene.map, side.get(q), q.nodes) }));
         }
       }
       return;
@@ -2903,7 +2938,10 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     if (ed.tool === "cinta" && ed.cdraw && input.inside) {
       const [gx, gy] = view.toRoom(input.x, input.y), add = cNext(gx, gy) || [];
       const nodes = [...ed.cdraw.nodes, ...add];
-      if (nodes.length > 1) scene.cintaPreview = cintaNet([{ side: ed.cdraw.side, nodes, faces: defaultFaces(scene.map, ed.cdraw.side, nodes), gates: [] }]);
+      if (nodes.length > 1) {
+        const e = { side: ed.cdraw.side, nodes, faces: defaultFaces(scene.map, ed.cdraw.side, nodes), gates: [] }, t = cMirror(e); // (§9.340: e la gemella)
+        scene.cintaPreview = cintaNet(t ? [e, t] : [e]);
+      }
       scene.cintaPreviewColour = cWhyNot(add) ? 0x0000ff : 0xffffff; // §9.338: rossa dove non va
     }
     scene.world.draw(r, draw, view);
@@ -3110,6 +3148,8 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
         for (const [x, y] of ed.cdraw.nodes) draw.circleColour(x, y, 6 * px, c.white, c.white, false);
         const add = input.inside ? cNext(gx, gy) : null;
         if (add) { draw.setAlpha(0.6); for (const [x, y] of add) draw.circleColour(x, y, 6 * px, c.white, c.white, false); }
+        const tw = cMirrorNodes([...ed.cdraw.nodes, ...(add || [])]); // (§9.340: i nodi della gemella)
+        if (tw) { draw.setAlpha(0.6); for (const [x, y] of tw) draw.circleColour(x, y, 5 * px, c.white, c.white, false); }
       }
       draw.setAlpha(1);
     }

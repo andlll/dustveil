@@ -14,7 +14,7 @@ import { isStart } from "./mapfile.js";
 import { polyMaskName } from "./polymask.js";
 import { HALF, footprint, turretFoot } from "./cintadraw.js";
 import { wallBlocked, chainOnTerrain } from "./cintaterra.js"; // §9.338
-import { TREES } from "./editmap.js";
+import { TREES, mirrorPoint } from "./editmap.js";
 export { wallBlocked };
 
 const C15 = 0.9659258262890683, S15 = 0.25881904510252074, C45 = Math.SQRT1_2;
@@ -187,6 +187,51 @@ export function roadGates(list, roads) {
     if (changed) gates.set(e, cur);
   }
   return { gates, n };
+}
+
+// [STUDIO.md §9.340, richiesta dell'autore] La simmetria dello strumento
+// "Mura": la catena gemella con la simmetria `mode` (editmap.js mirrorPoint:
+// orizzontale, verticale, diagonale) in una mappa W x H. Ogni simmetria
+// manda le 6 direzioni nelle 6 (la gemella si costruisce sempre). La
+// gemella e' dell'altra parte; le facce: con lo specchio verticale e con la
+// diagonale chi guarda vede l'altra faccia (est <-> int), con l'orizzontale
+// la stessa; le porte allo stesso punto specchiato (t dal nodo in basso,
+// che con lo specchio verticale diventa quello in alto). null se la
+// simmetria e' spenta o se la catena e' gemella di se stessa.
+const otherSide = (s) => (s === "blue" ? "red" : "blue");
+function sameNodes(a, b, tol) {
+  if (a.length !== b.length) return 0;
+  const near = (p, q) => Math.abs(p[0] - q[0]) <= tol && Math.abs(p[1] - q[1]) <= tol;
+  if (a.every((p, k) => near(p, b[k]))) return 1;
+  if (a.every((p, k) => near(p, b[b.length - 1 - k]))) return -1;
+  return 0;
+}
+const lowUp = (a, b) => (b[1] > a[1] ? [b, a] : [a, b]);
+export function mirrorChain(e, mode, W, H) {
+  if (!mode || mode === "none" || !mirrorPoint(mode, W, H, 0, 0)) return null;
+  const m = (p) => mirrorPoint(mode, W, H, p[0], p[1]);
+  const nodes = e.nodes.map(m);
+  if (sameNodes(nodes, e.nodes, 1)) return null;
+  const flip = mode !== "horizontal";
+  const faces = e.nodes.slice(1).map((_, k) => { const f = (e.faces && e.faces[k]) || "est"; return flip ? (f === "est" ? "int" : "est") : f; });
+  const gates = (e.gates || []).map(([k, t]) => {
+    const [L, U] = lowUp(e.nodes[k], e.nodes[k + 1]), P = m([L[0] + (U[0] - L[0]) * t, L[1] + (U[1] - L[1]) * t]);
+    const [L2, U2] = lowUp(nodes[k], nodes[k + 1]), len = dhypot(U2[0] - L2[0], U2[1] - L2[1]) || 1;
+    return [k, Math.round(dhypot(P[0] - L2[0], P[1] - L2[1]) / len * 1000) / 1000];
+  });
+  return { side: otherSide(e.side), nodes, faces, gates };
+}
+// la gemella gia' nella mappa (i nodi specchiati entro 2 px, nello stesso
+// ordine o al contrario): { e, seg: k -> il tratto gemello }, o null
+export function twinChain(list, e, mode, W, H) {
+  const want = mirrorChain(e, mode, W, H);
+  if (!want) return null;
+  for (const f of list || []) {
+    if (f === e) continue;
+    const o = sameNodes(f.nodes, want.nodes, 2);
+    if (o) return { e: f, want, rev: o < 0, seg: (k) => (o > 0 ? k : f.nodes.length - 2 - k) };
+  }
+  return null;
 }
 
 export { nodeKey };
