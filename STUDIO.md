@@ -19921,3 +19921,36 @@ pulsante -> aperto; clic sul pulsante della porta sopra il riquadro -> parte
 la porta a scorrimento e il riquadro resta aperto; O apre e chiude ancora;
 nessun errore. `npm test` (220); nel browser hintgap, hover, selstuck,
 cinta.
+
+### 9.348 La bandiera sulle torrette presidiate, anche del nemico
+
+*Richiesta:* "Come facciamo a differenziare le mura dei due giocatori? Le
+bandierine pensavo di tenerle per le torrette presidiate, ma magari
+possiamo tenerle sulle mura?" Proposte (bandierine piccole sui merli,
+stendardo sulle torrette presidiate, scudo sopra la porta, drappi sulla
+faccia); l'autore: "No perché ho paura che anche le linee si rimpiccioliscano
+e si perda la coerenza grafica, ora ci ragiono, intanto implementiamo le
+bandiere sulle torrette presidiate".
+
+*Fatto:*
+- La torretta del giocatore aveva gia' la bandiera rossa col suo arciere
+  dentro (§9.337: `GARRISON.cinta_torre`, ranged.js, la rflag a 140 px
+  sopra il nodo, quella della torre); controllata nel gioco: l'asta
+  poggia sul tetto della torretta. Nella partita a due quella del blu
+  diventa azzurra da sola (p2sprites.js, rflag -> bflag).
+- Le torrette nemiche (`enemy_cinta_torre`) non si presidiavano: ora come
+  la torre nemica (§9.80, enemygarrison.js) con un posto, vuote
+  all'inizio; l'AI del presidio chiama un arciere nemico vicino (in pace
+  riempie una torretta vuota, con una minaccia tutti i posti liberi), che
+  tira una freccia ogni 50 passi ed esce sotto il 25% della vita. Con
+  l'arciere dentro la bandiera azzurra (`flag_b`) allo stesso posto della
+  rossa, ma solo a torretta gia' vista: prima direbbe nella nebbia dov'e'.
+  Selezionata, la torretta nemica mostra "n/1" come quella del giocatore.
+- Le mura restano senza segno della parte: l'autore ci pensa.
+
+*Verifiche:* cinta.mjs ora guarda anche la bandiera rossa della torretta
+presidiata e, sulla torretta nemica, che un arciere nemico vicino entri
+(150 passi), che la bandiera non ci sia a torretta non vista e ci sia a
+torretta vista, e che vada giu' quando l'arciere esce; salvataggio e
+caricamento identici. `npm test` (220); nel browser cinta, enemygarrison,
+garrison, selstuck.

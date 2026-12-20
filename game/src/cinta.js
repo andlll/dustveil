@@ -19,6 +19,7 @@ import { tr } from "./i18n.js";
 import { panel, lifeBar, repairEnd, sendRepair, armBuilders, fondMouse, fondLifeBar } from "./buildings.js";
 import { revealBuilding, enemyBarAndPanel } from "./enemybuild.js";
 import { audio } from "./audio.js";
+import { garrisonCreate, garrisonShoot, garrisonAI, ENEMY_GARRISON } from "./enemygarrison.js";
 import { dhypot } from "./dmath.js";
 import { polyMaskName } from "./polymask.js";
 import { CINTA_GEO as G } from "./cintageo.js";
@@ -443,9 +444,29 @@ function enemyCommon(p) {
     destroy(i, w) { unmark(i, w, p); bump(w); },
     drawEnd(i, w, dr) {
       if (i.selected === 1 || i.hover === 1 || (i.hit === 1 && w.room === "match")) bar(dr, i, 0xff8000);
+      // [§9.348] gli arcieri nella torretta, come in quella del giocatore
+      const Gp = ENEMY_GARRISON[i.object];
+      if (Gp && i.selected === 1) { dr.setHalign("center"); dr.text(i.x, i.y - 175, (i.npresidio || 0) + "/" + Gp.max); dr.setHalign("left"); }
     },
   };
 }
+
+// [§9.348, richiesta dell'autore] la bandiera della torretta presidiata
+// (quella del giocatore la mette ranged.js, garrisoned, a 140 px sopra il
+// nodo): azzurra per il nemico, solo con l'arciere dentro e la torretta gia'
+// vista (prima no: una bandiera nella nebbia direbbe dov'e')
+const FLAG_DY = -140;
+function enemyTurretFlag(i, w) {
+  const want = i.npresidio > 0 && i.visible === true;
+  if (want && i.flagged !== 1) { w.create("flag_b", i.x, i.y + FLAG_DY); i.flagged = 1; }
+  else if (!want && i.flagged === 1) dropFlag(i, w);
+}
+function dropFlag(i, w) {
+  const f = w.nearest(i.x, i.y + FLAG_DY, "flag_b");
+  if (f && Math.abs(f.x - i.x) < 1 && Math.abs(f.y - i.y - FLAG_DY) < 1) w.destroy(f);
+  i.flagged = 0;
+}
+
 export function enemyCinta(p) {
   return {
     ...enemyCommon(p),
@@ -459,16 +480,24 @@ export function enemyCinta(p) {
       const life = i.ck === "t" ? 1500 : i.ck === "g" ? 900 : Math.round(500 + pieceLen(i));
       Object.assign(i, { life: i.life || life, slife: life, selected: 0, hover: 0, hit: 0, onfire: 0, open: 0, frame: 0, legno: 0, pietra: 1 });
       i.visible = false;
+      if (i.ck === "t") { i.arm = 1; i.flagged = 0; garrisonCreate(i, w); } // §9.348: il presidio
       bump(w);
     },
+    alarm0(i) { i.arm = 1; },
     destroy(i, w) {
       if (i.ck === "g") gateUnpath(i, w, p); else unmark(i, w, p);
+      if (i.flagged === 1) dropFlag(i, w);
       bump(w);
     },
     step(i, w) {
       revealBuilding(i, w);
       if (i.life <= 0) { w.destroy(i); return; }
       if (i.ck === "g") gateStep(i, w, "enemy_unit");
+      if (i.ck === "t") { // [§9.348] una freccia ogni 50 passi con l'arciere dentro, l'AI del presidio, la bandiera
+        garrisonShoot(i, w, 50, 0);
+        garrisonAI(i, w);
+        enemyTurretFlag(i, w);
+      }
     },
   };
 }

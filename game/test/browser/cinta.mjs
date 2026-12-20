@@ -9,7 +9,10 @@
 //                 dalla linea della porta (prima ci passava sotto a meta')
 //   torretta    = la torretta a meta' del secondo tratto: un cantiere in piu',
 //                 il tratto diviso in due
-//   presidio    = un arciere col clic destro entra nella torretta (1 posto)
+//   presidio    = un arciere col clic destro entra nella torretta (1 posto),
+//                 [§9.348] con la bandiera rossa; nella torretta nemica
+//                 entra un arciere nemico vicino, la bandiera azzurra solo
+//                 a torretta vista, e va giu' quando l'arciere esce
 //   terreno     = [§9.338] su montagne e fiumi la linea non si puo' costruire,
 //                 sull'erba libera si'
 //   salvataggio = mura rosse e blu (anche coi cantieri) salvate e ricaricate:
@@ -92,7 +95,8 @@ const r = await page.evaluate(async () => {
   a.selected = 1; G.g.sel = 1; G.g.milsel = 1; G.g.arcsel = 1;
   w.fire(t, "rightReleased");
   let s2 = 0; while (a.alive && s2 < 3000) { G.advance(20); s2 += 20; }
-  out.garrison = [!a.alive, t.npresidio];
+  const flagAt = (o, x, y) => [...w.all(o)].some((f) => Math.abs(f.x - x) < 1 && Math.abs(f.y - y) < 1);
+  out.garrison = [!a.alive, t.npresidio, flagAt("flag_r", t.x, t.y - 140)];
   // [§9.338] il terreno: su montagne e fiumi la linea non si costruisce
   // (prima la prova guardava solo gli oggetti solidi), sull'erba si'
   const seg = (x, y) => [[x - 250 * c15, y + 250 * s15 * K], [x + 250 * c15, y - 250 * s15 * K]];
@@ -105,6 +109,22 @@ const r = await page.evaluate(async () => {
   // mura blu (dalla mappa) per il salvataggio
   G.cinta.spawn([{ side: "blue", nodes: [[CX + 700, CY + 400], [CX + 700 + 400 * c45, CY + 400 - 400 * c45 * K]], faces: ["int"], gates: [[0, 0.5]] }]);
   G.advance(50);
+  { // [§9.348] il presidio della torretta nemica e la sua bandiera azzurra
+    const bts = [...w.all("enemy_cinta_torre")];
+    w.create("enemy_arciere", bts[0].x, bts[0].y + 150);
+    // (entra nella prima torretta che lo chiama: una qualunque della catena)
+    let k = 0; while (!bts.some((o) => o.npresidio === 1) && k < 3000) { G.advance(30); k += 30; }
+    const bt = bts.find((o) => o.npresidio === 1) || bts[0];
+    const hidden = bt.visible === true ? null : flagAt("flag_b", bt.x, bt.y - 140);
+    bt.visible = true;
+    G.advance(2);
+    const shown = flagAt("flag_b", bt.x, bt.y - 140);
+    bt.life = Math.floor(bt.slife * 0.2); // sotto il 25%: l'arciere esce, la bandiera va giu'
+    G.advance(60);
+    out.enemyGarrison = [k, hidden, shown, bt.npresidio, flagAt("flag_b", bt.x, bt.y - 140)];
+    bt.life = bt.slife;
+    G.advance(5);
+  }
   out.json = JSON.stringify(G.capture().state);
   out.n = w.number("cinta");
   await window.__pause.actions.saveGame();
@@ -123,13 +143,14 @@ const checks = {
   costruzione: r.paid > 0 && r.fonds[0] === 2 && r.fonds[1] === 3 && r.built[0] === 2 && r.built[1] === 3,
   porta: r.gate[0] && r.gate[1] === 100 && r.gate[2] === 3 && r.near === 9 && r.away === 0 && r.gallop[0] === 9 && r.gallop[1] < 400,
   torretta: r.turret[0] === 4 && r.turret[1] === 1,
-  presidio: r.garrison[0] && r.garrison[1] === 1,
+  presidio: r.garrison[0] && r.garrison[1] === 1 && r.garrison[2],
+  presidioNemico: r.enemyGarrison[0] < 3000 && r.enemyGarrison[1] !== true && r.enemyGarrison[2] && r.enemyGarrison[3] === 0 && !r.enemyGarrison[4],
   terreno: r.terrain[0] > 0 && r.terrain[1] === 0 && r.terrain[2],
   salvataggio: (r.json === back || console.log("stato diverso")) && after.n === r.n && after.masks,
   errori: errs.length === 0,
 };
 console.log(JSON.stringify({ paid: r.paid, fonds: r.fonds, built: r.built, gate: r.gate, near: r.near, away: r.away, gallop: r.gallop, turret: r.turret,
-                             garrison: r.garrison, terrain: r.terrain, n: r.n, after, errs: errs.slice(0, 3) }));
+                             garrison: r.garrison, enemyGarrison: r.enemyGarrison, terrain: r.terrain, n: r.n, after, errs: errs.slice(0, 3) }));
 console.log(JSON.stringify(checks));
 await browser.close();
 process.exit(Object.values(checks).every(Boolean) ? 0 : 1);
