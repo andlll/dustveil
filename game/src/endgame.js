@@ -9,6 +9,7 @@ import { isSkirmish, SK_OPTIONS, elapsed, skirmishScore } from "./skirmish.js";
 import { audio } from "./audio.js"; // §9.172
 import { clock } from "./lvl09.js"; // §9.274
 import { EndFx } from "./endfx.js"; // §9.297
+import { dsin } from "./dmath.js"; // §9.347
 
 // victory_manager [C]: lo schermo sbianca (alpha +0,08 a passo fino a 0,9),
 // poi "VICTORY", il punteggio in match o il codice del livello successivo
@@ -538,6 +539,24 @@ const OBJ_EVERY = 10;
 // i primi passi della room: gli obiettivi che ci sono gia' non suonano
 const OBJ_QUIET = 60;
 
+// [§9.347, richiesta dell'autore: "un riquadro obiettivi collassabile in un
+// pulsante, on gli obiettivi si vedono estesi, off si vede solo il pulsante
+// che rimane in alto a destra. Quando sono estesi il pulsante e' nascosto
+// ed e' cliccabile per collassarla tutta la finestra"] g.obj (O, gia'
+// dell'originale) e' acceso o chiuso; chiuso resta il pulsante OBJ_BTN
+// (accanto a quello della pausa, alla fine destra del riquadro), che lo
+// riapre; aperto un clic in tutto il riquadro lo chiude. objectiveRect: la
+// zona cliccabile di adesso (app.js: ci prende il clic e non lo passa al
+// mondo), null senza obiettivi. Un obiettivo nuovo col riquadro chiuso fa
+// pulsare il pulsante (OBJ_PULSE passi).
+export const OBJ_BTN = (W) => [W - 190, 20, W - 120, 80];
+const OBJ_PULSE = 300;
+export function objectiveRect(w, W) {
+  if (w.room === "menu" || !w.number("objective_button")) return null;
+  if (w.number("victory_manager") || w.number("gameover_manager")) return null;
+  return w.g.obj === 1 ? w._objBox || null : OBJ_BTN(W);
+}
+
 export function objectiveButton() {
   return {
     create(i) { i.sprite_index = null; },
@@ -548,14 +567,23 @@ export function objectiveButton() {
       const lang = getLanguage(), sig = objectiveSignature(objectiveLines(w, null).lines);
       const prev = g.objSig;
       g.objSig = { lang, sig };
-      if (!prev) { if (w._stepNo > OBJ_QUIET && sig.length) audio.play("obiettivo"); return; }
-      if (prev.lang === lang && objectiveNews(prev.sig, sig)) audio.play("obiettivo");
+      if (!prev) { if (w._stepNo > OBJ_QUIET && sig.length) { audio.play("obiettivo"); w._objNews = w._stepNo; } return; }
+      if (prev.lang === lang && objectiveNews(prev.sig, sig)) { audio.play("obiettivo"); w._objNews = w._stepNo; } // (§9.347: e il pulsante pulsa)
     },
     drawGUI(i, w, d) {
       const g = w.g, W = w.cam.cssW;
-      if (g.obj !== 1) return;
       // [§9.27] non sopra le schermate di vittoria e di sconfitta
       if (w.number("victory_manager") || w.number("gameover_manager")) return;
+      if (g.obj !== 1) { // ([§9.347] chiuso: il pulsante, con la bandiera)
+        w._objBox = null;
+        const [x1, y1, x2, y2] = OBJ_BTN(W), news = w._objNews !== undefined && w._stepNo - w._objNews < OBJ_PULSE;
+        const pulse = news ? 0.5 + 0.5 * dsin((w._stepNo - w._objNews) * 0.15) : 0;
+        d.setAlpha(w._objHover ? 0.99 : 0.69 + 0.3 * pulse);
+        d.roundrectColourExt(x1, y1, x2, y2, 60, 60, c.white, c.white, false);
+        d.setAlpha(1);
+        d.spriteExt("ico_bandiera", 0, (x1 + x2) / 2 - 2, (y1 + y2) / 2, 0.75, 0.75, 0, c.white, 0.85);
+        return;
+      }
       const { lines, sizing, nobs } = objectiveLines(w, d);
       // il riquadro dell'originale (da W-520 a W-120, testo da W-500) si
       // allarga verso sinistra se un testo tradotto non ci sta.
@@ -571,8 +599,9 @@ export function objectiveButton() {
       const x = W - 500 - ex, wrapW = 360 + ex;
       const wrap = (s, done) => (d.stringWidth(s) > wrapW - (done ? CHECK_W : 0) ? d._lines(s, 30, wrapW - (done ? CHECK_W : 0)) : [s]);
       const extra = lines.reduce((n, [, s, done]) => n + wrap(s, done).length - 1, 0);
-      d.setAlpha(0.69);
+      d.setAlpha(w._objHover ? 0.8 : 0.69); // (§9.347: col puntatore sopra un po' piu' chiaro: un clic lo chiude)
       d.roundrectColourExt(W - 520 - ex, 20, W - 120, 38 + 30 * nobs + 30 * extra, 60, 60, c.white, c.white, false);
+      w._objBox = [W - 520 - ex, 20, W - 120, 38 + 30 * nobs + 30 * extra]; // §9.347: la zona che lo chiude
       w._objLeft = W - 520 - ex; // §9.27: il suggerimento sugli obiettivi gli sta accanto (hints.js)
       w._objBottom = 38 + 30 * nobs + 30 * extra; // §9.81: e quello sugli inattivi sotto
       d.setFont("GUI_1");

@@ -231,6 +231,19 @@ export function omino(p) {
   };
 }
 
+// [§9.347] un pulsante di costruzione sotto il punto (gx, gy) dell'interfaccia,
+// per geometria (cerchio di raggio 30 attorno al centro): serve dove l'hover
+// delle istanze non si aggiorna, come sopra il riquadro degli obiettivi
+export function clickerAt(w, gx, gy) {
+  const c = w.cam, k = w.g.scaleview || 1;
+  for (const n of CLICKERS) for (const b of w.all(n)) {
+    if (!b.alive) continue;
+    const dx = (b.x - c.x) / k - gx, dy = (b.y - c.y) / k - gy;
+    if (dx * dx + dy * dy <= 30 * 30) return true;
+  }
+  return false;
+}
+
 function clickerHovered(w) {
   for (const n of CLICKERS) for (const c of w.all(n)) if (c.hover === 1) return true;
   return false;

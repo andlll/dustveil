@@ -19865,11 +19865,12 @@ vicino a quello rosso/blu per muro in pietra/palizzata in legno".
   la saracinesca dell'autore; via `ed_porta.png`), `ico_ed_muro`,
   `ico_ed_palizzata`. Icone nitide: 73.
 - In partita il pulsante della palizzata sotto quello della porta (la
-  seconda fila torna di sei, al posto del tasto H): un segnaposto,
+  seconda fila torna di sei; nessun tasto, H resta quello dei
+  suggerimenti): un segnaposto,
   attenuato come i pulsanti che non si possono pagare; col puntatore sopra
   il riquadro "Palizzata / Muro di legno: costa meno e si costruisce
-  prima, ma e' piu' debole e brucia. / Prossimamente"; il clic e H non
-  fanno niente (`palizzata_clicker`, cintaplace.js).
+  prima, ma e' piu' debole e brucia. / Prossimamente"; il clic non fa
+  niente (`palizzata_clicker`, cintaplace.js).
 - Nell'editor, accanto ai pallini della parte, l'interruttore del
   materiale: il muro sopra, la palizzata sotto, lo scelto pieno, l'altro
   attenuato (suggerimento col nome). La palizzata si sceglie ma non si
@@ -19879,10 +19880,44 @@ vicino a quello rosso/blu per muro in pietra/palizzata in legno".
 
 *Verifiche:* atlas rifatto (`tools/05_atlas.py`, `tools/07_scene.py`);
 nel match con un civile scelto i pulsanti nuovi (porta, mura) e la
-palizzata attenuata col suo riquadro, H e il clic non creano niente; nell'editor
+palizzata attenuata col suo riquadro, il clic non crea niente; nell'editor
 l'interruttore col mouse vero: legno (avviso, niente catena), pietra (la
 catena parte). `npm test` (220; icone nitide 73); nel browser editor,
 cinta, hintgap, hover, selstuck, edinsert, garrison, nocentro. Il rapporto ui.mjs
 (non nella CI) segnala che nel match, a 1280 px, i pulsanti della porta
 (da §9.337) e ora della palizzata coprono il riquadro degli obiettivi in
 alto a destra: detto all'autore.
+
+### 9.347 Il riquadro degli obiettivi si chiude in un pulsante
+
+*Richiesta:* "Facciamo un riquadro obiettivi collassabile in un pulsante,
+on gli obiettivi si vedono estesi, off si vede solo il pulsante che rimane
+in alto a destra. Quando sono estesi ovviamente il pulsante è nascosto ed è
+cliccabile per collassaela tutta la finestra".
+
+*Fatto:*
+- Da chiuso (`g.obj` diverso da 1, come col tasto O) resta in alto a
+  destra, accanto alla pausa, un pulsante bianco arrotondato con la
+  bandiera (`ico_bandiera`); da aperto il pulsante non c'e' e il riquadro
+  intero e' il pulsante: un clic ovunque sopra lo chiude, un clic sul
+  pulsante lo riapre (suono "clic"). Col puntatore sopra, riquadro e
+  pulsante si schiariscono un po'. Quando cambia un obiettivo (il suono
+  dell'obiettivo) il pulsante chiuso pulsa per 5 secondi, cosi' non si
+  perde la notizia (`OBJ_BTN`, `objectiveRect`, endgame.js; `dsin`).
+- Il clic sul riquadro o sul pulsante non va al mondo sotto, come per la
+  minimappa (app.js): non si scelgono unita' ne' si annulla la selezione.
+  I pulsanti di costruzione disegnati sopra il riquadro aperto (porta e
+  palizzata, a 1280 px) vincono: si guarda la geometria dei loro cerchi
+  (`clickerAt`, civilians.js), perche' l'hover delle istanze sotto il
+  riquadro e' spento.
+- Lo stato e' dell'interfaccia di chi guarda (`obj` e' gia' tra
+  `UI_GLOBALS`, snapshot.js), non della partita in passo.
+- Corretto §9.346: la palizzata non ha tasto; H resta quello dei
+  suggerimenti.
+
+*Verifiche:* nel browser (mouse vero, 1280 x 720) con un civile scelto:
+clic sul riquadro aperto -> chiuso, il civile resta scelto; clic sul
+pulsante -> aperto; clic sul pulsante della porta sopra il riquadro -> parte
+la porta a scorrimento e il riquadro resta aperto; O apre e chiude ancora;
+nessun errore. `npm test` (220); nel browser hintgap, hover, selstuck,
+cinta.

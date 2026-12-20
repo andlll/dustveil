@@ -29,7 +29,7 @@ import { cintaMuro, cintaTorre, cintaPorta, cintaFond, enemyCinta, cintaAction, 
          cintaDrawExtras, drawCintaShadows, spawnCintaFeature, worldNet } from "./cinta.js"; // §9.337
 import { cintaPlacer, cintaSlider, cintaGateClicker, palizzataClicker, chainFree } from "./cintaplace.js"; // §9.337; §9.346: la palizzata (segnaposto)
 import { allyArrow, enemyArrow, allyArcher, garrisoned, centroArrows, enemyTower, flag } from "./ranged.js";
-import { omino, resource, dying, recountIdle } from "./civilians.js";
+import { omino, resource, dying, recountIdle, clickerAt } from "./civilians.js";
 import { FAM, clicker, placer, buildAction, fond, built, allyBuild, campoFond, campo, foodBullet, centro, ominoClicker, centroCancel, workerAction, cancelWorkerAction, blink, WOOD_RUINS, woodRuin,
          prizeDrawer, idleClicker, buildButtons, monastery } from "./buildings.js";
 import { wallFond, wall, gate, enemyWall, enemyGate, mplus, wallExtender, wallPreview, gateClicker, extendAction, gateAction } from "./walls.js";
@@ -41,7 +41,7 @@ import { mountainGeometry, mountainCells, mountainIn, SKIN_BG } from "./mountain
 import { Particles } from "./particles.js";
 import { DECOR_OBJECTS, decorCreate, aquila, meadowCreate, clipDecor } from "./effects.js"; // §9.216: meadowCreate; §9.217: clipDecor
 import { hint, dialog, HINT_NAMES, DIALOG_NAMES } from "./hints.js";
-import { victoryManager, gameoverManager, objectiveButton, VICTORY, victoryProgress } from "./endgame.js";
+import { victoryManager, gameoverManager, objectiveButton, objectiveRect, VICTORY, victoryProgress } from "./endgame.js";
 import { loadUnlock, canPlay } from "./progress.js";
 import { FogLayer } from "./fogdraw.js";
 import { Draw } from "./draw.js";
@@ -890,6 +890,18 @@ async function main() {
     manager.keys(input, cam);
     const [mx, my] = cam.toRoom(input.x, input.y);
     manager.hoverMinimap(input, cam, room.width, room.height); // §9.114: col puntatore di adesso
+    // [§9.347] il riquadro degli obiettivi (o il suo pulsante, da chiuso): un
+    // clic lo chiude o lo apre, e non va al mondo sotto (come la minimappa)
+    const obR = objectiveRect(world, cam.cssW);
+    // (i pulsanti di costruzione disegnati sopra, come porta e palizzata, vincono)
+    const onObj = !!obR && input.inside && input.x >= obR[0] && input.x <= obR[2] && input.y >= obR[1] && input.y <= obR[3]
+      && !clickerAt(world, input.x, input.y);
+    world._objHover = onObj;
+    if (onObj) {
+      if (input.mouseReleased[0]) { g.obj = g.obj === 1 ? 0 : 1; audio.ui("clic"); }
+      input.mousePressed = [false, false, false];
+      input.mouseReleased = [false, false, false];
+    }
     guiClick(input);
     manager.mouse(input, mx, my);
     // [§9.109] i clic sulla minimappa non vanno al mondo sotto di lei; il
@@ -903,7 +915,7 @@ async function main() {
     if (victoryAt > 0 && --victoryAt === 0 && !world.exists("victory_manager")) { g.victory = 1; world.create("victory_manager", 0, 0); }
     world.input = input;
     const inside = input.inside;
-    if (mm) input.inside = false; // niente hover ne' clic sulle istanze sotto la minimappa
+    if (mm || onObj) input.inside = false; // niente hover ne' clic sulle istanze sotto la minimappa (§9.347: e sotto gli obiettivi)
     world.step(input, mm && mm.order ? mm.order[0] : mx, mm && mm.order ? mm.order[1] : my);
     input.inside = inside;
     // [§9.155] nella partita a due quello che vale per una parte gira per
