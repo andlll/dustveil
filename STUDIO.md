@@ -19788,3 +19788,28 @@ Esc e destro spengono, Q riaccende; clic sulla porta: scelta; Canc la
 toglie dalle due catene, che restano; Ctrl+Z la rimette. Nessun errore.
 `npm test` (220, con placeGate/gateAt/gateEnds); nel browser editor,
 cinta, edinsert, hintgap.
+
+### 9.344 Editor: il pulsante della porta nella riga della simmetria, le mura sotto Inserisci
+
+Richiesta dell'autore: "il tasto porta mettilo a fianco a quelli della
+simmetria cosi' ottimizziamo lo spazio, dagli lo stesso stile grafico
+glass (come fatto ad esempio col dado per il randomizer delle case). Metti
+lo strumento mura sotto inserisci oggetto".
+- Il pulsante della porta (§9.343) sta in fondo alla riga della simmetria,
+  dove in Inserisci c'e' il dado (`cintaLayout gate` = `diceLayout`), e ha
+  lo stile del dado: pillola chiara di vetro con l'icona scura, scura con
+  l'icona bianca quando il modo porta e' acceso. Il testo dei comandi
+  torna largo, subito dopo i pallini della parte.
+- L'icona: quella della porta del gioco e' nera (non si schiarisce con la
+  tinta), quindi c'e' `ico_ed_gate`, la stessa bianca piena
+  (`nuovi/sprites/ed_porta.png`, fatta da `nuovi/nitide/ico_gate.png`
+  portando l'alpha al massimo), derivata e nitida come il dado
+  (nuovi.json); l'editor la tinge.
+- Nella colonna degli strumenti "Mura" scende sotto "Inserisci", prima
+  della gomma (`TOOLS`); il tasto resta il 7.
+
+*Verifiche:* atlas rifatto (`tools/05_atlas.py`); nell'editor col mouse
+vero il pulsante accende e spegne il modo porta, foto del pulsante spento
+e acceso e della colonna; la prova del §9.343 di nuovo tutta uguale.
+`npm test` (220; le icone nitide ora 69); nel browser editor, edinsert,
+cinta, mountains, edstyles.

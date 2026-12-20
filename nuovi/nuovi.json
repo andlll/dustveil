@@ -4948,6 +4948,13 @@
       "colore": [255, 255, 255],
       "nota": "[§9.311] togli la copertina o la password (impostazioni della mappa): disegno caricato dall'autore (128 px, ripulito e ritagliato), bianco (l'editor lo tinge, di rosso col puntatore sopra)"
     },
+    "ico_ed_gate": {
+      "da": "ed_porta",
+      "alto": 64,
+      "gruppo": "gui",
+      "colore": [255, 255, 255],
+      "nota": "[§9.344] il pulsante della porta dello strumento Mura dell'editor: l'icona della porta del gioco (nitide/ico_gate) bianca piena, perche' l'editor la tinge (scura, o bianca sul pulsante acceso) come il dado"
+    },
     "ico_choice": {
       "da": "ed_scelta_giocatore",
       "alto": 64,
@@ -5025,6 +5032,7 @@
     "ico_ed_sym_vertical": {"da": "sprites/ed_sim_verticale", "scala": 0.57},
     "ico_desync": {"da": "sprites/net_globo", "scala": 0.55},
     "ico_ed_trash": {"da": "sprites/ed_cestino", "scala": 0.54},
-    "ico_ed_image_add": {"da": "sprites/ed_carica_immagine", "scala": 0.54}
+    "ico_ed_image_add": {"da": "sprites/ed_carica_immagine", "scala": 0.54},
+    "ico_ed_gate": {"da": "sprites/ed_porta", "scala": 0.6}
   }
 }

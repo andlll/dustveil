@@ -151,7 +151,7 @@ export class EditorView {
 // riquadro, finche' lo strumento non c'e').
 // [§9.214, richiesta dell'autore] la montagna, "tasto dedicato sotto alla polilinea"
 // [§9.337, richiesta dell'autore] le mura nuove (editcinta.js), sotto la montagna
-export const TOOLS = ["select", "line", "mountain", "cinta", "brush", "insert", "erase"];
+export const TOOLS = ["select", "line", "mountain", "brush", "insert", "cinta", "erase"]; // ([§9.344, richiesta dell'autore] le mura sotto Inserisci)
 // i tasti 1-6: quelli di prima restano (la gomma e' ancora il 5), la montagna e' il 6 (§9.337: le mura il 7)
 export const TOOL_KEYS = ["select", "line", "brush", "insert", "erase", "mountain", "cinta"];
 export const ACTIONS = ["new", "open", "save", "test", "settings"];
@@ -795,14 +795,17 @@ export function lineLayout(panel) {
 // l'equivalente blu usa i pallini come facciamo per lo strumento inserisci
 // oggetto"] la parte e' l'interruttore dei due pallini di Inserisci
 // (paletteLayout side: stesse misure), a sinistra; i comandi accanto
-// ([§9.343, richiesta dell'autore] fra i due il pulsante della porta, Q)
+// ([§9.343, richiesta dell'autore] il pulsante della porta, Q; [§9.344,
+// richiesta dell'autore: "il tasto porta mettilo a fianco a quelli della
+// simmetria cosi' ottimizziamo lo spazio, dagli lo stesso stile grafico
+// glass (come fatto ad esempio col dado...)"] al posto del dado di
+// Inserisci, in fondo alla riga della simmetria)
 export function cintaLayout(panel) {
   const [x1, y1, x2] = panel, top = y1 + 66, sw = SWITCH_W;
   const side = { red: [x1 + 20 + sw / 2, top + CELL / 2 - 14, 11], blue: [x1 + 20 + sw / 2, top + CELL / 2 + 14, 11],
                  box: [x1 + 20 + 4, top + 2, x1 + 20 + sw - 4, top + CELL - 2] };
-  const gx = x1 + 20 + sw + 14, gate = [gx, top + CELL / 2 - 20, gx + 56, top + CELL / 2 + 20];
-  const tx = gate[2] + 16;
-  return { side, gate, text: [tx, top + 6, x2 - 26 - tx] };
+  const tx = x1 + 20 + sw + 16;
+  return { side, gate: diceLayout(panel), text: [tx, top + 6, x2 - 26 - tx] };
 }
 // il pallino della parte sotto (mx, my), o null
 export const cintaSideAt = (B, mx, my) => CINTA_SIDES.find((k) => dhypot(mx - B.side[k][0], my - B.side[k][1]) <= B.side[k][2] + 5) || null;
@@ -3753,7 +3756,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
   // in un riquadro di w x h px col centro in (cx, cy); i disegni a linee di
   // prima restano se l'icona manca
   const ICON_SPRITE = { sym: "ico_ed_sym", rough: "ico_ed_rough", detail: "ico_ed_detail", width: "ico_ed_width", height: "ico_ed_height",
-                        density: "ico_ed_density", dice: "ico_ed_dice", autobase: "ico_ed_autobase" }; // (§9.228: la densita' e il dado; §9.230: la base automatica)
+                        density: "ico_ed_density", dice: "ico_ed_dice", autobase: "ico_ed_autobase", gate: "ico_ed_gate" }; // (§9.228: la densita' e il dado; §9.230: la base automatica)
   const iconSprite = (key, cx, cy, w, h, ink = DARK) => {
     const name = ICON_SPRITE[key], fr = name && assets.sprites[name] && assets.frame(name, 0);
     if (!fr) return false;
@@ -3922,12 +3925,13 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
         draw.circleColour(sx, sy, on ? sr : sr - 3, col, col, false);
       }
     }
-    { // ([§9.343] il pulsante della porta: chiaro col modo porta acceso)
+    { // ([§9.343] il pulsante della porta; [§9.344] come il dado: scuro col modo porta acceso)
       const G = B.gate, on = ed.cgate, hov = ed.palHover === "cgate", ok = !ed.cdraw;
-      draw.setAlpha(!ok ? 0.2 : on ? 0.95 : hov ? 0.8 : 0.55);
-      draw.roundrectColourExt(G[0], G[1], G[2], G[3], 30, 30, on ? c.white : DARK, on ? c.white : DARK, false);
-      if (on) { draw.setAlpha(0.9); draw.roundrectColourExt(G[0], G[1], G[2], G[3], 30, 30, DARK, DARK, true); }
-      drawSprite(r, assets, "ico_gate", 0, (G[0] + G[2]) / 2, (G[1] + G[3]) / 2, 30 / 65, 30 / 65, 0, on ? DARK : c.white, ok ? 1 : 0.6);
+      draw.setAlpha(!ok ? 0.2 : on ? 0.85 : hov ? 0.9 : 0.45);
+      draw.roundrectColourExt(G[0], G[1], G[2], G[3], 26, 26, on ? DARK : c.white, on ? DARK : c.white, false);
+      draw.setAlpha(ok ? 1 : 0.5);
+      if (!iconSprite("gate", (G[0] + G[2]) / 2, (G[1] + G[3]) / 2, 28, 28, on ? c.white : DARK)) drawSprite(r, assets, "ico_gate", 0, (G[0] + G[2]) / 2, (G[1] + G[3]) / 2, 26 / 65, 26 / 65, 0, DARK, 1); // (l'icona bianca, tinta; [§9.344])
+      draw.setAlpha(1);
     }
     draw.setColour(c.black);
     draw.setHalign("left");
