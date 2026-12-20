@@ -151,4 +151,42 @@ export function underChain(w, list, chain, blocked) {
   return res;
 }
 
+// [STUDIO.md §9.339, richiesta dell'autore: "quando con lo strumento
+// polilinea del sentiero o della strada vengono attraversate mura si crea
+// una porta in quel punto"] Le strade nuove `roads` (le loro polilinee) e le
+// catene `list`: su ogni tratto che una strada attraversa, una porta col
+// centro nel punto d'incrocio (toggleGate: verso la torretta se il pezzo
+// accanto resterebbe troppo corto). Un tratto con gia' una porta, o troppo
+// corto per averne una, resta com'e' (una porta per tratto). { gates: Map
+// catena -> porte nuove, n: quante porte nuove }
+function crossT(a, b, p, q) {
+  // il punto in cui il segmento a-b incrocia p-q: t lungo a-b (0-1), o null
+  const rx = b[0] - a[0], ry = b[1] - a[1], sx = q[0] - p[0], sy = q[1] - p[1];
+  const den = rx * sy - ry * sx;
+  if (Math.abs(den) < 1e-9) return null;
+  const ux = p[0] - a[0], uy = p[1] - a[1];
+  const t = (ux * sy - uy * sx) / den, u = (ux * ry - uy * rx) / den;
+  return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? t : null;
+}
+export function roadGates(list, roads) {
+  const gates = new Map();
+  let n = 0;
+  for (const e of list || []) {
+    let cur = (e.gates || []).map((g) => g.slice()), changed = false;
+    for (let k = 0; k + 1 < e.nodes.length; k++) {
+      if (cur.some((g) => g[0] === k)) continue;
+      let a = e.nodes[k], b = e.nodes[k + 1];
+      if (b[1] > a[1]) [a, b] = [b, a]; // da quello in basso, come toggleGate
+      let t = null;
+      for (const r of roads) for (let j = 0; t === null && j + 1 < r.pts.length; j++) t = crossT(a, b, r.pts[j], r.pts[j + 1]);
+      if (t === null) continue;
+      const now = toggleGate({ ...e, gates: cur }, k, t);
+      if (!now || now.length <= cur.length) continue;
+      cur = now; changed = true; n++;
+    }
+    if (changed) gates.set(e, cur);
+  }
+  return { gates, n };
+}
+
 export { nodeKey };

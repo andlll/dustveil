@@ -19630,3 +19630,36 @@ Le catene gia' nella mappa non si ricontrollano.
   alberi, Ctrl+Z rimette alberi e muro insieme; sul fiume col ponte
   l'anteprima rossa, l'avviso e il clic rifiutato.
 - `npm test` (217); nel browser editor, editorbridge, modbridge.
+
+### 9.339 Editor: la strada che attraversa le mura apre una porta
+
+Richiesta dell'autore: "Aggiungiamo una cosa simpatica nell'editor: quando
+con lo strumento polilinea del sentiero o della strada vengono attraversate
+mura si crea una porta in quel punto". Come i ponti automatici dove una
+strada passa un fiume (§9.255), al momento in cui la strada o il sentiero
+finiti entrano nella mappa, nello stesso passo da annullare.
+
+- *Mura nuove* (`editcinta.js roadGates`): per ogni tratto che una strada
+  nuova incrocia (l'asse del tratto contro i segmenti della polilinea), una
+  porta col centro nel punto d'incrocio; vicino a una torretta va al giunto
+  come con la Q (§9.337: il pezzo accanto non resta troppo corto). Una porta
+  per tratto: un tratto che ne ha gia' una, o troppo corto per averne,
+  resta com'e'.
+- *Mura vecchie*, finche' sono nelle mappe: i pezzi (`mura_ori`,
+  `mura_vert`) che la strada tocca (la polilinea provata ogni 8 px sulle
+  maschere) diventano porte, come con la Q (GATE_SWAP); non quelli che
+  escono dalla mappa (§9.317).
+- Con la simmetria la strada gemella fa le sue porte.
+- L'avviso "Porte aggiunte: n". Il fiume non fa porte; disegnare mura
+  sopra una strada che c'e' gia' non le fa (solo la strada nuova).
+
+*Verifiche:*
+- `dvmap.test.mjs`: la porta a meta' del tratto dove la strada lo taglia a
+  meta' (t = 0,5 dal nodo in basso), due tratti tagliati due porte, niente
+  sul tratto con gia' una porta o con la strada che non tocca.
+- Nell'editor col mouse vero: due tratti di mura nuove e un pezzo di mura
+  vecchie, un sentiero che li attraversa tutti: due porte nei punti
+  d'incrocio (0,554 e 0,783), il pezzo vecchio diventato `porta_ori`,
+  l'avviso "Porte aggiunte: 3"; Ctrl+Z toglie il sentiero e le tre porte
+  insieme.
+- `npm test` (218); nel browser editorbridge ed editor.

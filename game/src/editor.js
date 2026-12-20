@@ -83,7 +83,7 @@ import { saveMap, listMaps, loadMap, deleteMap, openMapFile, makeCover, saveMapA
 import { ISO, riverGeometry, riverCells, riverIn } from "./rivers.js";
 import { MOD_ITEMS, MOD_PIECES, MOD_RAILS, modLayoutBest, expandModItems, bridgeGroups, bridgeCenter, restyleBridge, roadBridge, crossings,
          waterOnly, styleOf, itemOfStyle } from "./modbridge.js"; // §9.245, §9.247, §9.253, §9.255 (§9.258: le ringhiere)
-import { CINTA_SIDES, cintaNet, nextNodes, nodeNear, segmentAt, defaultFaces, toggleGate as cintaGateToggle, underChain, wallBlocked } from "./editcinta.js"; // §9.337
+import { CINTA_SIDES, cintaNet, nextNodes, nodeNear, segmentAt, defaultFaces, toggleGate as cintaGateToggle, underChain, wallBlocked, roadGates } from "./editcinta.js"; // §9.337
 import { drawShadowsOf } from "./cinta.js"; // §9.337: le ombre delle mura
 import { MOUNTAIN_STEPS, MOUNTAIN_LIMITS, MOUNTAIN_SKINS, crestProblem, baseProblem } from "./mountains.js"; // §9.214, §9.215 (§9.237: le pelli; §9.263: i limiti)
 import { MEADOW_KEYS, MEADOW_LABEL, MEADOW_MAX, MEADOW_DEFAULT, MEADOW_LIMITS, meadowTotal } from "./meadows.js"; // §9.216
@@ -294,7 +294,7 @@ export const EDITOR_TEXTS = ["Map editor", "Coming soon", "Open map", "This map 
                              "Red side (S: horizontal / vertical)", "Blue side (S: horizontal / vertical)", "Left: erase. Shift + wheel: width.",
                              "Red side (S: style {i}/{n})", "Blue side (S: style {i}/{n})", // §9.203: la casa
                              "Trees removed from the river: {n}", // §9.204
-                             "Bridges added: {n}", "Bridge style", ...Object.values(BRIDGE_STYLE_LABEL), // §9.255
+                             "Bridges added: {n}", "Gates added: {n}", "Bridge style", ...Object.values(BRIDGE_STYLE_LABEL), // §9.255
                              "Random style: on", "Random style: off", // §9.227
                              "Bouquet", "Particles every 100 x 100 px", ...Object.values(MEADOW_LABEL), "Choose at least one kind of particle.", // §9.216
                              "Too much grass on this map: erase some first.",
@@ -1543,11 +1543,37 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     const trees = key === "rivers" ? scene.treesInRivers(list) : [];
     if (trees.length) scene.remove(trees);
     const bridges = autoBridges(key, list);
+    const gates = key === "roads" ? autoGates(list) : 0; // §9.339
     scene.end();
     tidySel();
     if (trees.length) toast(tr("Trees removed from the river: {n}", { n: trees.length }));
     if (bridges) toast(tr("Bridges added: {n}", { n: bridges }));
+    if (gates) toast(tr("Gates added: {n}", { n: gates }));
     ed.lsel = { key, e, vi: null };
+  };
+  // [§9.339, richiesta dell'autore: "quando con lo strumento polilinea del
+  // sentiero o della strada vengono attraversate mura si crea una porta in
+  // quel punto"] Le strade nuove `list`: una porta su ogni tratto di mura
+  // nuove che attraversano (editcinta.js roadGates) e i pezzi delle mura
+  // vecchie che toccano diventano porte (come la Q, GATE_SWAP; non quelli
+  // che escono dalla mappa, §9.317). Quante porte nuove.
+  const autoGates = (list) => {
+    const { gates, n } = roadGates(cList(), list);
+    if (gates.size) scene.modifyFeatures("cinte", [...gates.keys()], (e) => ({ gates: gates.get(e) }));
+    const hit = new Set(), w = scene.world;
+    for (const r of list) for (let j = 0; j + 1 < r.pts.length; j++) {
+      const [ax, ay] = r.pts[j], [bx, by] = r.pts[j + 1], steps = Math.max(1, Math.ceil(dhypot(bx - ax, by - ay) / 8));
+      for (let s = 0; s <= steps; s++) {
+        const x = ax + (bx - ax) * s / steps, y = ay + (by - ay) * s / steps;
+        w._eachNear([x, y, x, y], (o) => {
+          if (o.alive && WALL_KIND[o.object] && !o.object.startsWith("porta") && w.pointIn(o, x, y)) hit.add(o);
+          return null;
+        });
+      }
+    }
+    const old = [...scene.byEntry].filter(([en, i]) => hit.has(i) && GATE_SWAP[en.object] && insideMap(en)).map(([en]) => en);
+    if (old.length) scene.modify(old, (q) => ({ object: GATE_SWAP[q.object] }));
+    return n + old.length;
   };
   // [§9.255, richiesta dell'autore: "quando una polilinea del sentiero e
   // della strada attraversa un fiume o viceversa deve formarsi un ponte

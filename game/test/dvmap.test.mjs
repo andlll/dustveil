@@ -95,3 +95,19 @@ test("§9.337 la convalida delle mura nuove (cinte)", () => {
   assert.deepEqual(v.map.cinte, [ok]);
   assert.ok(validateMap({ ...newMap(), cinte: [{ ...ok, faces: [] }] }, allowedObjects(), {}).errors);
 });
+
+// [§9.339] la strada che attraversa le mura nuove: una porta nel punto
+// d'incrocio (t dal nodo in basso), una per tratto; niente dove la porta
+// c'e' gia' o dove la strada non tocca
+test("§9.339 le porte dove una strada attraversa le mura (roadGates)", async () => {
+  const { roadGates } = await import("../src/editcinta.js");
+  const e = { side: "red", nodes: [[2400, 2850], [2980, 2760], [3333, 2964]], faces: ["int", "est"], gates: [] };
+  const a = roadGates([e], [{ pts: [[2690, 2700], [2690, 3000]] }]);
+  assert.equal(a.n, 1);
+  assert.deepEqual(a.gates.get(e), [[0, 0.5]]);
+  const b = roadGates([e], [{ pts: [[2690, 2700], [2690, 3000]] }, { pts: [[3200, 2700], [3200, 3100]] }]);
+  assert.equal(b.n, 2);
+  assert.equal(b.gates.get(e).length, 2);
+  assert.equal(roadGates([{ ...e, gates: [[0, 0.2]] }], [{ pts: [[2690, 2700], [2690, 3000]] }]).n, 0);
+  assert.equal(roadGates([e], [{ pts: [[100, 100], [200, 200]] }]).n, 0);
+});
