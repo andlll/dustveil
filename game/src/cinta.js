@@ -358,11 +358,47 @@ function gateUnpath(i, w, p) {
 }
 // la saracinesca: sale fino al fotogramma 9 se c'e' qualcuno della parte
 // vicino, se no scende; un passo ogni 3
+// ([STUDIO.md §9.345, segnalazione dell'autore e mia prova] in anticipo
+// per chi le viene incontro: a 40 px il cavaliere passava sotto la
+// saracinesca ancora a due terzi. Ogni GATE_LOOK passi la porta guarda le
+// unita' della parte entro GATE_FAR px: vicine (40 px) la aprono; le altre
+// la aprono se, col moto degli ultimi GATE_LOOK passi (i.seen: dove
+// erano), arrivano a GATE_CLEAR px dalla linea della porta, dentro la sua
+// luce, entro GATE_RISE passi: il tempo che la saracinesca ci mette a
+// salire (27), piu' l'attesa dello sguardo (6) e del passo del fotogramma
+// (3). Cosi' e' tutta su quando l'unita' ci arriva sotto. Ferme o lungo il
+// muro non contano.)
+const GATE_LOOK = 6, GATE_RISE = 36, GATE_CLEAR = 45, GATE_FAR = 300;
+function comingThrough(i, u, p) {
+  const vx = (u.x - p[0]) / GATE_LOOK, vy = (u.y - p[1]) / GATE_LOOK;
+  const dx = i.bx - i.ax, dy = i.by - i.ay, L = dhypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+  const off = (u.x - i.ax) * nx + (u.y - i.ay) * ny, vn = vx * nx + vy * ny;
+  if (off * vn >= 0 || Math.abs(vn) < 0.2) return false; // (non le va incontro)
+  const t = -off / vn, tc = Math.max(0, (Math.abs(off) - GATE_CLEAR) / Math.abs(vn));
+  if (tc > GATE_RISE) return false;
+  const along = ((u.x + vx * t - i.ax) * dx + (u.y + vy * t - i.ay) * dy) / L; // (dove passa la linea)
+  return along > -30 && along < L + 30;
+}
+function gateWatch(i, w, fam) {
+  const u0 = w.nearest(i.x, i.y, fam);
+  if (!u0 || w.distanceToInstance(i, u0) >= GATE_FAR) { i.seen = null; return false; }
+  let near = false;
+  const seen = {};
+  for (const u of w.all(fam)) {
+    if (Math.abs(u.x - i.x) > GATE_FAR + 200 || Math.abs(u.y - i.y) > GATE_FAR + 200) continue;
+    const d = w.distanceToInstance(i, u);
+    if (d >= GATE_FAR) continue;
+    if (d < 40) near = true;
+    else if (!near && i.seen && i.seen[u.id] && comingThrough(i, u, i.seen[u.id])) near = true;
+    seen[u.id] = [u.x, u.y];
+  }
+  i.seen = seen;
+  return near;
+}
 function gateStep(i, w, fam) {
   if ((i.lookAt || 0) <= w._stepNo) {
-    i.lookAt = w._stepNo + 6;
-    const u = w.nearest(i.x, i.y, fam);
-    const near = !!u && w.distanceToInstance(i, u) < 40;
+    i.lookAt = w._stepNo + GATE_LOOK;
+    const near = gateWatch(i, w, fam);
     if ((near ? 1 : 0) !== (i.open | 0)) {
       i.open = near ? 1 : 0;
       if (w.shown(i)) audio.play("cancello", i.x, i.y);

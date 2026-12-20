@@ -19813,3 +19813,36 @@ vero il pulsante accende e spegne il modo porta, foto del pulsante spento
 e acceso e della colonna; la prova del §9.343 di nuovo tutta uguale.
 `npm test` (220; le icone nitide ora 69); nel browser editor, edinsert,
 cinta, mountains, edstyles.
+
+### 9.345 Mura: la saracinesca si apre in anticipo per chi le va incontro
+
+Domanda dell'autore: "animazione di apertura del cancello: se si sta
+chiudendo e altre unita' ci passano sotto si riapre dal punto a cui e'
+giusto? e' fluida in generale?". Provato in partita, passo per passo:
+- Si riapre dal punto giusto: la saracinesca va sempre di un fotogramma
+  alla volta verso aperta o chiusa (scesa a 3, risale 3 -> 4 -> ... -> 9).
+  Fluida: 10 fotogrammi, uno ogni 3 passi (20 al secondo), mezzo secondo
+  per salire. La rete delle mura rifatta a ogni fotogramma della porta
+  costa ~1 ms con 440 pezzi (8 al massimo, su SwiftShader).
+- Il difetto: la porta guardava le unita' a 40 px. Il civile la trovava
+  aperta, il cavaliere (piu' veloce) ci passava sotto a due terzi
+  (fotogramma 6 di 9).
+
+Proposto e approvato ("si va bene proviamo cosi'"): ogni 6 passi la porta
+guarda le unita' della sua parte entro 300 px; vicine (40 px) la aprono
+come prima; le altre la aprono se, col moto degli ultimi 6 passi
+(`i.seen`: dove erano), arrivano a 45 px dalla linea della porta, dentro
+la sua luce, entro 36 passi (27 di salita, 6 di sguardo, 3 di
+fotogramma). Ferme, o lungo il muro, non contano: le guardie accanto non
+la tengono aperta. Vale anche per le porte del nemico (stessa
+`gateStep`). Il primo tentativo (arrivare alla linea entro 33 passi) non
+cambiava niente: il cavaliere era gia' entro 40 px dalla maschera prima.
+
+*Verifiche:* il cavaliere da 300 px trova la porta tutta su (9) a 55 px
+dalla linea, prima a -1 (cioe' gia' sotto); il civile come prima (9 a
+~50 px). La riapertura a meta' chiusura uguale. Nella prova cinta.mjs il
+cavaliere al galoppo: fotogramma 9 a 50 px dalla linea (con il codice di
+prima 3: la prova fallisce). Un video per l'autore (fotogrammi del gioco
+uno ogni 2 passi, 30 al secondo: tempo vero) con civile, cavaliere, 4
+fanti e una porta che si richiude mentre arriva un altro. `npm test`
+(220); nel browser cinta, enemygarrison.

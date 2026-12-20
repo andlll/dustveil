@@ -4,7 +4,9 @@
 //                 di torretta; 4 civili li finiscono
 //   porta       = la porta sul primo tratto lo divide (due pezzi e la porta),
 //                 paga l'oro; si apre (fotogramma 9) con un alleato vicino e
-//                 si richiude (0) quando se ne va
+//                 si richiude (0) quando se ne va; [§9.345] un cavaliere
+//                 che le arriva incontro la trova tutta su (9) a 50 px
+//                 dalla linea della porta (prima ci passava sotto a meta')
 //   torretta    = la torretta a meta' del secondo tratto: un cantiere in piu',
 //                 il tratto diviso in due
 //   presidio    = un arciere col clic destro entra nella torretta (1 posto)
@@ -67,6 +69,17 @@ const r = await page.evaluate(async () => {
   w.destroy(u);
   G.advance(60);
   out.away = gate.frame;
+  { // [§9.345] il cavaliere al galoppo, da 300 px davanti a 300 dietro
+    const gc = [(gate.ax + gate.bx) / 2, (gate.ay + gate.by) / 2];
+    const c = w.create("ally_cavaliere", gc[0], gc[1] + 300);
+    G.advance(1);
+    w.act("ordine", { ids: [c.id], x: gc[0], y: gc[1] - 300, over: true });
+    let k = 0;
+    while (c.y - gc[1] > 50 && k < 400) { G.advance(1); k++; }
+    out.gallop = [gate.frame, k];
+    w.destroy(c);
+    G.advance(120);
+  }
   // la torretta a meta' del secondo tratto
   const m2 = [...w.all("cinta_muro")].sort((a, b) => b.x - a.x)[0];
   w.act("cinta_torretta", { id: m2.id, t: 0.5 });
@@ -108,14 +121,14 @@ const after = await page.evaluate(() => {
 });
 const checks = {
   costruzione: r.paid > 0 && r.fonds[0] === 2 && r.fonds[1] === 3 && r.built[0] === 2 && r.built[1] === 3,
-  porta: r.gate[0] && r.gate[1] === 100 && r.gate[2] === 3 && r.near === 9 && r.away === 0,
+  porta: r.gate[0] && r.gate[1] === 100 && r.gate[2] === 3 && r.near === 9 && r.away === 0 && r.gallop[0] === 9 && r.gallop[1] < 400,
   torretta: r.turret[0] === 4 && r.turret[1] === 1,
   presidio: r.garrison[0] && r.garrison[1] === 1,
   terreno: r.terrain[0] > 0 && r.terrain[1] === 0 && r.terrain[2],
   salvataggio: (r.json === back || console.log("stato diverso")) && after.n === r.n && after.masks,
   errori: errs.length === 0,
 };
-console.log(JSON.stringify({ paid: r.paid, fonds: r.fonds, built: r.built, gate: r.gate, near: r.near, away: r.away, turret: r.turret,
+console.log(JSON.stringify({ paid: r.paid, fonds: r.fonds, built: r.built, gate: r.gate, near: r.near, away: r.away, gallop: r.gallop, turret: r.turret,
                              garrison: r.garrison, terrain: r.terrain, n: r.n, after, errs: errs.slice(0, 3) }));
 console.log(JSON.stringify(checks));
 await browser.close();
