@@ -72,10 +72,11 @@ export const FAM = {
   // mura [C, mura_clicker, mura_placer]: C ruota (posiz 0 orizzontale, 1
   // verticale); anche da tastiera c'e' il controllo "un solo placer".
   // Cantieri, muri, porte e prolungamenti in walls.js.
-  mura: { key: 83, bx: 520, by: 120, cost: { stone: 50 }, ico: "ico_mura", keyCheckOne: true,
-          ghostOf: (p) => (p.posiz === 0 ? "m_ori" : "m_vert"),
-          panel: { w: 630, title: "Wall", desc: "Structure that can be built in both directions. Press C to rotate while placing.",
-                   costs: [["50", 40, "ico_stone", 90]], shortcut: ["Shortcut: S", 620] } },
+  // [§9.337] il pulsante costruisce le mura nuove (cintaplace.js: la linea
+  // tirata, niente fantasma qui); il costo minimo e' una torretta
+  mura: { key: 83, bx: 520, by: 120, cost: { stone: 20 }, ico: "ico_mura", keyCheckOne: true, noGhost: true,
+          panel: { w: 630, title: "Wall", desc: "Drag a line: a turret at every corner, the cost grows with the length.",
+                   costs: [["20+", 40, "ico_stone", 105]], shortcut: ["Shortcut: S", 620] } },
 };
 FAM.casa.ghostOf = (p) => "c" + p.tipo + "s";
 
@@ -164,7 +165,7 @@ export function clicker(fam) {
     // Draw [C]: il fantasma dell'edificio sotto il puntatore, rosso se il
     // posto non e' libero.
     draw(i, w, dr) {
-      if (i.active !== 1) return;
+      if (i.active !== 1 || d.noGhost) return;
       for (const p of w.all(placer)) {
         const spr = d.ghostOf ? d.ghostOf(p) : d.ghost;
         dr.spriteExt(spr, 0, w.mouse.x, w.mouse.y, 1, 1, 0, p.place === 1 ? WHITE : RED, 0.5);
@@ -202,7 +203,8 @@ export function clicker(fam) {
 
 // manager Step, "pulsanti di costruzione" [C]: con civili selezionati e
 // nessun soldato, un pulsante per famiglia (nell'ordine dell'originale).
-const BUTTON_ORDER = ["torre", "magazzino", "barn", "campo", "casa", "caserma", "stalla", "castello", "chiesa", "mura"];
+const BUTTON_ORDER = ["torre", "magazzino", "barn", "campo", "casa", "caserma", "stalla", "castello", "chiesa", "mura",
+                      "cinta_porta"]; // §9.337: la porta delle mura nuove (cintaplace.js)
 // [§9.101, regia del livello 6] gli edifici che in una room non si possono
 // costruire: niente pulsante (ne' tasto). Nella citta' in rovina si
 // addestrano solo arcieri (production.js, ONLY_UNITS): niente caserme

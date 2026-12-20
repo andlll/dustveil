@@ -25,6 +25,9 @@ import { enemyManager, enemyManagerLv2, enemyManagerLv3, enemyManagerLv4, enemyM
 import { sliced, neutral, splitGroups, createNeutral } from "./scenario.js";
 import { cloudBlobs, drawCloudShadows, shadeAt, ambienceStep, treeSway, SWAY_DRAW, leafType } from "./ambience.js";
 import { allyRam, allyCatapult, catapultBullet, debris, bloodSplat, fireBullet, smoke, enemyRam, enemyCatapult, settleSiege } from "./siege.js";
+import { cintaMuro, cintaTorre, cintaPorta, cintaFond, enemyCinta, cintaAction, cintaGateAction, cintaTurretAction,
+         cintaDrawExtras, drawCintaShadows, spawnCintaFeature, worldNet } from "./cinta.js"; // §9.337
+import { cintaPlacer, cintaSlider, cintaGateClicker } from "./cintaplace.js"; // §9.337
 import { allyArrow, enemyArrow, allyArcher, garrisoned, centroArrows, enemyTower, flag } from "./ranged.js";
 import { omino, resource, dying, recountIdle } from "./civilians.js";
 import { FAM, clicker, placer, buildAction, fond, built, allyBuild, campoFond, campo, foodBullet, centro, ominoClicker, centroCancel, workerAction, cancelWorkerAction, blink, WOOD_RUINS, woodRuin,
@@ -499,6 +502,22 @@ async function main() {
   }
   for (const n of ["oodl", "oosl", "ovbl", "oval"]) world.register(n, wallPreview(n));
   world.register("gate_clicker", gateClicker());
+  // [§9.337] le mura nuove (cinta.js): pezzi, torrette, porte, cantieri,
+  // nemiche; la linea tirata al posto del fantasma delle mura vecchie, la
+  // porta e la torretta che scorrono sul tratto (cintaplace.js)
+  world.register("cinta_muro", cintaMuro(path));
+  world.register("cinta_torre", garrisoned("cinta_torre", cintaTorre(path)));
+  world.register("cinta_porta", cintaPorta(path));
+  world.register("cinta_muro_fond", cintaFond(path, "cinta_muro"));
+  world.register("cinta_torre_fond", cintaFond(path, "cinta_torre"));
+  for (const n of ["enemy_cinta_muro", "enemy_cinta_torre", "enemy_cinta_porta"]) world.register(n, enemyCinta(path));
+  world.register("mura_placer", cintaPlacer());
+  world.register("cinta_slider", cintaSlider());
+  world.register("cinta_porta_clicker", cintaGateClicker());
+  world.action("cinta", cintaAction);
+  world.action("cinta_porta", cintaGateAction);
+  world.action("cinta_torretta", cintaTurretAction);
+  world.drawExtras = cintaDrawExtras(world);
   world.action("prolunga", extendAction); // §9.154
   // [§9.156] niente trucchi nella partita in rete
   world.action("trucco", (w, c) => { if (!net) manager.cheat(c.res, w.g); });
@@ -626,6 +645,7 @@ async function main() {
     g.unlock = Math.max(g.unlock || 1, loadUnlock()); // lo sblocco non torna indietro
   } else {
     world.loadRoom(instances, () => path.initCost());
+    spawnCintaFeature(world, room.cinte); // §9.337: le mura nuove della mappa
     useMeadows(); // §9.216
     g.heldGroups = held;
     for (const e of neutrals) createNeutral(world, e);
@@ -941,6 +961,7 @@ async function main() {
     const blobs = r.software || settings.quality === "low" ? [] : cloudBlobs(world, cam);
     // [§9.105] gli alberi che ondeggiano col vento (non con la qualita' bassa)
     world.sway = settings.quality === "low" ? null : (i) => (SWAY_DRAW.has(i.object) ? treeSway(world, i) : null);
+    drawCintaShadows(r, world, cam); // §9.337: le ombre delle mura nuove, fra il suolo e gli oggetti
     drawCloudShadows(draw, blobs);
     // il Draw End del manager (con nebbia e notte) gira alla sua depth fra
     // quelli delle istanze; il cerchio del puntatore (mouser) dopo tutti
@@ -1216,6 +1237,7 @@ async function main() {
     // §9.153: registro e replay dei comandi (record(), stop(), replay(log))
     commands, record: () => commands.record({ room: roomName, seed: simSeedValue() }),
                     objectives: () => objectiveMarks(world), // §9.114, per le prove
+                    cinta: { spawn: (feat) => spawnCintaFeature(world, feat), net: () => worldNet(world) }, // §9.337, per le prove
                     // [§9.97] per le prove: altri fiumi a linee (ricuoce il suolo, rifa' acqua e percorsi)
                     // (se una macchia usa uno sfondo non ancora caricato, lo carica: allora restituisce una promessa)
                     // ([§9.214] anche le montagne del generatore)

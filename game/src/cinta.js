@@ -1,0 +1,574 @@
+// [STUDIO.md §9.337, richiesta dell'autore] Le mura nuove (inclinate):
+// pezzi di muro (cinta_muro), torrette (cinta_torre, presidiabili da un
+// arciere) e porte (cinta_porta, la saracinesca animata), i loro cantieri
+// (*_fond) e quelli nemici (enemy_cinta_*). Il disegno e la geometria in
+// cintadraw.js; la costruzione (la linea tirata, la porta e la torretta che
+// scorrono sul tratto) in cintaplace.js.
+//
+// Ogni istanza tiene la sua forma: la torretta il nodo (x, y), il pezzo e
+// la porta gli estremi dell'asse (ax, ay in basso sullo schermo, bx, by in
+// alto) e il disegno (mname: "p8_est", ...). Chi si tocca lo dice la
+// posizione (gli estremi coincidono coi nodi): niente riferimenti fra
+// istanze, cosi' un cantiere che diventa muro, un pezzo distrutto o un
+// caricamento non lasciano legami da rifare. Le maschere sono poligoni fatti
+// al volo dalla forma (polymask.js), scritti nel nome della maschera.
+//
+// Le mura vecchie (mura_ori, mura_vert, porte: walls.js) restano com'erano
+// nelle mappe: l'autore le sostituisce con l'editor.
+import { tr } from "./i18n.js";
+import { panel, lifeBar, repairEnd, sendRepair, armBuilders, fondMouse, fondLifeBar } from "./buildings.js";
+import { revealBuilding, enemyBarAndPanel } from "./enemybuild.js";
+import { audio } from "./audio.js";
+import { dhypot } from "./dmath.js";
+import { polyMaskName } from "./polymask.js";
+import { CINTA_GEO as G } from "./cintageo.js";
+import { SQ3, K, T, HALF, gdir, gnorm, footprint, turretFoot, overExtruded, asRecord, buildNet, drawItems, shadowItems,
+         drawClipped, turretOffset, wallName as wallNameOf, nodeKey } from "./cintadraw.js";
+import { packColor } from "./gl.js";
+
+const WHITE = 0xffffff, BLACK = 0;
+export const SEG_MAX = 640;     // il tratto piu' lungo, da nodo a nodo (px a terra; il disegno e' lungo ~700)
+export const SEG_MIN = 110;     // il piu' corto
+export const PIECE_MIN = 40;    // il pezzo piu' corto accanto a una porta (piu' corto: la porta va alla torretta)
+export const COST_PER_PX = 0.1; // pietra per px a terra
+export const TURRET_COST = 20;  // pietra per torretta
+export const GATE_COST = 100;   // oro per porta
+const PILLAR = 0.27;            // ogni pilastro della porta: questa parte della lunghezza
+
+// i nomi degli oggetti per tipo (k: t torretta, m pezzo, g porta)
+export const KIND_OF = {
+  cinta_torre: "t", cinta_torre_fond: "t", enemy_cinta_torre: "t",
+  cinta_muro: "m", cinta_muro_fond: "m", enemy_cinta_muro: "m",
+  cinta_porta: "g", enemy_cinta_porta: "g",
+};
+const kindOf = (i) => KIND_OF[i.object] || KIND_OF[i.object.replace(/^p2_/, "")];
+export const pieceCost = (len) => Math.ceil(len * COST_PER_PX);
+
+// ------------------------------------------------------------ la forma
+
+export const pieceLen = (i) => gdir(i.ax, i.ay, i.bx, i.by)[2];
+
+// la maschera di un'istanza (poligoni in px dall'origine), dalla sua forma
+function maskOfShape(i, k, part = "all") {
+  let polys;
+  if (k === "t") polys = [turretFoot(0, 0)];
+  else {
+    const P = (a, b) => footprint(i.ax - i.x, i.ay - i.y, i.bx - i.x, i.by - i.y, a, b);
+    polys = k === "m" || part === "all" ? [P(0, 1)] : [P(0, PILLAR), P(1 - PILLAR, 1)];
+  }
+  return polyMaskName(polys);
+}
+
+// prima del Create (init): il tipo, l'origine nel mezzo dell'asse, la maschera
+export function shapeInit(i) {
+  const k = kindOf(i);
+  i.ck = k;
+  if (k !== "t") { i.x = (i.ax + i.bx) / 2; i.y = (i.ay + i.by) / 2; }
+  i.mask_index = maskOfShape(i, k, "pillars");
+  i.sprite_index = null;
+  i.depth = -i.y;
+}
+
+const bump = (w) => { w.cintaVer = (w.cintaVer | 0) + 1; };
+
+// la rete (cintadraw.js buildNet) di tutte le mura nuove, rifatta quando
+// cambiano (istanze, costruzione per gradi, fotogrammi delle porte)
+const NETS = new WeakMap();
+function cintaList(w) {
+  return [...w.all("cinta")].filter((i) => i.ck);
+}
+export function worldNet(w) {
+  const list = cintaList(w);
+  let sig = (w.cintaVer | 0) + ":" + list.length;
+  for (const i of list) sig += ":" + i.id + (i.fondazione === 1 ? "/" + Math.round(i.life * 50 / i.slife) : "") + (i.ck === "g" ? "/" + Math.round(i.frame || 0) : "");
+  const c = NETS.get(w);
+  if (c && c.sig === sig) return c.net;
+  const net = buildNet(list.map(asRecord));
+  NETS.set(w, { sig, net });
+  return net;
+}
+
+// ------------------------------------------------- disegno nel mondo
+
+// world.drawExtras: le strisce delle mura fra le istanze
+export function cintaDrawExtras(w) {
+  return (cam) => {
+    if (!w.number("cinta")) return extraPreview(w, cam, []);
+    const view = [cam.x - 50, cam.y - 50, cam.x + cam.w + 50, cam.y + cam.h + 50];
+    let items = drawItems(worldNet(w), w.assets, view);
+    const hide = w.cintaHide; // il pezzo che la porta o la torretta che scorre sta dividendo (cintaplace.js)
+    if (hide && hide.size) items = items.filter((it) => !(it.inst && hide.has(it.inst.id)));
+    return extraPreview(w, cam, items);
+  };
+}
+// l'anteprima della costruzione (cintaplace.js) mette qui i suoi pezzi
+function extraPreview(w, cam, out) {
+  if (w.cintaPreview) for (const it of w.cintaPreview(cam)) out.push(it);
+  return out;
+}
+
+// Lo strato delle ombre (app.js, fra il suolo e gli oggetti): ogni ombra
+// col massimo (le sovrapposte non si sommano), poi tutto lo strato a meta'
+// opacita' (alpha 127 dei render dell'autore)
+let shadowTarget = null;
+export function drawCintaShadows(r, w, cam) {
+  if (!w.number("cinta") && !w.cintaPreview) return;
+  const view = [cam.x - 300, cam.y - 300, cam.x + cam.w + 300, cam.y + cam.h + 300];
+  const items = w.number("cinta") ? shadowItems(worldNet(w), w.assets, view) : [];
+  if (w.cintaPreviewShadows) for (const it of w.cintaPreviewShadows(cam)) items.push(it);
+  if (!items.length) return;
+  const ps = r.pixelScale() / 2;
+  const W = Math.max(1, Math.round(cam.w * ps)), H = Math.max(1, Math.round(cam.h * ps));
+  if (!shadowTarget || shadowTarget.gen !== r.generation || shadowTarget.t.width !== W || shadowTarget.t.height !== H) {
+    if (shadowTarget && shadowTarget.gen === r.generation) r.deleteTarget(shadowTarget.t);
+    shadowTarget = { gen: r.generation, t: r.createTarget(W, H) };
+  }
+  const t = shadowTarget.t;
+  r.beginTarget(t, cam.x, cam.y, cam.w, cam.h, [0, 0, 0], 0);
+  r.setBlend("max");
+  for (const it of items) if (!it.inst || w.shown(it.inst)) it.fn(r);
+  r.endTarget();
+  r.setBlend("normal");
+  r.quad(t, cam.x, cam.y, cam.x + cam.w, cam.y, cam.x + cam.w, cam.y + cam.h, cam.x, cam.y + cam.h,
+         0, t.height, t.width, 0, packColor(WHITE, 127 / 255));
+}
+
+// il puntatore sul disegno (non solo sulla pianta): la pianta alzata
+function pointOver(i, w, mx, my) {
+  if (i.ck === "t") return overExtruded(turretFoot(i.x, i.y), mx, my, 165);
+  return overExtruded(footprint(i.ax, i.ay, i.bx, i.by), mx, my, i.ck === "g" ? 130 : 100);
+}
+
+// la barra della vita sopra il disegno
+const barY = (i) => (i.ck === "t" ? i.y - 197 : Math.min(i.ay, i.by) - 115);
+function bar(dr, i, col) { dr.lifeBar(i.x - 25, barY(i), i.life / i.slife, col); }
+
+// ------------------------------------------------------------ pulsanti
+
+// con un pezzo di muro selezionato: la porta (Q) e la torretta (W) sul
+// tratto, ai posti dei primi due pulsanti di produzione (Q, W)
+const BTN = [{ key: "porta", x: 450, y: 50, ico: "ico_gate", k: 81 }, { key: "torretta", x: 520, y: 50, ico: "ico_torre", k: 87 }];
+function btnHover(i, w) {
+  const inp = w.input;
+  if (i.selected !== 1 || !inp || !inp.inside) return null;
+  for (const b of BTN) if (dhypot(inp.x - b.x, inp.y - b.y) < 30) return b;
+  return null;
+}
+function startSlide(w, i, kind) {
+  for (const c of w.all("cinta_slider")) w.destroy(c);
+  w.create("cinta_slider", i.x, i.y, { init: (s) => { s.mode = kind; s.only = i.id; } });
+}
+
+// ------------------------------------------------------ pezzi e torri
+
+// I pezzi passano sotto le torrette e toccano le porte: liberando le celle
+// di un'istanza (markInstance 1) si liberavano anche quelle dei vicini che
+// ci stanno sopra. Dopo, le celle dei vicini si rimettono.
+export function remarkNeighbours(i, w, p) {
+  const bb = w.bbox(i);
+  if (!bb) return;
+  for (const o of cintaList(w)) {
+    if (o === i || !o.alive) continue;
+    const ob = w.bbox(o);
+    if (!ob || ob[2] < bb[0] || ob[0] > bb[2] || ob[3] < bb[1] || ob[1] > bb[3]) continue;
+    if (o.ck !== "g") { p.markInstance(o, 1000); continue; }
+    const pre = o.mask_index;
+    const closed = o.object.startsWith("enemy_") || o.object.startsWith("p2_");
+    if (closed) { o.mask_index = maskOfShape(o, "g", "all"); w.moved(o); }
+    p.markInstance(o, 1000);
+    if (closed) { o.mask_index = pre; w.moved(o); }
+  }
+}
+export function unmark(i, w, p) {
+  p.markInstance(i, 1);
+  remarkNeighbours(i, w, p);
+}
+
+function common(p, ico) {
+  return {
+    destroy(i, w) {
+      unmark(i, w, p);
+      bump(w);
+      if (i.btnSele) { w.g.sele = 0; i.btnSele = false; }
+    },
+    draw() { /* le strisce: cintaDrawExtras */ },
+    pointOver,
+    drawEnd(i, w, dr) { if (i.selected === 1 || i.hover === 1 || i.hit === 1) bar(dr, i); },
+    drawGUI(i, w, dr) { if (i.selected === 1) panel(dr, i, ico); },
+    globalLeftPressed(i) { i.selected = 0; },
+    leftReleased(i, w) { if (w.number("clicchero") === 0 && w.g.sel === 0) i.selected = 1; },
+    rightReleased(i, w) { if (i.life < i.slife) sendRepair(i, w); },
+    keyPress46(i) { if (i.selected === 1) i.life = 0; },
+  };
+}
+
+// il pezzo finito (cinta_muro): vita secondo la lunghezza
+export function cintaMuro(p) {
+  const base = common(p, "ico_mura");
+  return {
+    ...base,
+    create(i, w) {
+      if (!i.ck) shapeInit(i), w.moved(i);
+      i.mask_index = maskOfShape(i, "m");
+      w.moved(i);
+      p.markInstance(i, 1000);
+      const life = Math.round(500 + pieceLen(i));
+      // (un pezzo nato dividendone un altro: la stessa parte di vita, lifeFrac)
+      const now = i.lifeFrac !== undefined ? Math.max(1, Math.round(i.lifeFrac * life)) : i.life || life;
+      delete i.lifeFrac;
+      Object.assign(i, { life: now, slife: life, selected: 0, hover: 0, arm: 1, fondazione: 0, legno: 0, pietra: 1, hit: 0 });
+      bump(w);
+    },
+    alarm0(i) { i.arm = 1; },
+    step(i, w) {
+      if (i.life <= 0) { w.destroy(i); return; }
+      repairEnd(i, w);
+      const h = btnHover(i, w);
+      if (h) { w.g.sele = 1; i.btnSele = true; } else if (i.btnSele) { w.g.sele = 0; i.btnSele = false; }
+      if (h && w.input.mouseReleased[0]) { startSlide(w, i, h.key); w.mouseClear(0); }
+    },
+    keyPress81(i, w) { if (i.selected === 1) startSlide(w, i, "porta"); },
+    keyPress87(i, w) { if (i.selected === 1) startSlide(w, i, "torretta"); },
+    globalLeftPressed(i, w) { if (!btnHover(i, w)) i.selected = 0; },
+    drawGUI(i, w, dr) {
+      if (i.selected !== 1) return;
+      panel(dr, i, "ico_mura");
+      const h = btnHover(i, w);
+      for (const b of BTN) {
+        dr.setAlpha(b === h ? 0.99 : 0.69);
+        dr.circleColour(b.x, b.y, 30, WHITE, WHITE, false);
+        dr.setAlpha(1);
+        dr.spriteExt(b.ico, 0, b.x, b.y, 0.5, 0.5, 0, WHITE, 1);
+      }
+      if (!h) return;
+      const H = w.cam.cssH;
+      const title = tr(h.key === "porta" ? "Gate" : "Turret");
+      const desc = tr(h.key === "porta" ? "Slide the gate along the wall and click to place it." : "Slide the turret along the wall and click to place it.");
+      const sc = tr("Shortcut: {key}", { key: h.key === "porta" ? "Q" : "W" });
+      const ex = dr.panelExtra(430, title, desc, sc);
+      dr.tooltipBegin(w);
+      dr.setAlpha(0.69);
+      dr.roundrectColourExt(20, H - 150, 430 + ex, H - 20, 60, 60, WHITE, WHITE, false);
+      dr.setAlpha(0.7);
+      dr.setColour(BLACK);
+      dr.setHalign("left");
+      dr.text(40, H - 120, title);
+      dr.setFont("overdue");
+      dr.text(40, H - 90, desc);
+      dr.setFont("GUI_1");
+      dr.text(40, H - 50, String(h.key === "porta" ? GATE_COST : TURRET_COST));
+      dr.setHalign("right");
+      dr.text(410 + ex, H - 120, sc);
+      dr.setAlpha(1);
+      dr.sprite(h.key === "porta" ? "ico_gold" : "ico_stone", 0, 95, H - 50);
+      dr.tooltipEnd(w);
+    },
+  };
+}
+
+// la torretta finita (cinta_torre): il presidio di un arciere lo aggiunge
+// ranged.js (garrisoned) come per la torre
+export function cintaTorre(p) {
+  return {
+    ...common(p, "ico_torre"),
+    create(i, w) {
+      if (!i.ck) shapeInit(i), w.moved(i);
+      p.markInstance(i, 1000);
+      Object.assign(i, { life: i.life || 1500, slife: 1500, selected: 0, hover: 0, arm: 1, fondazione: 0, legno: 0, pietra: 1, hit: 0 });
+      bump(w);
+    },
+    step(i, w) {
+      if (i.life <= 0) { w.destroy(i); return; }
+      repairEnd(i, w);
+    },
+  };
+}
+
+// i cantieri (cinta_muro_fond, cinta_torre_fond): crescono coi costruttori
+// (+5 a scatto, rate), finiti diventano l'oggetto vero con la stessa forma
+export function cintaFond(p, done) {
+  return {
+    ...common(p, done === "cinta_torre" ? "ico_torre" : "ico_mura"),
+    create(i, w) {
+      if (!i.ck) shapeInit(i), w.moved(i);
+      if (i.ck === "m") { i.mask_index = maskOfShape(i, "m"); w.moved(i); }
+      p.markInstance(i, 1000);
+      i.alarm.set(0, 1);
+      const slife = i.ck === "t" ? 400 : Math.round(150 + pieceLen(i) * 0.9);
+      Object.assign(i, { life: 1, slife, rate: 5, selected: 0, hover: 0, fase: 0, fondazione: 1, pietra: 0, legno: 0 });
+      if (i.paid === undefined) i.paid = 0;
+      bump(w);
+    },
+    alarm0(i, w) { if (i.builders && i.builders.length) armBuilders(i, w, p, "buildwork", ...fondMouse(i, w)); else i.builders = null; },
+    step(i, w) {
+      if (i.life <= 0) { w.destroy(i); return; }
+      if (i.life >= i.slife) {
+        const shape = i.ck === "t" ? { x: i.x, y: i.y } : { ax: i.ax, ay: i.ay, bx: i.bx, by: i.by, mname: i.mname };
+        w.destroy(i);
+        w.create(done, shape.x ?? (shape.ax + shape.bx) / 2, shape.y ?? (shape.ay + shape.by) / 2, { init: (b) => { Object.assign(b, shape); shapeInit(b); } });
+        audio.notice("edificio_finito", w, i);
+      }
+    },
+    rightReleased(i, w) {
+      for (const o of w.all("ally_omino")) if (o.selected === 1) o.buildwork = 1;
+      i.buildwork = 1;
+    },
+    // Canc: annulla e rimborsa quanto pagato
+    keyPress46(i, w) {
+      if (i.selected !== 1) return;
+      w.g.stone += i.paid || 0;
+      w.destroy(i);
+    },
+    drawEnd: (i, w, dr) => { if (i.selected === 1 || i.hover === 1 || i.hit === 1) bar(dr, i); },
+  };
+}
+
+// ------------------------------------------------------------- porte
+
+function gatePathing(i, w, p, enemy) {
+  // celle: la porta chiusa (tutta) e i pilastri
+  i.mask_index = maskOfShape(i, "g", "all"); w.moved(i);
+  const all = p.cellsOf(i);
+  i.mask_index = maskOfShape(i, "g", "pillars"); w.moved(i);
+  const pillars = new Set(p.cellsOf(i));
+  if (enemy || i.object.startsWith("p2_")) {
+    // chiusa per il giocatore, il varco percorribile per i nemici (come
+    // walls.js enemyGate, e la porta del blu nella partita a due)
+    i.mask_index = maskOfShape(i, "g", "all"); w.moved(i);
+    p.markInstance(i, 1000);
+    i.passCells = p.passEnemy(all.filter((c) => !pillars.has(c)));
+    i.mask_index = maskOfShape(i, "g", "pillars"); w.moved(i);
+  } else {
+    // libera per il giocatore, ostacolo per i nemici; i pilastri ostacolo
+    i.mask_index = maskOfShape(i, "g", "all"); w.moved(i);
+    p.markInstance(i, 1);
+    i.enemyCells = p.blockEnemy(i);
+    i.mask_index = maskOfShape(i, "g", "pillars"); w.moved(i);
+    p.markInstance(i, 1000);
+  }
+}
+function gateUnpath(i, w, p) {
+  if (i.enemyCells) { p.unblockEnemy(i.enemyCells); i.enemyCells = null; }
+  if (i.passCells) { p.unpassEnemy(i.passCells); i.passCells = null; }
+  i.mask_index = maskOfShape(i, "g", "all"); w.moved(i);
+  unmark(i, w, p);
+}
+// la saracinesca: sale fino al fotogramma 9 se c'e' qualcuno della parte
+// vicino, se no scende; un passo ogni 3
+function gateStep(i, w, fam) {
+  if ((i.lookAt || 0) <= w._stepNo) {
+    i.lookAt = w._stepNo + 6;
+    const u = w.nearest(i.x, i.y, fam);
+    const near = !!u && w.distanceToInstance(i, u) < 40;
+    if ((near ? 1 : 0) !== (i.open | 0)) {
+      i.open = near ? 1 : 0;
+      if (w.shown(i)) audio.play("cancello", i.x, i.y);
+    }
+  }
+  if (w._stepNo % 3 === 0) {
+    const want = i.open === 1 ? 9 : 0;
+    if (i.frame < want) i.frame++; else if (i.frame > want) i.frame--;
+  }
+}
+
+export function cintaPorta(p) {
+  return {
+    ...common(p, "ico_gate"),
+    create(i, w) {
+      if (!i.ck) shapeInit(i), w.moved(i);
+      gatePathing(i, w, p, false);
+      Object.assign(i, { life: i.life || 900, slife: 900, selected: 0, hover: 0, open: 0, frame: i.frame || 0, arm: 1,
+                         fondazione: 0, legno: 0, pietra: 1, hit: 0 });
+      bump(w);
+    },
+    destroy(i, w) {
+      gateUnpath(i, w, p);
+      bump(w);
+    },
+    step(i, w) {
+      if (i.life <= 0) { w.destroy(i); return; }
+      repairEnd(i, w);
+      gateStep(i, w, i.object.startsWith("p2_") ? "p2_unit" : "ally_unit");
+    },
+  };
+}
+
+// ------------------------------------------------------------- nemiche
+
+function enemyCommon(p) {
+  return {
+    ...enemyBarAndPanel("ico_mura", false),
+    pointOver,
+    draw() { /* cintaDrawExtras */ },
+    alarm2(i) { i.hit = 0; },
+    destroy(i, w) { unmark(i, w, p); bump(w); },
+    drawEnd(i, w, dr) {
+      if (i.selected === 1 || i.hover === 1 || (i.hit === 1 && w.room === "match")) bar(dr, i, 0xff8000);
+    },
+  };
+}
+export function enemyCinta(p) {
+  return {
+    ...enemyCommon(p),
+    create(i, w) {
+      if (!i.ck) shapeInit(i), w.moved(i);
+      if (i.ck === "g") gatePathing(i, w, p, true);
+      else {
+        if (i.ck === "m") { i.mask_index = maskOfShape(i, "m"); w.moved(i); }
+        p.markInstance(i, 1000);
+      }
+      const life = i.ck === "t" ? 1500 : i.ck === "g" ? 900 : Math.round(500 + pieceLen(i));
+      Object.assign(i, { life: i.life || life, slife: life, selected: 0, hover: 0, hit: 0, onfire: 0, open: 0, frame: 0, legno: 0, pietra: 1 });
+      i.visible = false;
+      bump(w);
+    },
+    destroy(i, w) {
+      if (i.ck === "g") gateUnpath(i, w, p); else unmark(i, w, p);
+      bump(w);
+    },
+    step(i, w) {
+      revealBuilding(i, w);
+      if (i.life <= 0) { w.destroy(i); return; }
+      if (i.ck === "g") gateStep(i, w, "enemy_unit");
+    },
+  };
+}
+
+// ------------------------------------------------ la costruzione (azioni)
+
+// [§9.154] l'azione "cinta" ({ chain: [[x, y], ...], faces: [...], snap:
+// [primo, ultimo], ids, mx, my }): una fila di tratti fra nodi consecutivi;
+// una torretta nuova a ogni nodo senza torretta (anche alle estremita'
+// agganciate a una torretta che c'e' gia' non se ne fa un'altra); paga
+// pietra secondo la lunghezza e le torrette
+export function chainCost(w, chain) {
+  let stone = 0;
+  for (let k = 0; k + 1 < chain.length; k++) stone += pieceCost(gdir(chain[k][0], chain[k][1], chain[k + 1][0], chain[k + 1][1])[2]);
+  const net = worldNet(w);
+  for (const [x, y] of chain) if (!net.turrets.has(nodeKeyOf(x, y))) stone += TURRET_COST;
+  return stone;
+}
+const nodeKeyOf = nodeKey;
+
+export function cintaAction(w, c) {
+  const chain = c.chain;
+  if (!chain || chain.length < 2) return;
+  const cost = chainCost(w, chain);
+  if (w.g.stone < cost) return;
+  w.g.stone -= cost;
+  const net = worldNet(w);
+  let first = true;
+  const ids = c.ids || [];
+  for (const [x, y] of chain) {
+    if (net.turrets.has(nodeKeyOf(x, y))) continue;
+    w.create("cinta_torre_fond", x, y, { init: (f) => { shapeInit(f); f.paid = TURRET_COST; if (first) { f.builders = ids; f.mx = c.mx; f.my = c.my; first = false; } } });
+  }
+  for (let k = 0; k + 1 < chain.length; k++) {
+    let [ax, ay] = chain[k], [bx, by] = chain[k + 1];
+    if (by > ay) [ax, ay, bx, by] = [bx, by, ax, ay]; // A in basso
+    const len = gdir(ax, ay, bx, by)[2];
+    w.create("cinta_muro_fond", (ax + bx) / 2, (ay + by) / 2, { init: (f) => {
+      Object.assign(f, { ax, ay, bx, by, mname: wallNameOf(ax, ay, bx, by, c.faces[k] || "est"), paid: pieceCost(len) });
+      shapeInit(f);
+    } });
+  }
+}
+
+// La porta (lunga glen a terra) col centro a t (0-1 da A) su un tratto da A
+// a B: dove va. Ai giunti con una torretta la porta puo' arrivare fino alla
+// faccia della torretta (e allora il suo estremo e' il nodo); un pezzo che
+// resterebbe piu' corto di PIECE_MIN non si fa: la porta va al giunto.
+// { a, b: gli estremi della porta, left, right: se restano i pezzi A-a, b-B }
+export function gatePlan(ax, ay, bx, by, mname, t, ta, tb) {
+  const [dx, dy, len] = gdir(ax, ay, bx, by), n = gnorm([dx, dy]);
+  const glen = G.porte[mname] ? G.porte[mname].len : 245;
+  const lo = ta ? turretOffset([dx, dy], n) : 0, hi = len - (tb ? turretOffset([-dx, -dy], n) : 0);
+  if (hi - lo < glen) return null;
+  let s0 = Math.max(lo, Math.min(hi - glen, t * len - glen / 2));
+  if (s0 - lo < PIECE_MIN) s0 = lo;
+  else if (hi - glen - s0 < PIECE_MIN) s0 = hi - glen;
+  const at = (s) => [ax + dx * s, ay + dy * s * K];
+  const left = s0 - lo >= 1, right = hi - glen - s0 >= 1;
+  return { a: !left && ta ? [ax, ay] : at(s0), b: !right && tb ? [bx, by] : at(s0 + glen), left, right, s0, glen, len };
+}
+
+export function splitPlan(i, kind, t, net) {
+  const [dx, dy, len] = gdir(i.ax, i.ay, i.bx, i.by);
+  if (kind === "torretta") {
+    if (len < SEG_MIN) return null;
+    const s = Math.max(SEG_MIN / 2, Math.min(len - SEG_MIN / 2, t * len));
+    return { node: [i.ax + dx * s, i.ay + dy * s * K], s, len };
+  }
+  const n = net || null;
+  const ta = n ? n.turrets.has(nodeKey(i.ax, i.ay)) : true, tb = n ? n.turrets.has(nodeKey(i.bx, i.by)) : true;
+  return gatePlan(i.ax, i.ay, i.bx, i.by, i.mname, t, ta, tb);
+}
+
+// l'azione "cinta_porta" ({ id, t }): il pezzo si divide, la porta in mezzo
+export function cintaGateAction(w, c) {
+  const i = w.byIds([c.id], "cinta_muro")[0];
+  if (!i || w.g.gold < GATE_COST) return;
+  const plan = splitPlan(i, "porta", c.t, worldNet(w));
+  if (!plan) return;
+  w.g.gold -= GATE_COST;
+  const { ax, ay, bx, by, mname } = i, lifeFrac = Math.min(1, i.life / i.slife);
+  i.selected = 0;
+  w.destroy(i);
+  if (plan.left) mkPiece(w, "cinta_muro", [ax, ay], plan.a, mname, { lifeFrac });
+  mkPiece(w, "cinta_porta", plan.a, plan.b, mname);
+  if (plan.right) mkPiece(w, "cinta_muro", plan.b, [bx, by], mname, { lifeFrac });
+}
+
+// l'azione "cinta_torretta" ({ id, t }): una torretta nuova a meta' tratto
+export function cintaTurretAction(w, c) {
+  const i = w.byIds([c.id], "cinta_muro")[0];
+  if (!i || w.g.stone < TURRET_COST) return;
+  const plan = splitPlan(i, "torretta", c.t);
+  if (!plan) return;
+  w.g.stone -= TURRET_COST;
+  const { ax, ay, bx, by, mname } = i, lifeFrac = Math.min(1, i.life / i.slife);
+  i.selected = 0;
+  w.destroy(i);
+  const N = plan.node;
+  for (const [A, B] of [[[ax, ay], N], [N, [bx, by]]]) mkPiece(w, "cinta_muro", A, B, mname, { lifeFrac });
+  w.create("cinta_torre_fond", N[0], N[1], { init: (f) => { shapeInit(f); f.paid = TURRET_COST; } });
+}
+
+// le mura nuove di una mappa (mapfile.js, la voce "mura": catene di nodi,
+// con la parte e la faccia di ogni tratto e le porte): le istanze vere
+export function spawnCintaFeature(w, feat) {
+  for (const ch of feat || []) {
+    const enemy = ch.side === "blue";
+    const pre = enemy ? "enemy_" : "";
+    const nodes = ch.nodes;
+    const have = worldNet(w).turrets; // (una catena chiusa ripete il primo nodo; due catene si toccano)
+    const done = new Set();
+    for (const [x, y] of nodes) {
+      const key = nodeKey(x, y);
+      if (have.has(key) || done.has(key)) continue;
+      done.add(key);
+      w.create(pre + "cinta_torre", x, y, { init: (f) => shapeInit(f) });
+    }
+    for (let k = 0; k + 1 < nodes.length; k++) {
+      let [ax, ay] = nodes[k], [bx, by] = nodes[k + 1];
+      if (by > ay) [ax, ay, bx, by] = [bx, by, ax, ay];
+      const mname = wallNameOf(ax, ay, bx, by, (ch.faces && ch.faces[k]) || "est");
+      // (una porta per tratto: [tratto, centro 0-1 da A in basso])
+      const g = (ch.gates || []).find((q) => q[0] === k);
+      const plan = g && gatePlan(ax, ay, bx, by, mname, g[1], true, true);
+      if (!plan) { mkPiece(w, pre + "cinta_muro", [ax, ay], [bx, by], mname); continue; }
+      if (plan.left) mkPiece(w, pre + "cinta_muro", [ax, ay], plan.a, mname);
+      mkPiece(w, pre + "cinta_porta", plan.a, plan.b, mname);
+      if (plan.right) mkPiece(w, pre + "cinta_muro", plan.b, [bx, by], mname);
+    }
+  }
+}
+function mkPiece(w, obj, A, B, mname, extra = {}) {
+  if (B[1] > A[1]) [A, B] = [B, A]; // A in basso
+  w.create(obj, (A[0] + B[0]) / 2, (A[1] + B[1]) / 2, { init: (f) => {
+    Object.assign(f, { ax: A[0], ay: A[1], bx: B[0], by: B[1], mname, ...extra });
+    shapeInit(f);
+  } });
+}
+
+export { drawItems, shadowItems, drawClipped, SQ3 };

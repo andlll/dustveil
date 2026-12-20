@@ -66,6 +66,48 @@ export const TEXTS = {
     pt: "Pode ser construída nas duas direções.", de: "Kann in beide Richtungen gebaut werden.",
     fr: "Se construit dans les deux sens." },
   "Gate": { it: "Porta", es: "Puerta", pt: "Portão", de: "Tor", fr: "Porte" },
+  // §9.337: le mura nuove (cinta.js, cintaplace.js)
+  "Drag a line: a turret at every corner, the cost grows with the length.": {
+    it: "Trascina una linea: una torretta a ogni angolo, il costo cresce con la lunghezza.",
+    es: "Arrastra una línea: una torreta en cada esquina, el coste crece con la longitud.",
+    pt: "Arraste uma linha: uma torre em cada canto, o custo cresce com o comprimento.",
+    de: "Ziehe eine Linie: an jeder Ecke ein Türmchen, die Kosten wachsen mit der Länge.",
+    fr: "Trace une ligne : une tourelle à chaque angle, le coût augmente avec la longueur." },
+  "Press where the wall starts and drag: a turret at every corner.": {
+    it: "Premi dove comincia il muro e trascina: una torretta a ogni angolo.",
+    es: "Pulsa donde empieza la muralla y arrastra: una torreta en cada esquina.",
+    pt: "Pressione onde a muralha começa e arraste: uma torre em cada canto.",
+    de: "Drücke dort, wo die Mauer beginnt, und ziehe: an jeder Ecke ein Türmchen.",
+    fr: "Appuie là où commence le rempart et fais glisser : une tourelle à chaque angle." },
+  "Release to build. Hold Shift to continue from the last turret.": {
+    it: "Rilascia per costruire. Tieni Maiusc per continuare dall'ultima torretta.",
+    es: "Suelta para construir. Mantén Mayús para seguir desde la última torreta.",
+    pt: "Solte para construir. Segure Shift para continuar da última torre.",
+    de: "Loslassen zum Bauen. Halte Umschalt, um vom letzten Türmchen weiterzubauen.",
+    fr: "Relâche pour construire. Maintiens Maj pour continuer depuis la dernière tourelle." },
+  "Turret": { it: "Torretta", es: "Torreta", pt: "Torre", de: "Türmchen", fr: "Tourelle" },
+  "Slide the gate along the wall and click to place it.": {
+    it: "Fai scorrere la porta lungo il muro e clicca per metterla.",
+    es: "Desliza la puerta por la muralla y haz clic para colocarla.",
+    pt: "Deslize o portão pela muralha e clique para colocá-lo.",
+    de: "Schiebe das Tor an der Mauer entlang und klicke, um es zu setzen.",
+    fr: "Fais glisser la porte le long du rempart et clique pour la placer." },
+  "Slide the gate along a wall and click to place it.": {
+    it: "Fai scorrere la porta lungo un muro e clicca per metterla.",
+    es: "Desliza la puerta por una muralla y haz clic para colocarla.",
+    pt: "Deslize o portão por uma muralha e clique para colocá-lo.",
+    de: "Schiebe das Tor an einer Mauer entlang und klicke, um es zu setzen.",
+    fr: "Fais glisser la porte le long d'un rempart et clique pour la placer." },
+  "Slide the turret along the wall and click to place it.": {
+    it: "Fai scorrere la torretta lungo il muro e clicca per metterla.",
+    es: "Desliza la torreta por la muralla y haz clic para colocarla.",
+    pt: "Deslize a torre pela muralha e clique para colocá-la.",
+    de: "Schiebe das Türmchen an der Mauer entlang und klicke, um es zu setzen.",
+    fr: "Fais glisser la tourelle le long du rempart et clique pour la placer." },
+  "Click to send this archer out of the turret.": {
+    it: "Clicca per far uscire l'arciere dalla torretta.", es: "Haz clic para sacar al arquero de la torreta.",
+    pt: "Clique para tirar o arqueiro da torre.", de: "Klicke, um den Bogenschützen aus dem Türmchen zu holen.",
+    fr: "Clique pour faire sortir l'archer de la tourelle." },
   "Creates a self-opening gate in the wall.": {
     it: "Apre nelle mura una porta automatica.", es: "Crea en la muralla una puerta automática.",
     pt: "Cria na muralha um portão automático.", de: "Setzt ein selbstöffnendes Tor in die Mauer.",

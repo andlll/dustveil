@@ -1,0 +1,328 @@
+// [STUDIO.md §9.337, richiesta dell'autore] La costruzione delle mura
+// nuove (cinta.js):
+// - la linea tirata (mura_placer, dal pulsante "mura" o S): si preme dove
+//   comincia (su una torretta che c'e' gia' ci si aggancia) e si tira; il
+//   tratto va nella piu' vicina delle 6 direzioni e si divide in tratti
+//   uguali di al massimo SEG_MAX, con una torretta a ogni nodo; il costo
+//   (pietra per la lunghezza e le torrette) si vede mentre si tira; si
+//   lascia (o si fa un secondo clic) per costruire. Con Maiusc tenuto si
+//   continua dall'ultimo nodo. Esc o il tasto destro annullano. (Come in
+//   Age of Mythology, il riferimento dell'autore.)
+// - la porta e la torretta che scorrono sul tratto (cinta_slider): dal
+//   pulsante della porta fra quelli di costruzione (cinta_porta_clicker),
+//   o da quelli di un pezzo selezionato (Q, T: solo su quel pezzo). La porta
+//   si aggancia al pezzo piu' vicino e scorre lungo di lui; nel punto scelto
+//   il pezzo si divide, con la porta in mezzo (attaccata alla torretta se il
+//   pezzo che resterebbe e' troppo corto).
+// Gli oggetti dell'interfaccia (fantasmi) disegnano l'anteprima con lo
+// stesso codice delle mura vere, bianca o rossa e mezza trasparente.
+import { tr } from "./i18n.js";
+import { audio } from "./audio.js";
+import { dhypot } from "./dmath.js";
+import { polyMaskName } from "./polymask.js";
+import { K, SQ3, HALF, gdir, footprint, turretFoot, buildNet, asRecord, drawItems, wallName, nodeKey } from "./cintadraw.js";
+import { SEG_MAX, SEG_MIN, TURRET_COST, GATE_COST, worldNet, chainCost, splitPlan, KIND_OF } from "./cinta.js";
+
+const WHITE = 0xffffff, RED = 0x0000ff, BLACK = 0;
+const SNAP = 45;   // px dal nodo di una torretta per agganciarsi
+const C15 = 0.9659258262890683, S15 = 0.25881904510252074, C45 = Math.SQRT1_2;
+// le 6 direzioni a terra (versori, x a destra, y verso chi guarda)
+const DIRS = [[C15, -S15], [C45, -C45], [S15, -C15], [S15, C15], [C45, C45], [C15, S15]];
+
+// la faccia di un pezzo da A a B: quella esterna guarda dalla parte
+// opposta al centro della citta' (il piu' vicino); col centro dietro il
+// muro chi guarda vede la faccia esterna
+export function faceFor(w, ax, ay, bx, by, centre = "centro") {
+  const c = w.nearest((ax + bx) / 2, (ay + by) / 2, centre);
+  if (!c) return "est";
+  const [dx, dy] = gdir(ax, ay, bx, by);
+  let n = [-dy, dx];
+  if (n[1] < 0) n = [-n[0], -n[1]];
+  const side = (c.x - ax) * n[0] + (c.y - ay) * SQ3 * n[1];
+  return side < 0 ? "est" : "int";
+}
+
+// la torretta (vera o in costruzione) vicina a (x, y)
+function turretNear(w, x, y) {
+  let best = null, bd = SNAP;
+  for (const t of w.all("cinta")) {
+    if (t.ck !== "t" || !KIND_OF[t.object]) continue;
+    const d = dhypot(t.x - x, t.y - y);
+    if (d < bd) { bd = d; best = t; }
+  }
+  return best;
+}
+
+// un'istanza finta per le prove di collisione di una forma
+function probe(polys, x, y) {
+  return { id: -1, object: "cinta_slider", parents: [], alive: true, ui: false, fx: false, solid: false, x, y,
+           mask_index: polyMaskName(polys.map((P) => P.map(([px, py]) => [px - x, py - y]))),
+           sprite_index: null, image_xscale: 1, image_yscale: 1, image_angle: 0, image_index: 0 };
+}
+
+// La catena dal punto (sx, sy) verso il puntatore: [[x, y], ...] (nodi),
+// valida o no, e perche'
+function chainTo(w, sx, sy, mx, my, snapStartId) {
+  const vx = mx - sx, vy = (my - sy) * SQ3;
+  let best = null, bp = 0;
+  for (const d of DIRS) for (const s of [1, -1]) {
+    const p = (vx * d[0] + vy * d[1]) * s;
+    if (p > bp) { bp = p; best = [d[0] * s, d[1] * s]; }
+  }
+  if (!best) return null;
+  let L = bp, end = null;
+  // l'ultimo nodo su una torretta che c'e', se sta (quasi) su una delle direzioni
+  const t = turretNear(w, mx, my);
+  if (t && t.id !== snapStartId) {
+    const [ex, ey, el] = gdir(sx, sy, t.x, t.y);
+    for (const d of DIRS) for (const s of [1, -1]) {
+      if (Math.abs(ex * d[0] * s + ey * d[1] * s - 1) < 1e-3 && el >= SEG_MIN) { best = [d[0] * s, d[1] * s]; L = el; end = [t.x, t.y]; }
+    }
+  }
+  const n = Math.max(1, Math.ceil(L / SEG_MAX - 1e-9));
+  const chain = [[sx, sy]];
+  for (let k = 1; k <= n; k++) chain.push(k === n && end ? end : [sx + best[0] * L * k / n, sy + best[1] * L * k / n * K]);
+  return { chain, len: L, short: L < SEG_MIN };
+}
+
+// la catena si puo' costruire? i pezzi (senza le punte sotto le torrette) e
+// le torrette nuove liberi da ostacoli, dentro la mappa
+function chainFree(w, chain) {
+  const net = worldNet(w);
+  for (let k = 0; k + 1 < chain.length; k++) {
+    const [ax, ay] = chain[k], [bx, by] = chain[k + 1];
+    const len = gdir(ax, ay, bx, by)[2], cut = Math.min(0.45, (HALF + 12) / len);
+    const P = footprint(ax, ay, bx, by, cut, 1 - cut);
+    const pr = probe([P], (ax + bx) / 2, (ay + by) / 2);
+    if (!w.placeFree(pr, pr.x, pr.y)) return false;
+  }
+  for (const [x, y] of chain) {
+    if (x < 0 || y < 0 || x > w.roomW || y > w.roomH) return false;
+    if (net.turrets.has(nodeKey(x, y))) continue;
+    const pr = probe([turretFoot(x, y)], x, y);
+    if (!w.placeFree(pr, x, y)) return false;
+  }
+  return true;
+}
+
+// i record (cintadraw.js) di una catena, per l'anteprima
+function chainRecords(w, chain, faces) {
+  const net = worldNet(w), out = [];
+  for (const [x, y] of chain) if (!net.turrets.has(nodeKey(x, y))) out.push({ k: "t", x, y, prog: 1, virtual: true });
+  for (let k = 0; k + 1 < chain.length; k++) {
+    let [ax, ay] = chain[k], [bx, by] = chain[k + 1];
+    if (by > ay) [ax, ay, bx, by] = [bx, by, ax, ay];
+    out.push({ k: "m", ax, ay, bx, by, mname: wallName(ax, ay, bx, by, faces[k]), prog: 1, virtual: true });
+  }
+  return out;
+}
+
+// l'anteprima: la rete vera (senza i nascosti) piu' i record nuovi;
+// si disegnano solo i nuovi
+function previewItems(w, cam, virt, colour, hide = null) {
+  const real = [...w.all("cinta")].filter((i) => i.ck && !(hide && hide.has(i.id))).map(asRecord);
+  const net = buildNet([...real, ...virt]);
+  const only = { recs: net.recs.filter((r) => r.virtual), turrets: new Map([...net.turrets].filter(([, t]) => t.virtual)) };
+  const view = [cam.x - 50, cam.y - 50, cam.x + cam.w + 50, cam.y + cam.h + 50];
+  return drawItems(only, w.assets, view, [], colour, 0.55);
+}
+
+function costPanel(w, dr, title, desc, cost, ico, sc = "") {
+  const H = w.cam.cssH;
+  const ex = dr.panelExtra(430, title, desc, sc);
+  dr.tooltipBegin(w);
+  dr.setAlpha(0.69);
+  dr.roundrectColourExt(20, H - 150, 430 + ex, H - 20, 60, 60, WHITE, WHITE, false);
+  dr.setAlpha(0.7);
+  dr.setColour(BLACK);
+  dr.setHalign("left");
+  dr.setValign("middle");
+  dr.text(40, H - 120, title);
+  dr.setFont("overdue");
+  dr.text(40, H - 90, desc);
+  dr.setFont("GUI_1");
+  dr.text(40, H - 50, String(cost));
+  if (sc) { dr.setHalign("right"); dr.text(410 + ex, H - 120, sc); }
+  dr.setAlpha(1);
+  dr.sprite(ico, 0, 95, H - 50);
+  dr.tooltipEnd(w);
+}
+
+// ------------------------------------------------------ la linea tirata
+
+export function cintaPlacer() {
+  const stop = (i, w) => {
+    w.g.sele = 0;
+    for (const c of w.all("mura_clicker")) c.active = 0;
+    w.destroy(i);
+  };
+  const confirm = (i, w) => {
+    const plan = i.plan;
+    if (!plan || plan.short) return false;
+    if (!i.free) { audio.ui("errore"); return false; }
+    if (w.g.stone < i.cost) { w.create("stone_blink", 0, 0); audio.ui("risorse"); return false; }
+    const faces = i.faces;
+    w.act("cinta", { chain: plan.chain, faces, ids: i.armed || [], mx: w.mouse.x, my: w.mouse.y });
+    i.armed = [];
+    if (w.input && w.input.down.has(16)) { // Maiusc: si continua dall'ultimo nodo
+      const e = plan.chain[plan.chain.length - 1];
+      i.sx = e[0]; i.sy = e[1]; i.snapId = null; i.dragging = false; i.plan = null;
+      return true;
+    }
+    stop(i, w);
+    return true;
+  };
+  return {
+    create(i, w) {
+      i.sx = null; i.sy = null; i.dragging = false; i.plan = null; i.cost = 0; i.free = true; i.faces = [];
+      w.cintaPreview = (cam) => {
+        if (!i.alive) { w.cintaPreview = null; return []; }
+        if (!i.plan || i.plan.short) {
+          const x = i.sx ?? w.mouse.x, y = i.sy ?? w.mouse.y;
+          if (turretNear(w, x, y) && i.sx === null) return [];
+          return previewItems(w, cam, [{ k: "t", x, y, prog: 1, virtual: true }], WHITE);
+        }
+        return previewItems(w, cam, chainRecords(w, i.plan.chain, i.faces), i.free && w.g.stone >= i.cost ? WHITE : RED);
+      };
+    },
+    destroy(i, w) { if (w.cintaPreview) w.cintaPreview = null; },
+    step(i, w) {
+      w.g.sele = 1;
+      w.g.multi = 0; // (niente rettangolo di selezione mentre si tira il muro)
+      const inp = w.input;
+      if (inp && inp.mousePressed[1]) { stop(i, w); w.mouseClear && w.mouseClear(1); return; }
+      if (i.sx === null) { i.plan = null; return; }
+      i.plan = chainTo(w, i.sx, i.sy, w.mouse.x, w.mouse.y, i.snapId);
+      if (!i.plan || i.plan.short) { i.cost = 0; return; }
+      const ch = i.plan.chain;
+      i.faces = ch.slice(1).map((b, k) => faceFor(w, ch[k][0], ch[k][1], b[0], b[1]));
+      i.cost = chainCost(w, ch);
+      i.free = chainFree(w, ch);
+    },
+    globalLeftPressed(i, w) {
+      if (i.sx === null) {
+        const t = turretNear(w, w.mouse.x, w.mouse.y);
+        i.sx = t ? t.x : w.mouse.x; i.sy = t ? t.y : w.mouse.y; i.snapId = t ? t.id : null;
+        i.dragging = true;
+        return;
+      }
+      if (!i.dragging) confirm(i, w);
+    },
+    globalLeftReleased(i, w) {
+      if (!i.dragging) return;
+      i.dragging = false;
+      if (i.plan && !i.plan.short) confirm(i, w);
+    },
+    keyboard27(i, w) { stop(i, w); },
+    drawGUI(i, w, dr) {
+      const title = tr("Wall");
+      const desc = i.plan && !i.plan.short ? tr("Release to build. Hold Shift to continue from the last turret.")
+        : tr("Press where the wall starts and drag: a turret at every corner.");
+      costPanel(w, dr, title, desc, i.plan && !i.plan.short ? i.cost : TURRET_COST, "ico_stone");
+    },
+  };
+}
+
+// -------------------------------------------- la porta e la torretta
+
+// il pezzo (finito, del giocatore) col suo asse piu' vicino al puntatore
+function pieceNear(w, mx, my, onlyId) {
+  let best = null, bd = 90, bt = 0;
+  for (const i of w.all("cinta_muro")) {
+    if (onlyId !== null && onlyId !== undefined && i.id !== onlyId) continue;
+    const vx = i.bx - i.ax, vy = i.by - i.ay, l2 = vx * vx + vy * vy || 1;
+    const t = Math.max(0, Math.min(1, ((mx - i.ax) * vx + (my - i.ay) * vy) / l2));
+    const d = dhypot(mx - (i.ax + vx * t), my - (i.ay + vy * t));
+    if (d < bd || (onlyId !== null && onlyId !== undefined)) { bd = d; best = i; bt = t; }
+  }
+  return best ? { i: best, t: bt } : null;
+}
+
+export function cintaSlider() {
+  return {
+    create(i, w) {
+      w.cintaPreview = (cam) => {
+        if (!i.alive) { w.cintaPreview = null; return []; }
+        const s = i.sel;
+        if (!s || !s.plan) return [];
+        const p = s.i, plan = s.plan, virt = [];
+        const piece = (A, B) => { const [a, b] = A[1] >= B[1] ? [A, B] : [B, A]; return { k: "m", ax: a[0], ay: a[1], bx: b[0], by: b[1], mname: p.mname, prog: 1, virtual: true }; };
+        if (i.mode === "torretta") {
+          virt.push({ k: "t", x: plan.node[0], y: plan.node[1], prog: 1, virtual: true });
+          virt.push(piece([p.ax, p.ay], plan.node), piece(plan.node, [p.bx, p.by]));
+        } else {
+          if (plan.left) virt.push(piece([p.ax, p.ay], plan.a));
+          const [a, b] = plan.a[1] >= plan.b[1] ? [plan.a, plan.b] : [plan.b, plan.a];
+          virt.push({ k: "g", ax: a[0], ay: a[1], bx: b[0], by: b[1], mname: p.mname, frame: 0, prog: 1, virtual: true });
+          if (plan.right) virt.push(piece(plan.b, [p.bx, p.by]));
+        }
+        const pay = i.mode === "porta" ? w.g.gold >= GATE_COST : w.g.stone >= TURRET_COST;
+        return previewItems(w, cam, virt, pay ? WHITE : RED, new Set([p.id]));
+      };
+      w.cintaHide = new Set();
+    },
+    destroy(i, w) { w.cintaPreview = null; w.cintaHide = null; },
+    step(i, w) {
+      w.g.sele = 1;
+      const inp = w.input;
+      if (inp && inp.mousePressed[1]) { w.g.sele = 0; w.destroy(i); return; }
+      const near = pieceNear(w, w.mouse.x, w.mouse.y, i.only);
+      if (!near) { i.sel = null; w.cintaHide = new Set(); return; }
+      const plan = splitPlan(near.i, i.mode, near.t, worldNet(w));
+      i.sel = { i: near.i, t: near.t, plan };
+      w.cintaHide = plan ? new Set([near.i.id]) : new Set();
+    },
+    globalLeftPressed(i, w) {
+      const s = i.sel;
+      if (!s || !s.plan) return;
+      if (i.mode === "porta" && w.g.gold < GATE_COST) { w.create("gold_blink", 0, 0); audio.ui("risorse"); return; }
+      if (i.mode === "torretta" && w.g.stone < TURRET_COST) { w.create("stone_blink", 0, 0); audio.ui("risorse"); return; }
+      w.act(i.mode === "porta" ? "cinta_porta" : "cinta_torretta", { id: s.i.id, t: s.t });
+      w.g.sele = 0;
+      w.g.multi = 0;
+      w.destroy(i);
+    },
+    keyboard27(i, w) { w.g.sele = 0; w.destroy(i); },
+    drawGUI(i, w, dr) {
+      const gate = i.mode === "porta";
+      costPanel(w, dr, tr(gate ? "Gate" : "Turret"),
+                tr(gate ? "Slide the gate along the wall and click to place it." : "Slide the turret along the wall and click to place it."),
+                gate ? GATE_COST : TURRET_COST, gate ? "ico_gold" : "ico_stone");
+    },
+  };
+}
+
+// il pulsante della porta fra quelli di costruzione (con i civili
+// selezionati, accanto agli altri): la porta scorre sul pezzo piu' vicino
+export const GATE_BX = 800, GATE_BY = 50;
+export function cintaGateClicker() {
+  const go = (w) => {
+    for (const c of w.all("cinta_slider")) w.destroy(c);
+    for (const p of w.all("clicker_parent")) w.destroy(p);
+    w.create("cinta_slider", w.mouse.x, w.mouse.y, { init: (s) => { s.mode = "porta"; s.only = null; } });
+  };
+  return {
+    create(i) { i.hover = 0; },
+    step(i, w) {
+      const g = w.g, c = w.cam;
+      w.setPos(i, c.x + GATE_BX * g.scaleview, c.y + GATE_BY * g.scaleview);
+      i.depth = -i.y - 999;
+      if (g.sel === 0 || g.milsel !== 0) { w.destroy(i); return; }
+      i.image_xscale = g.scaleview;
+      i.image_yscale = g.scaleview;
+    },
+    mouseEnter(i, w) { i.hover = 1; w.g.sele = 2; },
+    mouseLeave(i, w) { i.hover = 0; w.g.sele = 0; },
+    destroy(i, w) { if (i.hover === 1) w.g.sele = 0; },
+    leftReleased(i, w) { go(w); },
+    // Y: dopo Q W E R T della prima fila di pulsanti di costruzione
+    keyPress89(i, w) { go(w); },
+    drawGUITop(i, w, dr) {
+      dr.setAlpha(i.hover === 1 ? 0.99 : 0.69);
+      dr.circleColour(GATE_BX, GATE_BY, 30, WHITE, WHITE, false);
+      dr.setAlpha(1);
+      dr.spriteExt("ico_gate", 0, GATE_BX, GATE_BY, 0.5, 0.5, 0, WHITE, 1);
+      if (i.hover === 1) costPanel(w, dr, tr("Gate"), tr("Slide the gate along a wall and click to place it."), GATE_COST, "ico_gold", tr("Shortcut: {key}", { key: "Y" }));
+    },
+  };
+}

@@ -1677,6 +1677,550 @@
       "origin": "centro",
       "gruppo": "ambiente",
       "nota": "[§9.298] una particella degli effetti della fine (endfx.js): anello bianco sottile (128 px, raggio 54; tools/25_glifo.py --forme): l'onda di luce"
+    },
+    "cinta_torre": {
+      "origin": [60, 164],
+      "gruppo": "edifici"
+    },
+    "cinta_torre_ombra": {
+      "origin": [60, 164],
+      "gruppo": "edifici"
+    },
+    "cinta_m30_est": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "cinta_m30_est_ombra": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "cinta_m30_int": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "cinta_m30_int_ombra": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "cinta_m65_est": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "cinta_m65_est_ombra": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "cinta_m65_est_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "cinta_m65_int": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "cinta_m65_int_ombra": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "cinta_m65_int_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "cinta_m8_est": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "cinta_m8_est_ombra": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "cinta_m8_est_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "cinta_m8_int": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "cinta_m8_int_ombra": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "cinta_m8_int_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "cinta_p30_est": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "cinta_p30_est_ombra": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "cinta_p30_int": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "cinta_p30_int_ombra": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "cinta_p65_est": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "cinta_p65_est_ombra": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "cinta_p65_est_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "cinta_p65_int": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "cinta_p65_int_ombra": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "cinta_p65_int_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "cinta_p8_est": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "cinta_p8_est_ombra": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "cinta_p8_est_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "cinta_p8_int": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "cinta_p8_int_ombra": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "cinta_p8_int_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "cinta_porta_m30_est": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "fotogrammi": [
+        "cinta_porta_m30_est_00",
+        "cinta_porta_m30_est_01",
+        "cinta_porta_m30_est_02",
+        "cinta_porta_m30_est_03",
+        "cinta_porta_m30_est_04",
+        "cinta_porta_m30_est_05",
+        "cinta_porta_m30_est_06",
+        "cinta_porta_m30_est_07",
+        "cinta_porta_m30_est_08",
+        "cinta_porta_m30_est_09",
+        "cinta_porta_m30_est_10"
+      ]
+    },
+    "cinta_porta_m30_est_ombra": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "fotogrammi": [
+        "cinta_porta_m30_est_ombra_00",
+        "cinta_porta_m30_est_ombra_01",
+        "cinta_porta_m30_est_ombra_02",
+        "cinta_porta_m30_est_ombra_03",
+        "cinta_porta_m30_est_ombra_04",
+        "cinta_porta_m30_est_ombra_05",
+        "cinta_porta_m30_est_ombra_06",
+        "cinta_porta_m30_est_ombra_07",
+        "cinta_porta_m30_est_ombra_08",
+        "cinta_porta_m30_est_ombra_09",
+        "cinta_porta_m30_est_ombra_10"
+      ]
+    },
+    "cinta_porta_m30_int": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "fotogrammi": [
+        "cinta_porta_m30_int_00",
+        "cinta_porta_m30_int_01",
+        "cinta_porta_m30_int_02",
+        "cinta_porta_m30_int_03",
+        "cinta_porta_m30_int_04",
+        "cinta_porta_m30_int_05",
+        "cinta_porta_m30_int_06",
+        "cinta_porta_m30_int_07",
+        "cinta_porta_m30_int_08",
+        "cinta_porta_m30_int_09",
+        "cinta_porta_m30_int_10"
+      ]
+    },
+    "cinta_porta_m30_int_ombra": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "fotogrammi": [
+        "cinta_porta_m30_int_ombra_00",
+        "cinta_porta_m30_int_ombra_01",
+        "cinta_porta_m30_int_ombra_02",
+        "cinta_porta_m30_int_ombra_03",
+        "cinta_porta_m30_int_ombra_04",
+        "cinta_porta_m30_int_ombra_05",
+        "cinta_porta_m30_int_ombra_06",
+        "cinta_porta_m30_int_ombra_07",
+        "cinta_porta_m30_int_ombra_08",
+        "cinta_porta_m30_int_ombra_09",
+        "cinta_porta_m30_int_ombra_10"
+      ]
+    },
+    "cinta_porta_m65_est": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "fotogrammi": [
+        "cinta_porta_m65_est_00",
+        "cinta_porta_m65_est_01",
+        "cinta_porta_m65_est_02",
+        "cinta_porta_m65_est_03",
+        "cinta_porta_m65_est_04",
+        "cinta_porta_m65_est_05",
+        "cinta_porta_m65_est_06",
+        "cinta_porta_m65_est_07",
+        "cinta_porta_m65_est_08",
+        "cinta_porta_m65_est_09",
+        "cinta_porta_m65_est_10"
+      ]
+    },
+    "cinta_porta_m65_est_ombra": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "fotogrammi": [
+        "cinta_porta_m65_est_ombra_00",
+        "cinta_porta_m65_est_ombra_01",
+        "cinta_porta_m65_est_ombra_02",
+        "cinta_porta_m65_est_ombra_03",
+        "cinta_porta_m65_est_ombra_04",
+        "cinta_porta_m65_est_ombra_05",
+        "cinta_porta_m65_est_ombra_06",
+        "cinta_porta_m65_est_ombra_07",
+        "cinta_porta_m65_est_ombra_08",
+        "cinta_porta_m65_est_ombra_09",
+        "cinta_porta_m65_est_ombra_10"
+      ]
+    },
+    "cinta_porta_m65_int": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "fotogrammi": [
+        "cinta_porta_m65_int_00",
+        "cinta_porta_m65_int_01",
+        "cinta_porta_m65_int_02",
+        "cinta_porta_m65_int_03",
+        "cinta_porta_m65_int_04",
+        "cinta_porta_m65_int_05",
+        "cinta_porta_m65_int_06",
+        "cinta_porta_m65_int_07",
+        "cinta_porta_m65_int_08",
+        "cinta_porta_m65_int_09",
+        "cinta_porta_m65_int_10"
+      ]
+    },
+    "cinta_porta_m65_int_ombra": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "fotogrammi": [
+        "cinta_porta_m65_int_ombra_00",
+        "cinta_porta_m65_int_ombra_01",
+        "cinta_porta_m65_int_ombra_02",
+        "cinta_porta_m65_int_ombra_03",
+        "cinta_porta_m65_int_ombra_04",
+        "cinta_porta_m65_int_ombra_05",
+        "cinta_porta_m65_int_ombra_06",
+        "cinta_porta_m65_int_ombra_07",
+        "cinta_porta_m65_int_ombra_08",
+        "cinta_porta_m65_int_ombra_09",
+        "cinta_porta_m65_int_ombra_10"
+      ]
+    },
+    "cinta_porta_m8_est": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "fotogrammi": [
+        "cinta_porta_m8_est_00",
+        "cinta_porta_m8_est_01",
+        "cinta_porta_m8_est_02",
+        "cinta_porta_m8_est_03",
+        "cinta_porta_m8_est_04",
+        "cinta_porta_m8_est_05",
+        "cinta_porta_m8_est_06",
+        "cinta_porta_m8_est_07",
+        "cinta_porta_m8_est_08",
+        "cinta_porta_m8_est_09",
+        "cinta_porta_m8_est_10"
+      ]
+    },
+    "cinta_porta_m8_est_ombra": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "fotogrammi": [
+        "cinta_porta_m8_est_ombra_00",
+        "cinta_porta_m8_est_ombra_01",
+        "cinta_porta_m8_est_ombra_02",
+        "cinta_porta_m8_est_ombra_03",
+        "cinta_porta_m8_est_ombra_04",
+        "cinta_porta_m8_est_ombra_05",
+        "cinta_porta_m8_est_ombra_06",
+        "cinta_porta_m8_est_ombra_07",
+        "cinta_porta_m8_est_ombra_08",
+        "cinta_porta_m8_est_ombra_09",
+        "cinta_porta_m8_est_ombra_10"
+      ]
+    },
+    "cinta_porta_m8_int": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "fotogrammi": [
+        "cinta_porta_m8_int_00",
+        "cinta_porta_m8_int_01",
+        "cinta_porta_m8_int_02",
+        "cinta_porta_m8_int_03",
+        "cinta_porta_m8_int_04",
+        "cinta_porta_m8_int_05",
+        "cinta_porta_m8_int_06",
+        "cinta_porta_m8_int_07",
+        "cinta_porta_m8_int_08",
+        "cinta_porta_m8_int_09",
+        "cinta_porta_m8_int_10"
+      ]
+    },
+    "cinta_porta_m8_int_ombra": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "fotogrammi": [
+        "cinta_porta_m8_int_ombra_00",
+        "cinta_porta_m8_int_ombra_01",
+        "cinta_porta_m8_int_ombra_02",
+        "cinta_porta_m8_int_ombra_03",
+        "cinta_porta_m8_int_ombra_04",
+        "cinta_porta_m8_int_ombra_05",
+        "cinta_porta_m8_int_ombra_06",
+        "cinta_porta_m8_int_ombra_07",
+        "cinta_porta_m8_int_ombra_08",
+        "cinta_porta_m8_int_ombra_09",
+        "cinta_porta_m8_int_ombra_10"
+      ]
+    },
+    "cinta_porta_p30_est": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "fotogrammi": [
+        "cinta_porta_p30_est_00",
+        "cinta_porta_p30_est_01",
+        "cinta_porta_p30_est_02",
+        "cinta_porta_p30_est_03",
+        "cinta_porta_p30_est_04",
+        "cinta_porta_p30_est_05",
+        "cinta_porta_p30_est_06",
+        "cinta_porta_p30_est_07",
+        "cinta_porta_p30_est_08",
+        "cinta_porta_p30_est_09",
+        "cinta_porta_p30_est_10"
+      ]
+    },
+    "cinta_porta_p30_est_ombra": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "fotogrammi": [
+        "cinta_porta_p30_est_ombra_00",
+        "cinta_porta_p30_est_ombra_01",
+        "cinta_porta_p30_est_ombra_02",
+        "cinta_porta_p30_est_ombra_03",
+        "cinta_porta_p30_est_ombra_04",
+        "cinta_porta_p30_est_ombra_05",
+        "cinta_porta_p30_est_ombra_06",
+        "cinta_porta_p30_est_ombra_07",
+        "cinta_porta_p30_est_ombra_08",
+        "cinta_porta_p30_est_ombra_09",
+        "cinta_porta_p30_est_ombra_10"
+      ]
+    },
+    "cinta_porta_p30_int": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "fotogrammi": [
+        "cinta_porta_p30_int_00",
+        "cinta_porta_p30_int_01",
+        "cinta_porta_p30_int_02",
+        "cinta_porta_p30_int_03",
+        "cinta_porta_p30_int_04",
+        "cinta_porta_p30_int_05",
+        "cinta_porta_p30_int_06",
+        "cinta_porta_p30_int_07",
+        "cinta_porta_p30_int_08",
+        "cinta_porta_p30_int_09",
+        "cinta_porta_p30_int_10"
+      ]
+    },
+    "cinta_porta_p30_int_ombra": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "fotogrammi": [
+        "cinta_porta_p30_int_ombra_00",
+        "cinta_porta_p30_int_ombra_01",
+        "cinta_porta_p30_int_ombra_02",
+        "cinta_porta_p30_int_ombra_03",
+        "cinta_porta_p30_int_ombra_04",
+        "cinta_porta_p30_int_ombra_05",
+        "cinta_porta_p30_int_ombra_06",
+        "cinta_porta_p30_int_ombra_07",
+        "cinta_porta_p30_int_ombra_08",
+        "cinta_porta_p30_int_ombra_09",
+        "cinta_porta_p30_int_ombra_10"
+      ]
+    },
+    "cinta_porta_p65_est": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "fotogrammi": [
+        "cinta_porta_p65_est_00",
+        "cinta_porta_p65_est_01",
+        "cinta_porta_p65_est_02",
+        "cinta_porta_p65_est_03",
+        "cinta_porta_p65_est_04",
+        "cinta_porta_p65_est_05",
+        "cinta_porta_p65_est_06",
+        "cinta_porta_p65_est_07",
+        "cinta_porta_p65_est_08",
+        "cinta_porta_p65_est_09",
+        "cinta_porta_p65_est_10"
+      ]
+    },
+    "cinta_porta_p65_est_ombra": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "fotogrammi": [
+        "cinta_porta_p65_est_ombra_00",
+        "cinta_porta_p65_est_ombra_01",
+        "cinta_porta_p65_est_ombra_02",
+        "cinta_porta_p65_est_ombra_03",
+        "cinta_porta_p65_est_ombra_04",
+        "cinta_porta_p65_est_ombra_05",
+        "cinta_porta_p65_est_ombra_06",
+        "cinta_porta_p65_est_ombra_07",
+        "cinta_porta_p65_est_ombra_08",
+        "cinta_porta_p65_est_ombra_09",
+        "cinta_porta_p65_est_ombra_10"
+      ]
+    },
+    "cinta_porta_p65_int": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "fotogrammi": [
+        "cinta_porta_p65_int_00",
+        "cinta_porta_p65_int_01",
+        "cinta_porta_p65_int_02",
+        "cinta_porta_p65_int_03",
+        "cinta_porta_p65_int_04",
+        "cinta_porta_p65_int_05",
+        "cinta_porta_p65_int_06",
+        "cinta_porta_p65_int_07",
+        "cinta_porta_p65_int_08",
+        "cinta_porta_p65_int_09",
+        "cinta_porta_p65_int_10"
+      ]
+    },
+    "cinta_porta_p65_int_ombra": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "fotogrammi": [
+        "cinta_porta_p65_int_ombra_00",
+        "cinta_porta_p65_int_ombra_01",
+        "cinta_porta_p65_int_ombra_02",
+        "cinta_porta_p65_int_ombra_03",
+        "cinta_porta_p65_int_ombra_04",
+        "cinta_porta_p65_int_ombra_05",
+        "cinta_porta_p65_int_ombra_06",
+        "cinta_porta_p65_int_ombra_07",
+        "cinta_porta_p65_int_ombra_08",
+        "cinta_porta_p65_int_ombra_09",
+        "cinta_porta_p65_int_ombra_10"
+      ]
+    },
+    "cinta_porta_p8_est": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "fotogrammi": [
+        "cinta_porta_p8_est_00",
+        "cinta_porta_p8_est_01",
+        "cinta_porta_p8_est_02",
+        "cinta_porta_p8_est_03",
+        "cinta_porta_p8_est_04",
+        "cinta_porta_p8_est_05",
+        "cinta_porta_p8_est_06",
+        "cinta_porta_p8_est_07",
+        "cinta_porta_p8_est_08",
+        "cinta_porta_p8_est_09",
+        "cinta_porta_p8_est_10"
+      ]
+    },
+    "cinta_porta_p8_est_ombra": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "fotogrammi": [
+        "cinta_porta_p8_est_ombra_00",
+        "cinta_porta_p8_est_ombra_01",
+        "cinta_porta_p8_est_ombra_02",
+        "cinta_porta_p8_est_ombra_03",
+        "cinta_porta_p8_est_ombra_04",
+        "cinta_porta_p8_est_ombra_05",
+        "cinta_porta_p8_est_ombra_06",
+        "cinta_porta_p8_est_ombra_07",
+        "cinta_porta_p8_est_ombra_08",
+        "cinta_porta_p8_est_ombra_09",
+        "cinta_porta_p8_est_ombra_10"
+      ]
+    },
+    "cinta_porta_p8_int": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "fotogrammi": [
+        "cinta_porta_p8_int_00",
+        "cinta_porta_p8_int_01",
+        "cinta_porta_p8_int_02",
+        "cinta_porta_p8_int_03",
+        "cinta_porta_p8_int_04",
+        "cinta_porta_p8_int_05",
+        "cinta_porta_p8_int_06",
+        "cinta_porta_p8_int_07",
+        "cinta_porta_p8_int_08",
+        "cinta_porta_p8_int_09",
+        "cinta_porta_p8_int_10"
+      ]
+    },
+    "cinta_porta_p8_int_ombra": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "fotogrammi": [
+        "cinta_porta_p8_int_ombra_00",
+        "cinta_porta_p8_int_ombra_01",
+        "cinta_porta_p8_int_ombra_02",
+        "cinta_porta_p8_int_ombra_03",
+        "cinta_porta_p8_int_ombra_04",
+        "cinta_porta_p8_int_ombra_05",
+        "cinta_porta_p8_int_ombra_06",
+        "cinta_porta_p8_int_ombra_07",
+        "cinta_porta_p8_int_ombra_08",
+        "cinta_porta_p8_int_ombra_09",
+        "cinta_porta_p8_int_ombra_10"
+      ]
     }
   },
   "objects": {
@@ -3726,6 +4270,87 @@
       "depth": 0,
       "kit": false,
       "nota": "la cupola e le colonnine davanti della lanterna del faro (§9.293), sulla stessa tela e con la stessa origine di faro: la crea il faro, appena davanti alle sue fette, con il fuoco in mezzo"
+    },
+    "cinta_muro": {
+      "sprite": null,
+      "parents": ["ally_build", "ally", "cinta"],
+      "solid": true,
+      "depth": {"y": 0},
+      "kit": false,
+      "nota": "pezzo di mura nuove (§9.337, cinta.js): fra due giunti (torretta, porta); a fette, la forma negli estremi dell'asse"
+    },
+    "cinta_muro_fond": {
+      "sprite": null,
+      "parents": ["ally_fondamenta", "ally_build", "ally", "cinta"],
+      "solid": true,
+      "depth": {"y": 0},
+      "kit": false,
+      "nota": "cantiere di un pezzo di mura nuove (§9.337)"
+    },
+    "cinta_torre": {
+      "sprite": null,
+      "parents": ["ally_build", "ally", "cinta"],
+      "solid": true,
+      "depth": {"y": 0},
+      "kit": false,
+      "nota": "torretta delle mura nuove (§9.337): al nodo, presidiabile da un arciere"
+    },
+    "cinta_torre_fond": {
+      "sprite": null,
+      "parents": ["ally_fondamenta", "ally_build", "ally", "cinta"],
+      "solid": true,
+      "depth": {"y": 0},
+      "kit": false,
+      "nota": "cantiere della torretta delle mura nuove (§9.337)"
+    },
+    "cinta_porta": {
+      "sprite": null,
+      "parents": ["ally_build", "ally", "cinta"],
+      "solid": true,
+      "depth": {"y": 0},
+      "kit": false,
+      "nota": "porta delle mura nuove (§9.337): la saracinesca sale per chi passa; percorribile per il giocatore, ostacolo per i nemici"
+    },
+    "enemy_cinta_muro": {
+      "sprite": null,
+      "parents": ["enemy_build", "enemy", "cinta"],
+      "solid": true,
+      "depth": {"y": 0},
+      "kit": false,
+      "nota": "pezzo di mura nuove nemiche (§9.337)"
+    },
+    "enemy_cinta_torre": {
+      "sprite": null,
+      "parents": ["enemy_build", "enemy", "cinta"],
+      "solid": true,
+      "depth": {"y": 0},
+      "kit": false,
+      "nota": "torretta delle mura nuove nemiche (§9.337)"
+    },
+    "enemy_cinta_porta": {
+      "sprite": null,
+      "parents": ["enemy_build", "enemy", "cinta"],
+      "solid": true,
+      "depth": {"y": 0},
+      "kit": false,
+      "nota": "porta delle mura nuove nemiche (§9.337): si apre per i nemici"
+    },
+    "cinta_slider": {
+      "sprite": null,
+      "parents": ["clicker_parent"],
+      "solid": false,
+      "depth": {"y": 0},
+      "kit": false,
+      "nota": "la porta o la torretta che scorre sul tratto prima di metterla (§9.337, cintaplace.js)"
+    },
+    "cinta_porta_clicker": {
+      "sprite": null,
+      "parents": ["clicchero"],
+      "solid": false,
+      "mask": "puls_mask",
+      "depth": 0,
+      "kit": false,
+      "nota": "il pulsante della porta fra quelli di costruzione (§9.337, cintaplace.js): la porta scorre sul tratto piu' vicino"
     }
   },
   "derivati": {

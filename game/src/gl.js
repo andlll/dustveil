@@ -274,7 +274,9 @@ export class Renderer {
   // rettangolo di room (x, y, w, h) e parte pulita col colore `clearRGB`.
   // Le superfici si possono annidare (la notte dentro lo sfondo sfumato del
   // menu di pausa): endTarget torna alla precedente.
-  beginTarget(t, x, y, w, h, clearRGB) {
+  // ([§9.337] clearA: l'alpha di partenza, 1 se omesso; 0 per lo strato
+  // delle ombre delle mura, cinta.js)
+  beginTarget(t, x, y, w, h, clearRGB, clearA = 1) {
     const gl = this.gl;
     this.flush();
     // la texture della superficie non deve restare legata a un'unita' mentre
@@ -288,7 +290,7 @@ export class Renderer {
     (this.targets || (this.targets = [])).push({ t, proj: this.proj });
     gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb);
     gl.viewport(0, 0, t.width, t.height);
-    gl.clearColor(clearRGB[0], clearRGB[1], clearRGB[2], 1);
+    gl.clearColor(clearRGB[0], clearRGB[1], clearRGB[2], clearA);
     gl.clear(gl.COLOR_BUFFER_BIT);
     this.setProjection(x, y, w, h);
   }
@@ -389,6 +391,11 @@ export class Renderer {
       // delle superfici, e con la miscela normale traspariva lo sfondo
       gl.blendEquation(gl.FUNC_ADD);
       gl.blendFunc(gl.ONE, gl.ZERO);
+    } else if (mode === "max") {
+      // [§9.337] il massimo fra sorgente e destinazione: le ombre delle mura
+      // sovrapposte non si sommano (cinta.js)
+      gl.blendEquation(gl.MAX);
+      gl.blendFunc(gl.ONE, gl.ONE);
     } else if (mode === "subtract") {
       gl.blendEquation(gl.FUNC_ADD);
       gl.blendFunc(gl.ZERO, gl.ONE_MINUS_SRC_COLOR);
@@ -752,7 +759,7 @@ Object.assign(Renderer.prototype, {
 // Colore GameMaker (intero BGR, 0xBBGGRR) + alpha -> RGBA premoltiplicato a
 // 8 bit nell'ordine dei byte del vertice (little endian: R nel byte basso).
 // [§9.84] colore impacchettato (premoltiplicato) con RGB moltiplicati per k
-function shadeColor(c, k) {
+export function shadeColor(c, k) { // (§9.337: anche per cinta.js)
   const r = Math.round((c & 255) * k), g = Math.round(((c >>> 8) & 255) * k), b = Math.round(((c >>> 16) & 255) * k);
   return (r | (g << 8) | (b << 16) | (c & 0xff000000)) >>> 0;
 }
