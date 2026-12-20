@@ -19,7 +19,7 @@ export const MAP_FORMAT = "535-scenario", MAP_VERSION = 2;
 export const MAP_COLOUR = 12632256, MAP_BACKGROUND = "green1";
 // le parti disegnate a linee e a forme (§9.97, §9.99, §9.101), solo se ci
 // sono, come in tools/07
-export const MAP_FEATURES = ["patches", "roads", "rivers", "bridges", "paths", "mountains", "meadows"]; // §9.214: le montagne del generatore; §9.216: le chiazze d'erba
+export const MAP_FEATURES = ["patches", "roads", "rivers", "bridges", "paths", "mountains", "meadows", "cinte"]; // §9.214: le montagne del generatore; §9.216: le chiazze d'erba; §9.337: le mura nuove (cinta.js)
 
 // [§9.184] Le informazioni delle mappe dell'editor, in piu' (tools/07 e il
 // gioco le ignorano): la descrizione (la schermata della schermaglia) e la
@@ -198,7 +198,7 @@ export const COVER_RE = /^data:image\/(webp|jpeg);base64,[A-Za-z0-9+/]+=*$/;
 export function newMap({ name = "", width = 6000, height = 6000, background = MAP_BACKGROUND } = {}) {
   return { format: MAP_FORMAT, version: MAP_VERSION, name, width, height, background, colour: MAP_COLOUR,
            view: { x: 0, y: 0, w: 3000, h: 2000 },
-           instances: [], roads: [], rivers: [], bridges: [], patches: [], mountains: [], meadows: [],
+           instances: [], roads: [], rivers: [], bridges: [], patches: [], mountains: [], meadows: [], cinte: [], // (§9.337: cinte)
            description: "", cpu: allChoice() }; // §9.311
 }
 
@@ -211,6 +211,31 @@ export function newMap({ name = "", width = 6000, height = 6000, background = MA
 const LIMITS = { instances: 20000, features: 300, points: 4000, margin: 4000 };
 // [§9.271] i nomi dei gruppi e dei percorsi della regia (e delle loro impostazioni)
 const GROUP_RE = /^[a-z][a-z0-9_]{0,23}$/;
+// [STUDIO.md §9.337] Una catena delle mura nuove (editcinta.js): parte,
+// nodi (2 o piu'), una faccia per tratto, al massimo una porta per tratto
+// ([tratto, centro 0-1]); ogni tratto lungo una delle 6 direzioni a terra
+// (15, 45, 75 gradi, y a terra = y x sqrt(3)) e fra SEG_MIN e SEG_MAX di
+// cinta.js (110, 640; un poco di margine per i nodi arrotondati). null se
+// non va.
+export const CINTA_LIMITS = { count: 300, nodes: 200, min: 105, max: 645 };
+const CINTA_DIRS = [[0.9659258262890683, 0.25881904510252074], [Math.SQRT1_2, Math.SQRT1_2], [0.25881904510252074, 0.9659258262890683]];
+export function cleanCinta(f, inside) {
+  if (!f || typeof f !== "object" || !["red", "blue"].includes(f.side)) return null;
+  const n = f.nodes;
+  if (!Array.isArray(n) || n.length < 2 || n.length > CINTA_LIMITS.nodes
+      || !n.every((q) => Array.isArray(q) && q.length === 2 && inside(q[0], q[1]))) return null;
+  for (let k = 0; k + 1 < n.length; k++) {
+    const dx = Math.abs(n[k + 1][0] - n[k][0]), dy = Math.abs(n[k + 1][1] - n[k][1]) * 1.7320508075688772, L = Math.sqrt(dx * dx + dy * dy);
+    if (!(L >= CINTA_LIMITS.min && L <= CINTA_LIMITS.max) || !CINTA_DIRS.some((d) => (dx * d[0] + dy * d[1]) / L > 0.9995)) return null;
+  }
+  if (!Array.isArray(f.faces) || f.faces.length !== n.length - 1 || !f.faces.every((v) => v === "est" || v === "int")) return null;
+  const g = f.gates === undefined ? [] : f.gates;
+  if (!Array.isArray(g) || !g.every((q) => Array.isArray(q) && q.length === 2 && Number.isInteger(q[0]) && q[0] >= 0 && q[0] < n.length - 1
+                                         && typeof q[1] === "number" && q[1] >= 0 && q[1] <= 1)
+      || new Set(g.map((q) => q[0])).size !== g.length) return null;
+  return { side: f.side, nodes: n.map((q) => [q[0], q[1]]), faces: f.faces.slice(), gates: g.map((q) => [q[0], q[1]]) };
+}
+
 export function validateMap(data, allowed, objects) {
   const errors = [], bad = (m) => { if (errors.length < 20) errors.push(m); };
   const num = (v) => typeof v === "number" && Number.isFinite(v);
@@ -317,6 +342,12 @@ export function validateMap(data, allowed, objects) {
       if (!Array.isArray(l) || l.length > MEADOW_LIMITS.count) { bad("meadows"); return []; }
       const inPt = (q) => Array.isArray(q) && q.length === 2 && inside(q[0], q[1]);
       return l.map((f) => cleanMeadow(f, inPt) || (bad("meadows"), null)).filter(Boolean);
+    })(),
+    // [§9.337] le mura nuove (cinta.js): catene di nodi lungo le 6 direzioni
+    cinte: (() => {
+      const l = data.cinte === undefined ? [] : data.cinte;
+      if (!Array.isArray(l) || l.length > CINTA_LIMITS.count) { bad("cinte"); return []; }
+      return l.map((f) => cleanCinta(f, inside) || (bad("cinte"), null)).filter(Boolean);
     })(),
     description: str(data.description, DESC_MAX) ? data.description : "",
     // ([§9.311] tutte le opzioni della schermaglia; quelle che mancano, nelle

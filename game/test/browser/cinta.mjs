@@ -1,0 +1,110 @@
+// Prova nel browser delle mura nuove inclinate (§9.337) nel match:
+//   costruzione = la linea di due tratti (azione "cinta", come la linea tirata
+//                 col tasto S) paga la pietra e lascia 2 cantieri di muro e 3
+//                 di torretta; 4 civili li finiscono
+//   porta       = la porta sul primo tratto lo divide (due pezzi e la porta),
+//                 paga l'oro; si apre (fotogramma 9) con un alleato vicino e
+//                 si richiude (0) quando se ne va
+//   torretta    = la torretta a meta' del secondo tratto: un cantiere in piu',
+//                 il tratto diviso in due
+//   presidio    = un arciere col clic destro entra nella torretta (1 posto)
+//   salvataggio = mura rosse e blu (anche coi cantieri) salvate e ricaricate:
+//                 lo stato identico, 500 passi dopo nessun errore e le
+//                 maschere tutte risolte
+// Esce con codice 1 se qualcosa non torna.
+//
+//   python3 -m http.server 8123 --directory game     (in un altro terminale)
+//   node game/test/browser/cinta.mjs
+const mod = process.env.PLAYWRIGHT_MODULE || "playwright";
+const { chromium } = await import(mod);
+const base = process.env.BASE || "http://localhost:8123";
+const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+const errs = []; page.on("pageerror", (e) => errs.push(e.message));
+const ready = () => page.waitForFunction(() => window.__game && window.__game.ready, null, { timeout: 120000 });
+await page.goto(`${base}/index.html?room=match&nostart=1&seed=1`);
+await ready();
+const r = await page.evaluate(async () => {
+  const G = window.__game, w = G.world, p = w.path, out = {};
+  G.advance(2);
+  for (const e of [...w.all("enemy_manager")]) w.destroy(e);
+  Object.assign(G.g, { bloc1: 1, bloc2: 1, bloc3: 1, hint: 0, stone: 2000, gold: 1000, wood: 1000 });
+  // il posto piu' libero
+  let best = null;
+  for (let gy = 40; gy < p.gh - 40; gy += 6) for (let gx = 40; gx < p.gw - 40; gx += 6) {
+    let bad = 0;
+    for (let dy = -20; dy <= 20; dy += 2) for (let dx = -30; dx <= 30; dx += 2) if (p.costAt(gx + dx, gy + dy) >= 1000) bad++;
+    if (!best || bad < best.bad) best = { gx, gy, bad };
+  }
+  const CX = best.gx * 32 + 16, CY = best.gy * 32 + 16;
+  for (const e of [...w.all("enemy")]) if (Math.abs(e.x - CX) + Math.abs(e.y - CY) < 2000) w.destroy(e);
+  const civ = [];
+  for (let k = 0; k < 4; k++) civ.push(w.create("ally_omino", CX - 100 + k * 40, CY + 200));
+  G.advance(5);
+  // due tratti: 15 gradi a terra verso destra in alto, poi 45 verso il basso
+  const K = 1 / Math.sqrt(3), c15 = 0.9659258262890683, s15 = 0.25881904510252074, c45 = Math.SQRT1_2;
+  const n0 = [CX - 500, CY], n1 = [n0[0] + 560 * c15, n0[1] - 560 * s15 * K], n2 = [n1[0] + 400 * c45, n1[1] + 400 * c45 * K];
+  const stone0 = G.g.stone;
+  w.act("cinta", { chain: [n0, n1, n2], faces: ["est", "est"], ids: civ.map((c) => c.id), mx: n0[0], my: n0[1] });
+  G.advance(2);
+  out.paid = stone0 - G.g.stone;
+  out.fonds = [w.number("cinta_muro_fond"), w.number("cinta_torre_fond")];
+  let steps = 0;
+  while ((w.number("cinta_muro_fond") || w.number("cinta_torre_fond")) && steps < 30000) { G.advance(100); steps += 100; }
+  out.built = [w.number("cinta_muro"), w.number("cinta_torre"), steps];
+  // la porta sul primo tratto
+  const m = [...w.all("cinta_muro")].sort((a, b) => a.x - b.x)[0];
+  const gold0 = G.g.gold;
+  w.act("cinta_porta", { id: m.id, t: 0.5 });
+  G.advance(2);
+  const gate = [...w.all("cinta_porta")][0];
+  out.gate = [!!gate, gold0 - G.g.gold, w.number("cinta_muro")];
+  const u = w.create("ally_warrior", gate.x, gate.y + 60);
+  G.advance(60);
+  out.near = gate.frame;
+  w.destroy(u);
+  G.advance(60);
+  out.away = gate.frame;
+  // la torretta a meta' del secondo tratto
+  const m2 = [...w.all("cinta_muro")].sort((a, b) => b.x - a.x)[0];
+  w.act("cinta_torretta", { id: m2.id, t: 0.5 });
+  G.advance(2);
+  out.turret = [w.number("cinta_muro"), w.number("cinta_torre_fond")];
+  // il presidio
+  const t = [...w.all("cinta_torre")][0];
+  const a = w.create("ally_arciere", t.x + 30, t.y + 80);
+  G.advance(5);
+  a.selected = 1; G.g.sel = 1; G.g.milsel = 1; G.g.arcsel = 1;
+  w.fire(t, "rightReleased");
+  let s2 = 0; while (a.alive && s2 < 3000) { G.advance(20); s2 += 20; }
+  out.garrison = [!a.alive, t.npresidio];
+  // mura blu (dalla mappa) per il salvataggio
+  G.cinta.spawn([{ side: "blue", nodes: [[CX + 700, CY + 400], [CX + 700 + 400 * c45, CY + 400 - 400 * c45 * K]], faces: ["int"], gates: [[0, 0.5]] }]);
+  G.advance(50);
+  out.json = JSON.stringify(G.capture().state);
+  out.n = w.number("cinta");
+  await window.__pause.actions.saveGame();
+  return out;
+});
+await page.goto(`${base}/index.html?room=match&load=slot&nostart=1`);
+await ready();
+const back = await page.evaluate(() => JSON.stringify(window.__game.capture().state));
+const after = await page.evaluate(() => {
+  const G = window.__game, w = G.world;
+  G.advance(500);
+  const bad = [...w.all("cinta")].filter((i) => !w.maskOf(i)).map((i) => i.object + ":" + String(i.mask_index).slice(0, 40));
+  return { n: w.number("cinta"), masks: bad.length === 0, bad };
+});
+const checks = {
+  costruzione: r.paid > 0 && r.fonds[0] === 2 && r.fonds[1] === 3 && r.built[0] === 2 && r.built[1] === 3,
+  porta: r.gate[0] && r.gate[1] === 100 && r.gate[2] === 3 && r.near === 9 && r.away === 0,
+  torretta: r.turret[0] === 4 && r.turret[1] === 1,
+  presidio: r.garrison[0] && r.garrison[1] === 1,
+  salvataggio: (r.json === back || console.log("stato diverso")) && after.n === r.n && after.masks,
+  errori: errs.length === 0,
+};
+console.log(JSON.stringify({ paid: r.paid, fonds: r.fonds, built: r.built, gate: r.gate, near: r.near, away: r.away, turret: r.turret,
+                             garrison: r.garrison, n: r.n, after, errs: errs.slice(0, 3) }));
+console.log(JSON.stringify(checks));
+await browser.close();
+process.exit(Object.values(checks).every(Boolean) ? 0 : 1);

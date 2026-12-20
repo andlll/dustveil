@@ -1,0 +1,117 @@
+// [STUDIO.md §9.337, richiesta dell'autore] Le mura nuove nell'editor: la
+// voce "cinte" della mappa (mapfile.js MAP_FEATURES), una lista di catene
+// { side: "red" | "blue", nodes: [[x, y], ...], faces: ["est" | "int", ...]
+// (una per tratto), gates: [[tratto, centro 0-1 dal basso], ...] }. In
+// partita diventano torrette, pezzi e porte (cinta.js spawnCintaFeature);
+// qui la geometria dello strumento "Mura" (editor.js): i nodi agganciati
+// alle 6 direzioni come nel gioco (cintaplace.js), i tratti lunghi divisi,
+// la faccia di partenza dal centro della parte, i tratti sotto il puntatore.
+import { dhypot } from "./dmath.js";
+import { SQ3, K, gdir, buildNet, nodeKey } from "./cintadraw.js";
+import { featureShapes, SEG_MAX, SEG_MIN, gatePlan } from "./cinta.js";
+import { wallName } from "./cintadraw.js";
+import { isStart } from "./mapfile.js";
+
+const C15 = 0.9659258262890683, S15 = 0.25881904510252074, C45 = Math.SQRT1_2;
+const DIRS = [[C15, -S15], [C45, -C45], [S15, -C15], [S15, C15], [C45, C45], [C15, S15]];
+export const CINTA_SIDES = ["red", "blue"];
+
+// la rete da disegnare (cintadraw.js) delle mura di una mappa (e di quelle
+// in piu' dell'anteprima)
+export function cintaNet(list) {
+  return buildNet(featureShapes(list).map((f) => ({ ...f, prog: 1, frame: 0 })));
+}
+
+// tutti i nodi delle catene
+export const cintaNodes = (list) => (list || []).flatMap((e) => e.nodes);
+
+// il nodo vicino a (x, y) entro tol
+export function nodeNear(list, x, y, tol) {
+  let best = null, bd = tol;
+  for (const n of cintaNodes(list)) { const d = dhypot(n[0] - x, n[1] - y); if (d < bd) { bd = d; best = n; } }
+  return best;
+}
+
+// Il prossimo pezzo di catena da (sx, sy) verso (mx, my): la piu' vicina
+// delle 6 direzioni (in pianta), lungo quanto la proiezione; su un nodo che
+// c'e' (entro tol, e allineato) finisce li'; diviso in tratti uguali di al
+// massimo SEG_MAX. I nodi nuovi, o null se troppo corto.
+export function nextNodes(list, sx, sy, mx, my, tol) {
+  const vx = mx - sx, vy = (my - sy) * SQ3;
+  let best = null, bp = 0;
+  for (const d of DIRS) for (const s of [1, -1]) {
+    const p = (vx * d[0] + vy * d[1]) * s;
+    if (p > bp) { bp = p; best = [d[0] * s, d[1] * s]; }
+  }
+  if (!best) return null;
+  let L = bp, end = null;
+  const t = nodeNear(list, mx, my, tol);
+  if (t && (t[0] !== sx || t[1] !== sy)) {
+    const [ex, ey, el] = gdir(sx, sy, t[0], t[1]);
+    for (const d of DIRS) for (const s of [1, -1]) {
+      if (Math.abs(ex * d[0] * s + ey * d[1] * s - 1) < 1e-4 && el >= SEG_MIN) { best = [d[0] * s, d[1] * s]; L = el; end = t; }
+    }
+  }
+  if (L < SEG_MIN) return null;
+  const n = Math.max(1, Math.ceil(L / SEG_MAX - 1e-9)), out = [];
+  for (let k = 1; k <= n; k++) out.push(k === n && end ? [end[0], end[1]] : [Math.round(sx + best[0] * L * k / n), Math.round(sy + best[1] * L * k / n * K)]);
+  // (arrotondati al pixel: le mappe hanno coordinate intere; la direzione
+  // resta quella giusta entro un decimo di grado)
+  return out;
+}
+
+// la faccia di ogni tratto: quella esterna guarda dalla parte opposta al
+// centro della parte (il municipio o la partenza piu' vicini; senza, il
+// centro della mappa), come cintaplace.js faceFor
+const CENTRES = { red: new Set(["centro"]), blue: new Set(["enemy_centro"]) };
+export function defaultFaces(map, side, nodes) {
+  const cs = (map.instances || []).filter((e) => CENTRES[side].has(e.object) || (isStart(e) && e.side === side));
+  return nodes.slice(1).map((b, k) => {
+    const a = nodes[k], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+    let c = null, bd = Infinity;
+    for (const e of cs) { const d = dhypot(e.x - mx, e.y - my); if (d < bd) { bd = d; c = [e.x, e.y]; } }
+    if (!c) c = [map.width / 2, map.height / 2];
+    const [dx, dy] = gdir(a[0], a[1], b[0], b[1]);
+    let n = [-dy, dx];
+    if (n[1] < 0) n = [-n[0], -n[1]];
+    return (c[0] - a[0]) * n[0] + (c[1] - a[1]) * SQ3 * n[1] < 0 ? "est" : "int";
+  });
+}
+
+// il tratto sotto (x, y) entro tol dall'asse: { e, seg, t (0-1 dal nodo in basso), d }
+export function segmentAt(list, x, y, tol) {
+  let best = null;
+  for (const e of list || []) for (let k = 0; k + 1 < e.nodes.length; k++) {
+    let a = e.nodes[k], b = e.nodes[k + 1];
+    if (b[1] > a[1]) [a, b] = [b, a]; // a in basso, come featureShapes
+    const vx = b[0] - a[0], vy = b[1] - a[1], l2 = vx * vx + vy * vy || 1;
+    const t = Math.max(0, Math.min(1, ((x - a[0]) * vx + (y - a[1]) * vy) / l2));
+    const d = dhypot(x - (a[0] + vx * t), y - (a[1] + vy * t));
+    if (d < tol && (!best || d < best.d)) best = { e, seg: k, t, d };
+  }
+  return best;
+}
+
+// la porta sul tratto `seg` della catena e con il centro a t: le porte
+// nuove (una per tratto: quella che c'era si sposta; un clic vicino a
+// quella che c'e' la toglie); null se il tratto e' troppo corto
+export function toggleGate(e, seg, t) {
+  const gates = (e.gates || []).map((g) => g.slice()), at = gates.findIndex((g) => g[0] === seg);
+  let a = e.nodes[seg], b = e.nodes[seg + 1];
+  if (b[1] > a[1]) [a, b] = [b, a];
+  const mname = wallName(a[0], a[1], b[0], b[1], (e.faces && e.faces[seg]) || "est");
+  const plan = gatePlan(a[0], a[1], b[0], b[1], mname, t, true, true);
+  if (at >= 0) {
+    const was = gatePlan(a[0], a[1], b[0], b[1], mname, gates[at][1], true, true);
+    const glen = was ? was.glen / was.len : 0.3;
+    if (Math.abs(gates[at][1] - t) < glen / 2 + 0.02) { gates.splice(at, 1); return gates; }
+    if (!plan) return null;
+    gates[at] = [seg, Math.round(t * 1000) / 1000];
+    return gates;
+  }
+  if (!plan) return null;
+  gates.push([seg, Math.round(t * 1000) / 1000]);
+  return gates;
+}
+
+export { nodeKey };

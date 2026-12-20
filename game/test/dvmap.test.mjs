@@ -7,7 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
-import { validateMap, isStart, startsOf, MAP_FEATURES } from "../src/mapfile.js";
+import { validateMap, isStart, startsOf, MAP_FEATURES, newMap, cleanCinta } from "../src/mapfile.js";
 import { allowedObjects, CATALOG, SPECIAL_OBJECTS, HIDDEN_OBJECTS, catalogObjects } from "../src/editmap.js";
 
 const objects = JSON.parse(readFileSync(new URL("../assets/objects.json", import.meta.url), "utf8"));
@@ -76,4 +76,22 @@ test("§9.271 la scheda Speciali, i gruppi e i percorsi della regia", () => {
   assert.ok(bad({ paths: [{ name: "pattuglia", pts: [[0, 0], [10, 10]], props: { velocita: "veloce" } }] }));
   assert.ok(bad({ paths: [{ name: "pattuglia", pts: [[0, 0], [10, 10]], loop: 1 }] }));
   assert.ok(!bad({ paths: [{ name: "pattuglia", pts: [[0, 0], [10, 10]], loop: true, props: { velocita: 0.5 } }] }));
+});
+
+// [§9.337] le mura nuove nella mappa: le catene dell'editor passano la
+// convalida (e tornano uguali), quelle fuori dalle 6 direzioni o dalle
+// lunghezze, con le facce sbagliate o due porte su un tratto no
+test("§9.337 la convalida delle mura nuove (cinte)", () => {
+  const ins = () => true;
+  const ok = { side: "red", nodes: [[2400, 2850], [2980, 2760], [3333, 2964], [2754, 3054]], faces: ["int", "est", "est"], gates: [[0, 0.5]] };
+  assert.deepEqual(cleanCinta(ok, ins), ok);
+  assert.equal(cleanCinta({ ...ok, nodes: [[0, 0], [500, 0]], faces: ["est"] }, ins), null); // orizzontale
+  assert.equal(cleanCinta({ ...ok, nodes: [[0, 0], [966, -150]], faces: ["est"] }, ins), null); // oltre SEG_MAX
+  assert.equal(cleanCinta({ ...ok, faces: ["int"] }, ins), null);
+  assert.equal(cleanCinta({ ...ok, gates: [[0, 0.3], [0, 0.6]] }, ins), null);
+  assert.equal(cleanCinta({ ...ok, side: "green" }, ins), null);
+  const v = validateMap(JSON.parse(JSON.stringify({ ...newMap(), cinte: [ok] })), allowedObjects(), {});
+  assert.ok(!v.errors, String(v.errors));
+  assert.deepEqual(v.map.cinte, [ok]);
+  assert.ok(validateMap({ ...newMap(), cinte: [{ ...ok, faces: [] }] }, allowedObjects(), {}).errors);
 });

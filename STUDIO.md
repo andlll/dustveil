@@ -19444,3 +19444,137 @@ iniettato fra la lettura di `reads` e l'Esc, e i passi rallentati a 400
 ms per un attimo): col vecchio `syncInput` la firma della CI, identica
 (`"busy":["confirm"]` agli stessi punti, 1206,106 compreso), col nuovo
 tutto bene. Senza simulazione tutte e dieci le prove passano in locale.
+
+### 9.337 Le mura nuove inclinate (pietra): sprite, motore, costruzione, editor
+
+Richiesta dell'autore, dopo la lunga discussione del 18-19 dicembre (i
+disegni arrivati a piu' riprese: i 12 tratti, le 12 porte da 10 passi, la
+torretta, i montaggi di prova fatti a mano in Photoshop): "ti passo i png
+dei muri, poi procedi all'implementazione completa. Per ora lascia nelle
+mappe le mura legacy, provvedo io a sostituirle tramite l'editor in un
+secondo momento". Le mura vecchie (`mura_ori`, `mura_vert`, `porte`,
+walls.js) restano com'erano, nel gioco e nelle mappe; la palizzata di legno
+viene dopo (non ci sono ancora i disegni).
+
+*Le decisioni prese con l'autore.*
+- Solo le 6 direzioni dei ponti modulari: 15, 45 e 75 gradi a terra (8,8,
+  30 e 65 sullo schermo, isometria vera: y a terra = y x sqrt(3)), in
+  salita e in discesa; niente orizzontali e verticali ("troppo piatte").
+- Due facce per direzione: l'esterna (feritoie, zoccolo, merli davanti) e
+  l'interna (arcate cieche, merli dietro). L'esterna guarda dalla parte
+  opposta al centro della sua parte.
+- Un tratto va da un nodo all'altro, al massimo 640 px a terra (il disegno
+  e' lungo ~700), almeno 110; un tratto piu' corto e' una finestra del
+  disegno lungo, ancorata alla testata vera (in salita la destra, in
+  discesa la sinistra), col taglio sotto l'altro nodo.
+- A ogni nodo una torretta (un disegno solo, presidiabile da un arciere),
+  centrata sull'incrocio degli assi, salvo quando un tratto a 8 gradi parte
+  dalla torretta verso il fondo: allora la torretta "scende" (~21 px a
+  terra) perche' i suoi spigoli laterali stiano sotto la base del muro.
+- L'ordine ai nodi: il tratto che dal nodo viene verso chi guarda sta
+  sopra la torretta, quello che si allontana sotto. Negli incastri obliqui
+  (8 e 65 gradi) nessuno spazio fra muro e torretta: lo spigolo davanti del
+  tratto tocca la faccia della torretta e la parte che cadrebbe dentro non
+  si disegna (ritagliata da tools/28 dalla pianta).
+- Le porte (saracinesca animata, 10 passi) a filo col muro, fra due pezzi
+  senza torretta in mezzo; se il pezzo che resta sarebbe troppo corto la
+  porta si attacca alla torretta.
+- Le ombre staccate dai pezzi (nei render l'ombra e' uniforme, colore 69,
+  73, 55 con alpha ~127) e disegnate in uno strato fra il suolo e gli
+  oggetti: le sovrapposte non si sommano (il massimo, poi un'opacita'
+  sola), ridisegnato a ogni fotogramma (segue la saracinesca).
+- La costruzione: la linea tirata come in Age of Mythology, col costo che
+  cresce con la lunghezza e si vede mentre si tira.
+
+*Gli sprite* (`tools/28_mura.py`, da rifare solo se cambiano i disegni):
+dai fogli in `nuovi/mura/` i 12 tratti senza ombra (`cinta_<n>`, per i
+tratti obliqui anche `cinta_<n>_testa`, la parte tolta, che si disegna
+quando la testata si appoggia a una porta), le loro ombre, le 12 porte a 11
+fotogrammi (il primo le parti ferme, poi solo la saracinesca di ogni passo:
+i pezzi che l'autore aveva spostato negli ultimi fotogrammi rimessi al loro
+posto), la torretta; e la geometria misurata in `game/src/cintageo.js`
+(estremi del piede, testate, angoli, lunghezza delle porte).
+
+*Il motore* (`cinta.js`, `cintadraw.js`, `polymask.js`). Ogni istanza tiene
+la sua forma: la torretta il nodo, il pezzo e la porta gli estremi
+dell'asse e il disegno (`mname`, "p8_est"...). Chi tocca chi lo dicono le
+posizioni (gli estremi coincidono coi nodi), niente riferimenti fra
+istanze: un cantiere che diventa muro, un pezzo distrutto, un caricamento
+non lasciano legami da rifare. Le maschere sono poligoni fatti al volo dalla
+pianta, scritti nel nome della maschera (`~p:...`, polymask.js). Il disegno
+passa da `world.drawExtras`: per ogni pezzo fette verticali con la depth
+del bordo davanti nella loro colonna (come il muro del monastero §9.10 e la
+balaustra dei ponti §9.100), ai nodi la depth del nodo piu' o meno un poco
+secondo la regola sopra. Oggetti: `cinta_muro`, `cinta_torre`,
+`cinta_porta`, i cantieri `cinta_muro_fond` e `cinta_torre_fond`, i nemici
+`enemy_cinta_*` (e quelli del secondo giocatore nella partita a due,
+multiplayer.js ENEMY_EQ).
+- Vita: il pezzo 500 + la lunghezza in px (un pezzo nato dividendone un
+  altro tiene la stessa parte di vita), la torretta 1500, la porta 900.
+- Costo: 0,1 pietra per px a terra e 20 per torretta (una linea di due
+  tratti di 560 e 400 px: 158); la porta 100 oro.
+- La porta si apre (fotogramma 9) quando un alleato le e' vicino e si
+  richiude quando se ne va; i nemici non passano.
+- La torretta si presidia come la torre (ranged.js GARRISON: 1 posto, la
+  bandierina, il pulsante d'uscita).
+
+*Nel gioco* (`cintaplace.js`):
+- "Mura" (tasto S, il pulsante di prima): si tira la linea dal primo clic;
+  la linea si aggancia alla direzione piu' vicina fra le 6 e ai nodi
+  allineati, i tratti oltre 640 px si dividono, il costo si legge mentre si
+  tira. Al rilascio i cantieri (torrette comprese) e i civili scelti al
+  lavoro.
+- "Porta" (tasto Y, il pulsante nuovo in alto): la porta si aggancia al
+  tratto piu' vicino e scorre lungo di esso; al clic il tratto si divide.
+- Su un pezzo selezionato: Q apre lo stesso modo limitato a quel tratto,
+  W fa lo stesso con una torretta a meta' tratto (un cantiere), Canc lo
+  demolisce, clic destro lo fa riparare.
+- (Correzioni trovate provando: il rettangolo di selezione compariva
+  mentre si tirava il muro, `g.multi = 0`; la barra della vita della
+  torretta copriva il "1/1" del presidio.)
+
+*Nell'editor* (`editcinta.js`, editor.js, editmap.js): lo strumento "Mura"
+(tasto 7, fra Montagna e Pennello). Clic: il primo nodo (su una torretta
+esistente: si parte da li'); clic: il nodo dopo, agganciato alle 6
+direzioni come nel gioco; clic destro, Invio o doppio clic: fine; Esc
+annulla, Backspace toglie l'ultimo nodo. Fuori dal disegno: clic su un muro
+lo seleziona (Canc lo cancella), Q su un tratto mette la porta (di nuovo:
+la toglie o la sposta), F gira la faccia del tratto. Le schede "Parte
+rossa" / "Parte blu" del pannello scelgono la parte delle catene nuove e di
+quella scelta; la faccia di partenza guarda via dal centro della parte (o
+dal centro della mappa). Tutto si annulla e si ripete. Nella mappa la voce
+`cinte`: catene `{ side, nodes, faces, gates: [[tratto, centro 0-1]] }`
+(mapfile.js MAP_FEATURES; tools/07 la porta nelle room); `validateMap` la
+controlla (`cleanCinta`: direzioni, lunghezze, una faccia per tratto, al
+massimo una porta per tratto) e in partita diventa torrette, pezzi e porte
+(`spawnCintaFeature`, il blu del nemico). Con 17 pulsanti la colonna
+dell'editor scende a 0,7 (`COL_MIN`, la prova dell'editor aggiornata).
+
+*Non ancora:* la CPU non costruisce le mura nuove; la simmetria
+dell'editor non le copia; per chiudere un giro il nodo deve essere allineato
+a una delle 6 direzioni; la minimappa non le disegna ancora; i salvataggi
+di prima non cambiano (le mura vecchie restano mura vecchie).
+
+*Verifiche:*
+- Nel match un poligono di 12 tratti (tutte le direzioni e facce) con
+  torrette, porte, incastri, la torretta che scende e lo strato delle
+  ombre, confrontato coi montaggi dell'autore.
+- `game/test/browser/cinta.mjs` (nuova, in CI): la linea di due tratti
+  paga 158 pietra e lascia 2 cantieri di muro e 3 di torretta, 4 civili li
+  finiscono; la porta divide il tratto e paga 100 oro, si apre a 9 con un
+  alleato e torna a 0; la torretta a meta' tratto; un arciere la presidia;
+  mura rosse e blu salvate e ricaricate con lo stato identico, 500 passi
+  dopo nessun errore e le maschere tutte risolte.
+- Col mouse vero: S e trascinamento, il pulsante Y e il clic, W su un
+  pezzo scelto.
+- Nell'editor: lo strumento col tasto 7, quattro nodi e Invio, Q (porta),
+  F (faccia), Ctrl+Z / Ctrl+Y; "Prova mappa" su sk_padus con una catena e
+  una porta: in partita 3 pezzi, 3 torrette e 1 porta.
+- `npm test` (217, con la convalida di `cinte` in dvmap.test.mjs),
+  `node tools/24_dvmap.mjs --all --check` (scenari invariati), tools/07 e
+  tools/10.
+- Le prove nel browser vicine (in locale, tutte ok): editor, mountains,
+  meadows, edinsert, edgarrison, editorbridge, edbridgemove, skcustom,
+  edstyles, garrison, enemygarrison, hover, selstuck, hintgap, nocentro,
+  startgate, pausevol, minimap; soak su match, lvl01, lvl03; salvataggi su
+  match e lvl02.

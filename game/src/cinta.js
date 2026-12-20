@@ -112,10 +112,13 @@ function extraPreview(w, cam, out) {
 // opacita' (alpha 127 dei render dell'autore)
 let shadowTarget = null;
 export function drawCintaShadows(r, w, cam) {
-  if (!w.number("cinta") && !w.cintaPreview) return;
+  if (!w.number("cinta")) return;
+  drawShadowsOf(r, worldNet(w), w.assets, cam, (i) => w.shown(i));
+}
+// (anche l'editor, editcinta.js: la rete delle mura della mappa)
+export function drawShadowsOf(r, net, assets, cam, shown = null) {
   const view = [cam.x - 300, cam.y - 300, cam.x + cam.w + 300, cam.y + cam.h + 300];
-  const items = w.number("cinta") ? shadowItems(worldNet(w), w.assets, view) : [];
-  if (w.cintaPreviewShadows) for (const it of w.cintaPreviewShadows(cam)) items.push(it);
+  const items = shadowItems(net, assets, view);
   if (!items.length) return;
   const ps = r.pixelScale() / 2;
   const W = Math.max(1, Math.round(cam.w * ps)), H = Math.max(1, Math.round(cam.h * ps));
@@ -126,7 +129,7 @@ export function drawCintaShadows(r, w, cam) {
   const t = shadowTarget.t;
   r.beginTarget(t, cam.x, cam.y, cam.w, cam.h, [0, 0, 0], 0);
   r.setBlend("max");
-  for (const it of items) if (!it.inst || w.shown(it.inst)) it.fn(r);
+  for (const it of items) if (!it.inst || !shown || shown(it.inst)) it.fn(r);
   r.endTarget();
   r.setBlend("normal");
   r.quad(t, cam.x, cam.y, cam.x + cam.w, cam.y, cam.x + cam.w, cam.y + cam.h, cam.x, cam.y + cam.h,
@@ -534,33 +537,46 @@ export function cintaTurretAction(w, c) {
   w.create("cinta_torre_fond", N[0], N[1], { init: (f) => { shapeInit(f); f.paid = TURRET_COST; } });
 }
 
-// le mura nuove di una mappa (mapfile.js, la voce "mura": catene di nodi,
-// con la parte e la faccia di ogni tratto e le porte): le istanze vere
-export function spawnCintaFeature(w, feat) {
+// Le mura nuove di una mappa (mapfile.js, la voce "cinte": catene di nodi,
+// con la parte, la faccia di ogni tratto e le porte): le forme, { k (t
+// torretta, m pezzo, g porta), side, x, y o ax, ay, bx, by (A in basso),
+// mname }. Una torretta a ogni nodo (una sola dove due catene si toccano o
+// una catena si chiude); una porta per tratto: [tratto, centro 0-1 da A].
+// Le usano il gioco (spawnCintaFeature) e l'editor (editcinta.js).
+export function featureShapes(feat, have = null) {
+  const out = [], seen = new Set();
   for (const ch of feat || []) {
-    const enemy = ch.side === "blue";
-    const pre = enemy ? "enemy_" : "";
-    const nodes = ch.nodes;
-    const have = worldNet(w).turrets; // (una catena chiusa ripete il primo nodo; due catene si toccano)
-    const done = new Set();
+    const side = ch.side === "blue" ? "blue" : "red", nodes = ch.nodes || [];
     for (const [x, y] of nodes) {
       const key = nodeKey(x, y);
-      if (have.has(key) || done.has(key)) continue;
-      done.add(key);
-      w.create(pre + "cinta_torre", x, y, { init: (f) => shapeInit(f) });
+      if (seen.has(key) || (have && have.has(key))) continue;
+      seen.add(key);
+      out.push({ k: "t", side, x, y });
     }
     for (let k = 0; k + 1 < nodes.length; k++) {
       let [ax, ay] = nodes[k], [bx, by] = nodes[k + 1];
       if (by > ay) [ax, ay, bx, by] = [bx, by, ax, ay];
+      if (ax === bx && ay === by) continue;
       const mname = wallNameOf(ax, ay, bx, by, (ch.faces && ch.faces[k]) || "est");
-      // (una porta per tratto: [tratto, centro 0-1 da A in basso])
       const g = (ch.gates || []).find((q) => q[0] === k);
       const plan = g && gatePlan(ax, ay, bx, by, mname, g[1], true, true);
-      if (!plan) { mkPiece(w, pre + "cinta_muro", [ax, ay], [bx, by], mname); continue; }
-      if (plan.left) mkPiece(w, pre + "cinta_muro", [ax, ay], plan.a, mname);
-      mkPiece(w, pre + "cinta_porta", plan.a, plan.b, mname);
-      if (plan.right) mkPiece(w, pre + "cinta_muro", plan.b, [bx, by], mname);
+      const piece = (k2, A, B) => { if (B[1] > A[1]) [A, B] = [B, A]; out.push({ k: k2, side, ax: A[0], ay: A[1], bx: B[0], by: B[1], mname }); };
+      if (!plan) { piece("m", [ax, ay], [bx, by]); continue; }
+      if (plan.left) piece("m", [ax, ay], plan.a);
+      piece("g", plan.a, plan.b);
+      if (plan.right) piece("m", plan.b, [bx, by]);
     }
+  }
+  return out;
+}
+const SHAPE_OBJ = { t: "cinta_torre", m: "cinta_muro", g: "cinta_porta" };
+export function spawnCintaFeature(w, feat) {
+  if (!feat || !feat.length) return;
+  for (const f of featureShapes(feat, worldNet(w).turrets)) {
+    let obj = (f.side === "blue" ? "enemy_" : "") + SHAPE_OBJ[f.k];
+    if (w.mp && w.mp.m1 && w.mp.m1[obj] && w.objects[w.mp.m1[obj]]) obj = w.mp.m1[obj]; // (la partita a due: le mura blu sono del secondo giocatore, come app.js per le mappe dell'editor)
+    if (f.k === "t") { w.create(obj, f.x, f.y, { init: (i) => shapeInit(i) }); continue; }
+    mkPiece(w, obj, [f.ax, f.ay], [f.bx, f.by], f.mname);
   }
 }
 function mkPiece(w, obj, A, B, mname, extra = {}) {
