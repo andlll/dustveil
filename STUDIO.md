@@ -20196,3 +20196,72 @@ fondo all'angolo), "tratto" (la torretta resta, un tratto in piu'), "nodo"
 del pezzo e le due a 30 gradi; col distacco vecchio fallisce); cinta.mjs,
 minimap.mjs, editor.mjs; schermate col posatore vero (senza e con lo snap)
 mandate all'autore.
+
+### 9.355 La CPU con le mura nuove: le ripara, le rifa' e nella schermaglia tira una cinta
+
+*Richiesta:* (punto 1 delle cose che mancavano alle mura) "La 1 anche la
+implementerei gia' ora"; alla domanda sulla logica l'autore ha scelto
+"ripara + cinta in schermaglia": i lavoratori nemici riparano e rifanno
+nello stesso punto le mura nuove, e nella schermaglia la CPU tira a meta'
+partita una cinta attorno al centro con le porte verso il giocatore.
+Prima la CPU non costruiva mura (nemmeno le vecchie): c'erano solo se le
+metteva la mappa.
+
+*Riparare:* le mura nuove nemiche sono gia' `enemy_build` di pietra, e la
+regia dell'economia (economy.js) le ripara come gli altri edifici di pietra
+(dove c'e' `stoneWork`: la schermaglia e i livelli con la pietra). Non
+c'era una prova: ora c'e' (sotto).
+
+*Rifare:* un pezzo, una torretta o una porta nemici distrutti (vita a zero,
+non quelli tolti dividendo o fondendo i pezzi) vanno fra gli edifici persi
+(`lostBuilding`) con la loro forma (cinta.js `shapeOf`); la ricostruzione,
+uno alla volta come gli altri, paga con le scorte del nemico (il pezzo la
+pietra della sua lunghezza, la torretta 20 di pietra, la porta 100 d'oro)
+e mette un cantiere nemico della stessa forma quando il posto e' libero
+(nessun solido sotto, tranne le altre mura nemiche, e nessuna unita':
+economy.js `cintaSpot`; se ci hanno costruito sopra un solido, e' perso). Prima la porta (riapre il passaggio), poi
+torrette e pezzi, dopo gli altri edifici. I cantieri nemici sono oggetti
+nuovi: `enemy_cinta_muro_fond`, `enemy_cinta_torre_fond`,
+`enemy_cinta_porta_fond` (enemy_fondamenta: li costruiscono i lavoratori
+nemici come gli altri cantieri; gli stadi disegnati di §9.353; si vedono
+come gli edifici nemici; distrutti, si rifanno).
+
+*La cinta nella schermaglia* (cintacpu.js): una voce "cinta" nell'ordine di
+costruzione degli stili equilibrato (dopo la seconda caserma), difensivo
+(dopo la seconda torre) ed economico (dopo la seconda stalla); non
+nell'aggressivo e nel predone. Arrivata li', la CPU fa il piano:
+- un esagono a terra attorno al centro, coi lati sulle direzioni delle mura
+  (i vertici a 15 + 60k gradi, o a 45 + 60k: lati a 135 + 60k o 165 + 60k);
+- il raggio: fin dove arrivano gli edifici nemici, a terra, piu' 260 px,
+  fra 650 e 1500; ogni lato in tratti uguali di al piu' SEG_MAX, una
+  torretta a ogni nodo;
+- si provano tre raggi (+0, +150, +300) e i due orientamenti: vince il
+  piano con piu' tratti liberi (a pari, il raggio piu' piccolo). Un tratto
+  e' libero dentro la mappa, fuori da acqua, montagne e ponti
+  (cintaterra.js) e senza solidi sotto (edifici, alberi, miniere; le unita'
+  no). Quelli non liberi restano vuoti: un varco, o l'ostacolo fa da muro;
+- le porte nel tratto di mezzo del lato verso il giocatore e di uno si' e
+  uno no da li' (tre); la faccia esterna via dal centro;
+- i gruppi (un tratto con le sue torrette, o i due pezzi e la porta) in
+  ordine dal lato verso il giocatore, salvati in `global.en.ring` (con la
+  partita).
+Poi un gruppo alla volta, quando non ci sono altri cantieri, prima degli
+edifici che seguono nell'ordine (le case, se servono, prima): pagato tutto
+il gruppo, i suoi cantieri insieme. Un pezzo con un solido sotto (un
+edificio fatto dopo il piano) si salta; con un'unita' sotto si aspetta.
+Su sk_padus (prova sotto): raggio 917, 10 tratti liberi su 12 (un varco
+sulla miniera d'oro), 11 torrette, 13 pezzi, 3 porte, finita in circa
+16.000 passi (4 minuti e mezzo) coi lavoratori della CPU.
+
+*La vittoria* (skirmish.js): nella conquista le mura nuove non contano
+fra gli edifici (come in Age): con la cinta della CPU per vincere si
+doveva abbattere ogni tratto. Vale per le due parti, anche nella partita a
+due.
+
+*Verifiche:* `npm test` (222); prova nuova nel browser `enemycinta.mjs`
+(nella CI): la cinta costruita tutta, le facce esterne verso fuori, i
+lavoratori che finita la cinta lavorano ancora (escono da porte e varchi),
+un pezzo, una torretta e una porta distrutti rifatti uguali, un pezzo a
+meta' vita riparato, la vittoria con le mura ancora in piedi; anche cinta,
+fillet, minimap, economy, enemyfields, enemydepots, skcustom, lvl05 e pvp. Schermata della
+cinta mandata all'autore.

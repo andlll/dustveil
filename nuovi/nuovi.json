@@ -5608,6 +5608,30 @@
       "kit": false,
       "nota": "porta delle mura nuove nemiche (§9.337): si apre per i nemici"
     },
+    "enemy_cinta_muro_fond": {
+      "sprite": null,
+      "parents": ["enemy_fondamenta", "enemy_build", "enemy", "cinta"],
+      "solid": true,
+      "depth": {"y": 0},
+      "kit": false,
+      "nota": "cantiere nemico di un tratto delle mura nuove (§9.355): lo costruiscono i lavoratori nemici"
+    },
+    "enemy_cinta_torre_fond": {
+      "sprite": null,
+      "parents": ["enemy_fondamenta", "enemy_build", "enemy", "cinta"],
+      "solid": true,
+      "depth": {"y": 0},
+      "kit": false,
+      "nota": "cantiere nemico di una torretta delle mura nuove (§9.355): lo costruiscono i lavoratori nemici"
+    },
+    "enemy_cinta_porta_fond": {
+      "sprite": null,
+      "parents": ["enemy_fondamenta", "enemy_build", "enemy", "cinta"],
+      "solid": true,
+      "depth": {"y": 0},
+      "kit": false,
+      "nota": "cantiere nemico di una porta delle mura nuove (§9.355): lo costruiscono i lavoratori nemici"
+    },
     "cinta_slider": {
       "sprite": null,
       "parents": ["clicker_parent"],

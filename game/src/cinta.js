@@ -26,6 +26,7 @@ import { CINTA_GEO as G } from "./cintageo.js";
 import { SQ3, K, T, HALF, gdir, gnorm, footprint, turretFoot, overExtruded, asRecord, buildNet, drawItems, shadowItems,
          drawClipped, turretOffset, wallName as wallNameOf, nodeKey, turretLook, pieceLook } from "./cintadraw.js";
 import { packColor } from "./gl.js";
+import { lostBuilding } from "./economy.js"; // §9.355: le mura nemiche perse, da rifare
 
 const WHITE = 0xffffff, BLACK = 0;
 export const SEG_MAX = 640;     // il tratto piu' lungo, da nodo a nodo (px a terra; il disegno e' lungo ~700)
@@ -38,9 +39,9 @@ const PILLAR = 0.27;            // ogni pilastro della porta: questa parte della
 
 // i nomi degli oggetti per tipo (k: t torretta, m pezzo, g porta)
 export const KIND_OF = {
-  cinta_torre: "t", cinta_torre_fond: "t", enemy_cinta_torre: "t",
-  cinta_muro: "m", cinta_muro_fond: "m", enemy_cinta_muro: "m",
-  cinta_porta: "g", cinta_porta_fond: "g", enemy_cinta_porta: "g",
+  cinta_torre: "t", cinta_torre_fond: "t", enemy_cinta_torre: "t", enemy_cinta_torre_fond: "t",
+  cinta_muro: "m", cinta_muro_fond: "m", enemy_cinta_muro: "m", enemy_cinta_muro_fond: "m",
+  cinta_porta: "g", cinta_porta_fond: "g", enemy_cinta_porta: "g", enemy_cinta_porta_fond: "g",
 };
 const kindOf = (i) => KIND_OF[i.object] || KIND_OF[i.object.replace(/^p2_/, "")];
 export const pieceCost = (len) => Math.ceil(len * COST_PER_PX);
@@ -558,12 +559,75 @@ export function enemyCinta(p) {
     },
     step(i, w) {
       revealBuilding(i, w);
-      if (i.life <= 0) { w.destroy(i); return; }
+      if (i.life <= 0) { lostBuilding(w, shapeOf(i)); w.destroy(i); return; } // (§9.355: la CPU lo rifa')
       if (i.ck === "g") gateStep(i, w, "enemy_unit");
       if (i.ck === "t") { // [§9.348] una freccia ogni 50 passi con l'arciere dentro, l'AI del presidio, la bandiera
         garrisonShoot(i, w, 50, 0);
         garrisonAI(i, w);
         enemyTurretFlag(i, w);
+      }
+    },
+  };
+}
+
+// [STUDIO.md §9.355, richiesta dell'autore: la CPU che ripara, rifa' e (nella
+// schermaglia) tira le mura nuove] la forma di un'istanza, da rifare uguale:
+// { object, k, x, y | ax, ay, bx, by, mname, pietra }
+export function shapeOf(i) {
+  const k = kindOf(i);
+  return k === "t" ? { object: i.object, k, x: i.x, y: i.y, pietra: 1 }
+    : { object: i.object, k, x: (i.ax + i.bx) / 2, y: (i.ay + i.by) / 2, ax: i.ax, ay: i.ay, bx: i.bx, by: i.by, mname: i.mname, pietra: 1 };
+}
+// un'istanza finta con la maschera di una forma (tutta: anche la porta), per
+// le prove di collisione
+export function shapeProbe(s) {
+  const f = { object: "cinta_slider", parents: [], alive: true, ui: false, fx: false, solid: false, x: s.x, y: s.y,
+              sprite_index: null, image_xscale: 1, image_yscale: 1, image_angle: 0, image_index: 0, ...s };
+  f.mask_index = maskOfShape(f, s.k, "all");
+  return f;
+}
+// il cantiere nemico di una forma (economy.js: la ricostruzione e la cinta
+// della schermaglia); finito diventa l'oggetto della forma
+export function enemyCintaSite(w, s) {
+  const obj = s.object.replace(/_fond$/, "") + "_fond";
+  if (s.k === "t") return w.create(obj, s.x, s.y, { init: (f) => shapeInit(f) });
+  return w.create(obj, s.x, s.y, { init: (f) => { Object.assign(f, { ax: s.ax, ay: s.ay, bx: s.bx, by: s.by, mname: s.mname }); shapeInit(f); } });
+}
+// il costo di una forma per la CPU (le scorte del nemico, global.en)
+export function shapeCost(s) {
+  if (s.k === "t") return { stone: TURRET_COST };
+  if (s.k === "g") return { gold: GATE_COST };
+  return { stone: pieceCost(gdir(s.ax, s.ay, s.bx, s.by)[2]) };
+}
+
+// i cantieri nemici (enemy_cinta_muro_fond, enemy_cinta_torre_fond,
+// enemy_cinta_porta_fond): come quelli del giocatore (cintaFond), ma li
+// costruiscono i lavoratori nemici (enemy_fondamenta, civilians.js) e si
+// vedono come gli edifici nemici; distrutti, la CPU li rifara'
+export function enemyCintaFond(p, done) {
+  return {
+    ...enemyCommon(p),
+    create(i, w) {
+      if (!i.ck) shapeInit(i), w.moved(i);
+      if (i.ck !== "t") { i.mask_index = maskOfShape(i, i.ck, "all"); w.moved(i); }
+      p.markInstance(i, 1000);
+      const slife = i.ck === "t" ? 400 : i.ck === "g" ? GATE_SLIFE : Math.round(150 + pieceLen(i) * 0.9);
+      Object.assign(i, { life: 1, slife, rate: 5, selected: 0, hover: 0, hit: 0, fase: 0, fondazione: 1, pietra: 0, legno: 0, onfire: 0 });
+      i.visible = false;
+      bump(w);
+    },
+    step(i, w) {
+      const seen = i.visible;
+      revealBuilding(i, w);
+      if (seen) i.visible = true;
+      const shape = { ...shapeOf(i), object: done };
+      if (i.life <= 0) { lostBuilding(w, shape); w.destroy(i); return; }
+      if (i.life >= i.slife) {
+        const visible = i.visible;
+        w.destroy(i);
+        const b = i.ck === "t" ? w.create(done, shape.x, shape.y, { init: (n) => shapeInit(n) })
+          : w.create(done, shape.x, shape.y, { init: (n) => { Object.assign(n, { ax: shape.ax, ay: shape.ay, bx: shape.bx, by: shape.by, mname: shape.mname }); shapeInit(n); } });
+        if (b && visible) b.visible = true;
       }
     },
   };

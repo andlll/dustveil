@@ -40,6 +40,8 @@ import { sightK, seenNear } from "./fog.js";
 import { revealBuilding } from "./enemybuild.js";
 import { skirmishEco } from "./skirmish.js";
 import { dcos, dhypot, dsin } from "./dmath.js"; // §9.152
+import { shapeProbe, enemyCintaSite, shapeCost } from "./cinta.js"; // §9.355
+import { planRing, ringGroup } from "./cintacpu.js"; // §9.355
 
 export const ECO = {
   default: {
@@ -358,15 +360,38 @@ const REBUILD = {
   enemy_house: { prio: 7, fam: "casa" },
   enemy_castello: { prio: 8, fam: "castello" },
 };
+// [§9.355] le mura nuove nemiche perse: la porta prima (riapre il passaggio
+// ai suoi), poi torrette e pezzi; rifatte con la stessa forma (L.shape)
+const CINTA_PRIO = { enemy_cinta_porta: 2.5, enemy_cinta_torre: 5.5, enemy_cinta_muro: 5.6 };
+const prioOf = (o) => (REBUILD[o] ? REBUILD[o].prio : CINTA_PRIO[o]);
 const RUINS = ["casaruin", "magruin", "barnruin", "casruin", "stalruin", "ccruin", "chiesaruin", "castelloruin", "torreruin"];
 
 // Un edificio nemico distrutto (enemybuild.js, ranged.js, il campo qui
 // sotto): da ricostruire, se c'e' l'economia
 export function lostBuilding(w, i) {
   const en = w.g.en;
-  if (!en || !REBUILD[i.object] || i.noEco === 1 || !w.exists("enemy_eco")) return; // §9.52: non della regia
+  if (!en || !(REBUILD[i.object] || CINTA_PRIO[i.object]) || i.noEco === 1 || !w.exists("enemy_eco")) return; // §9.52: non della regia
   if (i.pietra === 1 && !ecoOf(w).stoneWork) return; // §9.76: di pietra, perso per sempre
+  if (CINTA_PRIO[i.object]) { (en.lost || (en.lost = [])).push({ o: i.object, x: i.x, y: i.y, shape: { ...i } }); return; } // §9.355
   (en.lost || (en.lost = [])).push({ o: i.object, x: i.x, y: i.y });
+}
+
+// [§9.355] il posto di una forma delle mura e' libero: niente solidi (le
+// mura nemiche accanto non contano: i pezzi passano sotto le torrette) e
+// nessuna unita' sotto. Il terreno no: si rifa' dove c'era, o lo ha gia'
+// guardato chi ha fatto il piano della cinta (cintacpu.js)
+// (null: libero; "unit": un'unita' sotto, si aspetta; "solid": un solido)
+export function cintaSpot(w, shape) {
+  const f = shapeProbe(shape), bb = w.bbox(f);
+  if (!bb) return "solid";
+  let why = null;
+  w._eachNear(bb, (o) => {
+    if (!o.alive || o.ui || o.fx || o.object.startsWith("enemy_cinta") || !w.overlap(f, f.x, f.y, o)) return null;
+    if (w.is(o, "ally_unit") || w.is(o, "enemy_unit")) { why = why || "unit"; return null; }
+    if (o.solid) { why = "solid"; return o; }
+    return null;
+  });
+  return why;
 }
 
 function plan(w, o) {
@@ -664,7 +689,7 @@ function popCap(w, E) {
 // il tetto non e' gia' il massimo), se no il primo dell'ordine dello stile
 // che non c'e' ancora (contando quelli gia' fatti e i cantieri).
 function nextBuild(w, E, nWorkers, home) {
-  const have = (o) => w.number(o) + [...w.all("enemy_cantiere")].filter((f) => f.target === o).length
+  const have = (o) => (o === "cinta" ? (w.g.en.ring ? 1 : 0) : 0) + w.number(o) + [...w.all("enemy_cantiere")].filter((f) => f.target === o).length
     + (o === "enemy_campo" ? w.number("enemy_campo_fond") : 0); // §9.237
   const pop = nWorkers + soldiers(w).length, cap = popCap(w, E);
   if (E.houses && pop + 3 >= cap && cap < (E.popMax || 99) && ![...w.all("enemy_cantiere")].some((f) => f.target === "enemy_house")) return "enemy_house";
@@ -814,7 +839,7 @@ export function enemyEco(p) {
       // edificio perso (in ordine), se si puo' pagare e il posto e' libero.
       // Un cantiere alla volta.
       const lost = E.rebuild ? (en.lost || []) : [];
-      lost.sort((a, b) => REBUILD[a.o].prio - REBUILD[b.o].prio);
+      lost.sort((a, b) => prioOf(a.o) - prioOf(b.o));
       let keep = {};
       const opening = () => w.exists("enemy_fondamenta") || w.exists("enemy_campo_fond"); // §9.237: anche il campo da seminare
       if (!opening() && workers.length) {
@@ -829,18 +854,44 @@ export function enemyEco(p) {
           // [§9.116] il primo edificio perso il cui posto non e' occupato dal
           // giocatore (prima: il primo, anche coi soldati del giocatore li')
           const L = lost.find((l) => !threatened(w, l.x, l.y, E.defendR));
-          const P2 = L && plan(w, L.o);
-          const ruins = L && canPay(en, P2.cost) ? site(w, L, P2) : null;
+          if (L && L.shape) { // [§9.355] un pezzo delle mura
+            const cost = shapeCost(L.shape), why = cintaSpot(w, L.shape);
+            if (why === "solid") lost.splice(lost.indexOf(L), 1); // (ci hanno costruito sopra: perso)
+            else if (!canPay(en, cost)) keep = cost;
+            else if (!why) {
+              lost.splice(lost.indexOf(L), 1);
+              pay(en, cost);
+              enemyCintaSite(w, L.shape);
+            }
+          }
+          const P2 = L && !L.shape && plan(w, L.o);
+          const ruins = P2 && canPay(en, P2.cost) ? site(w, L, P2) : null;
           if (ruins) {
             lost.splice(lost.indexOf(L), 1);
             placeCantiere(w, P2, { x: L.x, y: L.y, ruins }, en);
-          } else if (L) keep = P2.cost; // si mette da parte per lui
+          } else if (P2) keep = P2.cost; // si mette da parte per lui
         }
         // [§9.118] schermaglia: gli edifici nuovi della CPU (case quando
         // servono, poi l'ordine dello stile), uno alla volta
         if (E.buildOrder && home && !opening() && !Object.keys(keep).length) {
           const o = nextBuild(w, E, workers.length, home);
-          if (o) {
+          // [§9.355] la cinta: al suo posto nell'ordine dello stile se ne fa
+          // il piano; poi un gruppo alla volta (un tratto con le sue
+          // torrette), prima degli edifici che seguono (le case, se
+          // servono, prima). Un pezzo con un solido sotto (un edificio fatto
+          // dopo il piano) si salta; con un'unita' sotto si aspetta.
+          if (o === "cinta" && !en.ring) en.ring = planRing(w, home);
+          const grp = o !== "enemy_house" ? ringGroup(en.ring) : null;
+          if (grp) {
+            const why = grp.shapes.map((sh) => cintaSpot(w, sh));
+            if (why.includes("solid")) en.ring.groups[en.ring.next] = grp.shapes.filter((sh, k) => why[k] !== "solid");
+            else if (!canPay(en, grp.cost)) keep = grp.cost;
+            else if (!why.includes("unit")) {
+              pay(en, grp.cost);
+              for (const sh of grp.shapes) enemyCintaSite(w, sh);
+              en.ring.next++;
+            }
+          } else if (o && o !== "cinta") {
             const P3 = plan(w, o);
             const s3 = canPay(en, P3.cost) ? baseSpot(w, p, P3, home, o) : null;
             if (s3) placeCantiere(w, P3, s3, en);

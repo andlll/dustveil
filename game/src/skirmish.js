@@ -237,7 +237,10 @@ export function skManager() {
       const win = () => { g.victory = 1; g.skResult = "win"; w.create("victory_manager", 0, 0); };
       const lose = (why) => { g.gameover = 1; g.skLost = why; w.create("gameover_manager", 0, 0); };
       // (cc_barn: il "mulino" invisibile del centro, che gli sopravvive)
-      const enemyBuildings = w.number("enemy_build"), myBuildings = w.number("ally_build") - w.number("cc_barn");
+      // [§9.355] le mura nuove non contano (come in Age): con la cinta della
+      // CPU per vincere bisognava abbattere ogni tratto
+      const walls = (pre) => [...w.all("cinta")].filter((c) => c.object.startsWith(pre)).length;
+      const enemyBuildings = w.number("enemy_build") - walls("enemy_"), myBuildings = w.number("ally_build") - w.number("cc_barn") - walls("cinta_");
       if (S.victory === "townhall") {
         if (!w.exists("enemy_centro")) win();
         return; // il centro del giocatore: buildings.js
@@ -272,7 +275,8 @@ export function skManager() {
 function pvpCheck(w, g, S) {
   const mp = w.mp;
   if (!mp || g.skWinner) return;
-  const built = (s) => (s === 1 ? w.number("ally_build") - w.number("cc_barn") : w.number("p2_build") - w.number("p2_cc_barn"));
+  const walls = (pre) => [...w.all("cinta")].filter((c) => c.object.startsWith(pre)).length; // (§9.355: le mura nuove non contano)
+  const built = (s) => (s === 1 ? w.number("ally_build") - w.number("cc_barn") - walls("cinta_") : w.number("p2_build") - w.number("p2_cc_barn") - walls("p2_cinta_"));
   let lost = 0, why = "buildings";
   const mins = scoreMinutes(S.victory);
   if (S.victory === "townhall") {
@@ -309,7 +313,9 @@ function pvpEnd(w, g, winner, why) {
 // difficolta' (quanti lavoratori, quanto in fretta, quanti soldati e quando
 // attacca) e lo stile (cosa costruisce e quando). buildOrder: gli edifici,
 // in ordine (lo stesso nome ripetuto = un altro), le case quando servono
-// (houses). soldiersAt: lavoratori prima dei soldati.
+// (houses). soldiersAt: lavoratori prima dei soldati. [§9.355] "cinta": le
+// mura attorno al centro (cintacpu.js), a meta' partita negli stili
+// equilibrato, difensivo (prima) ed economico; non nell'aggressivo e nel predone.
 const DIFF = {
   easy: { workers: 10, workerTime: 1400, army: 10, attackAt: 5, attackGrow: 1, attackEvery: 4 * 3600, firstAttack: 11 * 3600, guard: 2, soldiersAt: 8 },
   normal: { workers: 16, workerTime: 1000, army: 20, attackAt: 7, attackGrow: 2, attackEvery: 3 * 3600, firstAttack: 8 * 3600, guard: 3, soldiersAt: 9 },
@@ -317,13 +323,13 @@ const DIFF = {
   rigged: { workers: 26, workerTime: 700, army: 40, attackAt: 10, attackGrow: 3, attackEvery: 120 * 60, firstAttack: 5 * 3600, guard: 4, soldiersAt: 10 },
 };
 const STYLE = {
-  balanced: { buildOrder: ["enemy_campo", "enemy_campo", "enemy_caserma", "enemy_campo", "enemy_stalla", "enemy_torre", "enemy_caserma", "enemy_campo", "enemy_chiesa", "enemy_stalla", "enemy_torre", "enemy_castello"],
+  balanced: { buildOrder: ["enemy_campo", "enemy_campo", "enemy_caserma", "enemy_campo", "enemy_stalla", "enemy_torre", "enemy_caserma", "cinta", "enemy_campo", "enemy_chiesa", "enemy_stalla", "enemy_torre", "enemy_castello"],
               troops: ["enemy_warrior", "enemy_picchiere", "enemy_arciere"] },
   aggressive: { buildOrder: ["enemy_campo", "enemy_caserma", "enemy_campo", "enemy_caserma", "enemy_stalla", "enemy_campo", "enemy_caserma", "enemy_stalla"],
                 troops: ["enemy_warrior", "enemy_warrior", "enemy_picchiere", "enemy_arciere"], k: { firstAttack: 0.55, attackEvery: 0.7, soldiersAt: -3, attackAt: -2 } },
-  defensive: { buildOrder: ["enemy_campo", "enemy_campo", "enemy_caserma", "enemy_torre", "enemy_campo", "enemy_torre", "enemy_stalla", "enemy_torre", "enemy_chiesa", "enemy_castello", "enemy_caserma"],
+  defensive: { buildOrder: ["enemy_campo", "enemy_campo", "enemy_caserma", "enemy_torre", "enemy_campo", "enemy_torre", "cinta", "enemy_stalla", "enemy_torre", "enemy_chiesa", "enemy_castello", "enemy_caserma"],
                troops: ["enemy_picchiere", "enemy_arciere", "enemy_arciere"], k: { firstAttack: 1.5, attackAt: 4, guard: 4 } },
-  economic: { buildOrder: ["enemy_campo", "enemy_campo", "enemy_campo", "enemy_campo", "enemy_caserma", "enemy_stalla", "enemy_campo", "enemy_caserma", "enemy_stalla", "enemy_chiesa", "enemy_castello"],
+  economic: { buildOrder: ["enemy_campo", "enemy_campo", "enemy_campo", "enemy_campo", "enemy_caserma", "enemy_stalla", "enemy_campo", "enemy_caserma", "enemy_stalla", "cinta", "enemy_chiesa", "enemy_castello"],
               troops: ["enemy_warrior", "enemy_picchiere", "enemy_arciere"], k: { workers: 4, firstAttack: 1.4, attackAt: 5, soldiersAt: 4 } },
   raider: { buildOrder: ["enemy_campo", "enemy_stalla", "enemy_campo", "enemy_stalla", "enemy_caserma", "enemy_campo", "enemy_stalla"],
             troops: ["enemy_arciere", "enemy_warrior"], raid: true, k: { firstAttack: 0.7, attackAt: -3, attackEvery: 0.6 } },

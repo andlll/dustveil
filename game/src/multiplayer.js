@@ -77,6 +77,7 @@ export const ENEMY_EQ = {
   enemy_torre: "torre", enemy_chiesa: "chiesa", enemy_magazzino: "magazzino", enemy_mulino: "barn", enemy_campo: "campo", enemy_campo_fond: "campo_fond",
   enemy_mura_ori: "mura_ori", enemy_mura_vert: "mura_vert", enemy_porta_ori: "porta_ori", enemy_porta_vert: "porta_vert",
   enemy_cinta_muro: "cinta_muro", enemy_cinta_torre: "cinta_torre", enemy_cinta_porta: "cinta_porta", // §9.337
+  enemy_cinta_muro_fond: "cinta_muro_fond", enemy_cinta_torre_fond: "cinta_torre_fond", enemy_cinta_porta_fond: "cinta_porta_fond", // §9.355
 };
 
 // le tabelle dei nomi delle due parti: side 2 (il giocatore 2: i suoi nomi
