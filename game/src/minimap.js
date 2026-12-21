@@ -38,6 +38,11 @@ export const MM = {
   tree: makeColourRgb(112, 146, 104), treeAlpha: 0.6,
   unit: 1.7,                            // [§9.110] raggio minimo dei puntini delle unita' (px; 50/sz come l'originale)
   build: [7, 22],                       // px, le icone degli edifici (min, max)
+  // [§9.351, richiesta dell'autore: "le torri (non quelle delle mura) sarebbero
+  // da disegnare piu' grandi"] per icona, quanto piu' grande della sua misura
+  // (l'impronta in scala fra MM.build): la torre ha un'impronta piccola e
+  // un'icona alta e stretta, e veniva meno della meta' di una casa
+  buildK: { mm_torre: 1.6 },
   site: 0.45,                           // alpha dei cantieri
   // [§9.109] le montagne: spente in attesa dello sprite dell'autore (la
   // catena di cime provata non lo convinceva); [§9.115] ora col suo simbolo
@@ -524,7 +529,7 @@ export function drawIcon(d, w, i, x, y, sz, colour) {
   const spr = mmIcon(i.object);
   if (!spr) return false;
   const b = w.bbox(i);
-  const px = Math.max(MM.build[0], Math.min(MM.build[1], b ? (b[2] - b[0]) / sz : MM.build[0]));
+  const px = (MM.buildK[spr] ?? 1) * Math.max(MM.build[0], Math.min(MM.build[1], b ? (b[2] - b[0]) / sz : MM.build[0]));
   const s = px / 32; // MM_SIDE in tools/05_atlas.py
   d.setAlpha(1);
   d.spriteExt(spr, 0, x, y, s, s, 0, colour, isSite(i.object) ? MM.site : 1);

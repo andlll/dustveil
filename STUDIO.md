@@ -20020,3 +20020,21 @@ tratto.
 
 *Verifiche:* minimap.test.mjs anche col passo separato (5 denti da 6 px alti
 3 su 30 px); `npm test`.
+
+### 9.351 Le torri piu' grandi nella minimappa
+
+*Richiesta:* "Gia' che stavo guardando la minimappa: le torri (non quelle
+delle mura) sarebbero da disegnare piu' grandi".
+
+*Fatto:* le icone della minimappa sono grandi quanto l'impronta
+dell'edificio in scala, fra 7 e 22 px (`MM.build`), misurata sul lato
+lungo dell'icona; la torre ha un'impronta piccola (107 px, una casa nemica
+211) e un'icona alta e stretta (23 x 32), cosi' veniva meno della meta' di
+una casa. Ora un fattore per icona (minimap.js `MM.buildK`), per la torre
+1,6 (anche il suo cantiere; non le rovine, che hanno la loro icona): un
+confronto nel gioco fra 1, 1,6 e 2, alla scala di partenza (30) e alla piu'
+vicina (12), con 1,6 la torre alta piu' o meno quanto una casa; con 2 piu'
+grande della caserma accanto.
+
+*Verifiche:* minimap.test.mjs (la torre 1,6 volte una casa della stessa
+impronta, le rovine no); `npm test`.

@@ -120,3 +120,13 @@ test("mura nuove: onda quadra, taglio obliquo, torrette e porte", async () => {
   const iT = ops.findIndex((p) => p[0] === "t"), lastL = ops.findLastIndex((p) => p[0] === "l");
   assert.ok(iT > lastL); // torrette e porte sopra i tratti
 });
+
+// [§9.351] le torri (non quelle delle mura) piu' grandi della loro impronta
+test("le torri piu' grandi nella minimappa", async () => {
+  const { drawIcon, MM } = await import("../src/minimap.js");
+  const d = { setAlpha() {}, spriteExt() {} };
+  const w = { bbox: () => [0, 0, 107, 61] }; // l'impronta della torre
+  const casa = drawIcon(d, w, { object: "casa" }, 0, 0, 12, 1), torre = drawIcon(d, w, { object: "enemy_torre" }, 0, 0, 12, 1);
+  assert.ok(Math.abs(torre / casa - MM.buildK.mm_torre) < 1e-9 && MM.buildK.mm_torre > 1);
+  assert.equal(drawIcon(d, w, { object: "torreruin" }, 0, 0, 12, 1), casa); // le rovine no
+});
