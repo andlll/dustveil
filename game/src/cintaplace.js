@@ -20,8 +20,8 @@ import { tr } from "./i18n.js";
 import { audio } from "./audio.js";
 import { dhypot } from "./dmath.js";
 import { polyMaskName } from "./polymask.js";
-import { K, SQ3, HALF, gdir, footprint, turretFoot, buildNet, asRecord, drawItems, wallName, nodeKey } from "./cintadraw.js";
-import { SEG_MAX, SEG_MIN, TURRET_COST, GATE_COST, worldNet, chainCost, splitPlan, KIND_OF } from "./cinta.js";
+import { K, SQ3, NODE_CUT, gdir, footprint, turretFoot, buildNet, asRecord, drawItems, wallName, nodeKey } from "./cintadraw.js";
+import { SEG_MAX, SEG_MIN, TURRET_COST, GATE_COST, worldNet, chainCost, splitPlan, KIND_OF, pieceCost, piecesAt } from "./cinta.js";
 import { wallBlocked, chainOnTerrain } from "./cintaterra.js"; // §9.338
 import { POOR_ALPHA } from "./buildings.js"; // §9.346: il segnaposto della palizzata, attenuato
 
@@ -62,6 +62,50 @@ function probe(polys, x, y) {
            sprite_index: null, image_xscale: 1, image_yscale: 1, image_angle: 0, image_index: 0 };
 }
 
+// [STUDIO.md §9.354, richiesta dell'autore: "un metodo tipo il fillet di
+// AutoCAD: uno snap vicino al punto di arrivo che prolunga anche la parte
+// che esiste gia' in modo che si chiuda il circuito"] Arrivando vicino
+// (FILLET_SNAP) alla torretta in fondo a un muro aperto (un solo pezzo
+// finito attaccato) che non sta su una delle 6 direzioni: fra le 6
+// direzioni quella il cui raggio incontra il prolungamento di quel pezzo
+// piu' vicino alla torretta (al piu' FILLET_MAX px a terra); li' l'angolo.
+// - merge: il pezzo prolungato sta nel disegno (al piu' SEG_MAX): la
+//   torretta in fondo si toglie e il prolungamento e' un cantiere che,
+//   finito, si fonde col pezzo in uno solo (cinta.js mergeAt);
+// - se no il prolungamento e' un tratto suo (almeno SEG_MIN), con la
+//   torretta vecchia che resta in mezzo.
+const FILLET_SNAP = 80, FILLET_MAX = 420;
+// (le mura di chi costruisce: nella partita a due il secondo ha le p2_)
+const mine = (w, o) => (w.mp && w.mp.local === 2 ? o.object.startsWith("p2_") : !o.object.startsWith("p2_") && !o.object.startsWith("enemy_"));
+export function filletPlan(w, sx, sy, mx, my, startId) {
+  let T = null, bd = FILLET_SNAP;
+  for (const t of w.all("cinta")) {
+    if (t.ck !== "t" || !KIND_OF[t.object] || !mine(w, t) || t.id === startId || t.fondazione === 1) continue;
+    const d = dhypot(t.x - mx, t.y - my);
+    if (d < bd) { bd = d; T = t; }
+  }
+  if (!T) return null;
+  const at = piecesAt(w, T.x, T.y);
+  if (at.length !== 1 || at[0].ck !== "m" || at[0].fondazione === 1) return null;
+  const P = at[0], atA = nodeKey(P.ax, P.ay) === nodeKey(T.x, T.y);
+  const Q = atA ? [P.bx, P.by] : [P.ax, P.ay];
+  const [ex, ey, plen] = gdir(Q[0], Q[1], T.x, T.y);
+  const rx = T.x - sx, ry = (T.y - sy) * SQ3;
+  let best = null;
+  for (const d of DIRS) for (const s of [1, -1]) {
+    const dx = d[0] * s, dy = d[1] * s, det = ex * dy - dx * ey;
+    if (Math.abs(det) < 0.2) continue; // (quasi parallele)
+    const u = (ex * ry - ey * rx) / det, v = (dx * ry - dy * rx) / det;
+    if (u < SEG_MIN || v < 1 || v > FILLET_MAX) continue;
+    if (!best || v < best.v) best = { u, v, dir: [dx, dy] };
+  }
+  if (!best) return null;
+  const X = [T.x + ex * best.v, T.y + ey * best.v * K];
+  const merge = plen + best.v <= SEG_MAX && !(T.npresidio > 0);
+  if (!merge && best.v < SEG_MIN) return null;
+  return { T, P, X, v: best.v, dir: best.dir, len: best.u, merge, face: P.mname.endsWith("_int") ? "int" : "est" };
+}
+
 // La catena dal punto (sx, sy) verso il puntatore: [[x, y], ...] (nodi),
 // valida o no, e perche'
 function chainTo(w, sx, sy, mx, my, snapStartId) {
@@ -81,10 +125,17 @@ function chainTo(w, sx, sy, mx, my, snapStartId) {
       if (Math.abs(ex * d[0] * s + ey * d[1] * s - 1) < 1e-3 && el >= SEG_MIN) { best = [d[0] * s, d[1] * s]; L = el; end = [t.x, t.y]; }
     }
   }
+  // (§9.354) se no, il fillet sul muro aperto vicino
+  let fillet = null;
+  if (!end) {
+    fillet = filletPlan(w, sx, sy, mx, my, snapStartId);
+    if (fillet) { best = fillet.dir; L = fillet.len; end = fillet.X; }
+  }
   const n = Math.max(1, Math.ceil(L / SEG_MAX - 1e-9));
   const chain = [[sx, sy]];
   for (let k = 1; k <= n; k++) chain.push(k === n && end ? end : [sx + best[0] * L * k / n, sy + best[1] * L * k / n * K]);
-  return { chain, len: L, short: L < SEG_MIN };
+  if (fillet && !fillet.merge) chain.push([fillet.T.x, fillet.T.y]); // (il prolungamento: un tratto in piu' fino alla torretta)
+  return { chain, len: L, short: L < SEG_MIN, fillet };
 }
 
 // la catena si puo' costruire? i pezzi (senza le punte sotto le torrette) e
@@ -92,22 +143,24 @@ function chainTo(w, sx, sy, mx, my, snapStartId) {
 // dall'acqua, dalle montagne e dai ponti su tutta la pianta (la prova degli
 // ostacoli, place_free, il terreno lo guarda solo per unita' e fantasmi
 // degli edifici: le mura passavano sopra montagne e fiumi). `blocked`: il
-// terreno (cintaterra.js wallBlocked), fatto una volta da chi tira la linea
-export function chainFree(w, chain, blocked = null) {
+// terreno (cintaterra.js wallBlocked), fatto una volta da chi tira la linea;
+// `ignore`: gli id che non contano (§9.354: la torretta e il pezzo del fillet)
+export function chainFree(w, chain, blocked = null, ignore = null) {
+  const free = (pr, x, y) => (ignore ? w.placeFreeIgnoring(pr, x, y, ignore) : w.placeFree(pr, x, y));
   const net = worldNet(w);
   if (chainOnTerrain(blocked || wallBlocked(w), chain, net.turrets, nodeKey)) return false;
   for (let k = 0; k + 1 < chain.length; k++) {
     const [ax, ay] = chain[k], [bx, by] = chain[k + 1];
-    const len = gdir(ax, ay, bx, by)[2], cut = Math.min(0.45, (HALF + 12) / len);
+    const len = gdir(ax, ay, bx, by)[2], cut = Math.min(0.45, NODE_CUT / len);
     const P = footprint(ax, ay, bx, by, cut, 1 - cut);
     const pr = probe([P], (ax + bx) / 2, (ay + by) / 2);
-    if (!w.placeFree(pr, pr.x, pr.y)) return false;
+    if (!free(pr, pr.x, pr.y)) return false;
   }
   for (const [x, y] of chain) {
     if (x < 0 || y < 0 || x > w.roomW || y > w.roomH) return false;
     if (net.turrets.has(nodeKey(x, y))) continue;
     const pr = probe([turretFoot(x, y)], x, y);
-    if (!w.placeFree(pr, x, y)) return false;
+    if (!free(pr, x, y)) return false;
   }
   return true;
 }
@@ -122,6 +175,13 @@ function chainRecords(w, chain, faces) {
     out.push({ k: "m", ax, ay, bx, by, mname: wallName(ax, ay, bx, by, faces[k]), prog: 1, virtual: true });
   }
   return out;
+}
+
+// il prolungamento del fillet (§9.354), dalla torretta tolta all'angolo
+function extensionRecord(f) {
+  let [ax, ay] = [f.T.x, f.T.y], [bx, by] = f.X;
+  if (by > ay) [ax, ay, bx, by] = [bx, by, ax, ay];
+  return { k: "m", ax, ay, bx, by, mname: f.P.mname, prog: 1, virtual: true };
 }
 
 // l'anteprima: la rete vera (senza i nascosti) piu' i record nuovi;
@@ -170,8 +230,9 @@ export function cintaPlacer() {
     if (!plan || plan.short) return false;
     if (!i.free) { audio.ui("errore"); return false; }
     if (w.g.stone < i.cost) { w.create("stone_blink", 0, 0); audio.ui("risorse"); return false; }
-    const faces = i.faces;
-    w.act("cinta", { chain: plan.chain, faces, ids: i.armed || [], mx: w.mouse.x, my: w.mouse.y });
+    const faces = i.faces, f = plan.fillet;
+    w.act("cinta", { chain: plan.chain, faces, ids: i.armed || [], mx: w.mouse.x, my: w.mouse.y,
+                     ...(f && f.merge ? { fillet: { t: f.T.id, p: f.P.id, x: f.X[0], y: f.X[1] } } : {}) });
     i.armed = [];
     if (w.input && w.input.down.has(16)) { // Maiusc: si continua dall'ultimo nodo
       const e = plan.chain[plan.chain.length - 1];
@@ -191,12 +252,15 @@ export function cintaPlacer() {
           if (turretNear(w, x, y) && i.sx === null) return [];
           return previewItems(w, cam, [{ k: "t", x, y, prog: 1, virtual: true }], WHITE);
         }
-        return previewItems(w, cam, chainRecords(w, i.plan.chain, i.faces), i.free && w.g.stone >= i.cost ? WHITE : RED);
+        const f = i.plan.fillet, virt = chainRecords(w, i.plan.chain, i.faces);
+        if (f && f.merge) virt.push(extensionRecord(f)); // (§9.354: il prolungamento, senza la torretta in fondo)
+        return previewItems(w, cam, virt, i.free && w.g.stone >= i.cost ? WHITE : RED, f && f.merge ? new Set([f.T.id]) : null);
       };
     },
-    destroy(i, w) { if (w.cintaPreview) w.cintaPreview = null; },
+    destroy(i, w) { if (w.cintaPreview) w.cintaPreview = null; if (i.hid) w.cintaHide = null; },
     step(i, w) {
       w.g.sele = 1;
+      if (i.hid) { w.cintaHide = null; i.hid = false; } // (§9.354: la torretta che il fillet toglie, nascosta solo mentre si vede)
       w.g.multi = 0; // (niente rettangolo di selezione mentre si tira il muro)
       const inp = w.input;
       if (inp && inp.mousePressed[1]) { stop(i, w); w.mouseClear && w.mouseClear(1); return; }
@@ -206,9 +270,14 @@ export function cintaPlacer() {
       const ch = i.plan.chain;
       i.faces = ch.slice(1).map((b, k) => faceFor(w, ch[k][0], ch[k][1], b[0], b[1]));
       if (i.flip) i.faces = i.faces.map((f) => (f === "est" ? "int" : "est")); // (§9.342: F, l'altra faccia)
-      i.cost = chainCost(w, ch);
+      const f = i.plan.fillet;
+      if (f && !f.merge) i.faces[i.faces.length - 1] = f.face; // (§9.354: il prolungamento con la faccia del muro che c'e')
+      i.cost = chainCost(w, ch) + (f && f.merge ? pieceCost(f.v) : 0);
       if (!i.blocked) i.blocked = wallBlocked(w); // (§9.338: il terreno, una volta)
-      i.free = chainFree(w, ch, i.blocked);
+      // (§9.354: col prolungamento la torretta in fondo se ne va e il pezzo si allunga: non contano)
+      const ign = f && f.merge ? new Set([f.T.id, f.P.id]) : null;
+      if (ign) { w.cintaHide = new Set([f.T.id]); i.hid = true; }
+      i.free = chainFree(w, ch, i.blocked, ign) && (!ign || chainFree(w, [[f.T.x, f.T.y], f.X], i.blocked, ign));
     },
     globalLeftPressed(i, w) {
       if (i.sx === null) {

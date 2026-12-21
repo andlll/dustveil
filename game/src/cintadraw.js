@@ -36,6 +36,12 @@ import { datan2, dhypot } from "./dmath.js";
 import { packColor, shadeColor } from "./gl.js";
 
 export const SQ3 = Math.sqrt(3), K = 1 / SQ3, T = G.T, HALF = G.HALF;
+// [§9.354] quanto si stacca dal nodo la prova di collisione di un tratto
+// (cintaplace.js, editcinta.js chainFree): lo spigolo della torretta piu'
+// avanti sul tratto, a 15 gradi dal suo asse per i tratti a 15 e 75 gradi
+// (HALF + 12 non bastava: la torretta che c'e' fermava il tratto), piu' un
+// margine per i pixel
+export const NODE_CUT = HALF * Math.SQRT2 * (Math.sqrt(6) + Math.sqrt(2)) / 4 + 4; // (cos 15 gradi)
 const STRIP = 24;             // larghezza delle strisce, px sullo schermo
 const TURRET_FRONT = HALF * Math.SQRT2 * K; // dal centro della torretta allo spigolo davanti, sullo schermo
 const SHIFT_MARGIN = 8;

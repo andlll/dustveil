@@ -48,6 +48,12 @@ export const pieceCost = (len) => Math.ceil(len * COST_PER_PX);
 // ------------------------------------------------------------ la forma
 
 export const pieceLen = (i) => gdir(i.ax, i.ay, i.bx, i.by)[2];
+// i pezzi e le porte (anche in costruzione) con un estremo nel nodo (x, y)
+export function piecesAt(w, x, y) {
+  const k = nodeKey(x, y), out = [];
+  for (const i of w.all("cinta")) if (i.ck && i.ck !== "t" && i.alive && (nodeKey(i.ax, i.ay) === k || nodeKey(i.bx, i.by) === k)) out.push(i);
+  return out;
+}
 
 // la maschera di un'istanza (poligoni in px dall'origine), dalla sua forma
 function maskOfShape(i, k, part = "all") {
@@ -325,7 +331,8 @@ export function cintaFond(p, done) {
       if (i.life >= i.slife) {
         const shape = i.ck === "t" ? { x: i.x, y: i.y } : { ax: i.ax, ay: i.ay, bx: i.bx, by: i.by, mname: i.mname };
         w.destroy(i);
-        w.create(done, shape.x ?? (shape.ax + shape.bx) / 2, shape.y ?? (shape.ay + shape.by) / 2, { init: (b) => { Object.assign(b, shape); shapeInit(b); } });
+        const b = w.create(done, shape.x ?? (shape.ax + shape.bx) / 2, shape.y ?? (shape.ay + shape.by) / 2, { init: (b) => { Object.assign(b, shape); shapeInit(b); } });
+        if (i.merge && b) mergeAt(w, b); // (§9.354: il prolungamento del fillet si fonde col pezzo)
         audio.notice("edificio_finito", w, i);
       }
     },
@@ -343,6 +350,29 @@ export function cintaFond(p, done) {
     },
     drawEnd: (i, w, dr) => { if (i.selected === 1 || i.hover === 1 || i.hit === 1) bar(dr, i); },
   };
+}
+
+// [§9.354] il prolungamento finito (il fillet): ai suoi estremi senza
+// torretta ne' porta il pezzo finito della stessa direzione e faccia si
+// fonde con lui in uno solo (la vita in proporzione alle lunghezze), se il
+// pezzo che ne viene sta nel disegno
+function mergeAt(w, b) {
+  const net = worldNet(w);
+  for (const [x, y] of [[b.ax, b.ay], [b.bx, b.by]]) {
+    const k = nodeKey(x, y);
+    if (net.turrets.has(k) || net.gateEnds.has(k)) continue;
+    const o = piecesAt(w, x, y).find((q) => q !== b && q.object === b.object && q.mname === b.mname);
+    if (!o) continue;
+    const ends = [[o.ax, o.ay], [o.bx, o.by], [b.ax, b.ay], [b.bx, b.by]].filter((e) => nodeKey(e[0], e[1]) !== k);
+    if (ends.length !== 2) continue;
+    const lb = pieceLen(b), lo = pieceLen(o);
+    if (gdir(ends[0][0], ends[0][1], ends[1][0], ends[1][1])[2] > SEG_MAX + 2) continue;
+    const frac = (Math.min(1, b.life / b.slife) * lb + Math.min(1, o.life / o.slife) * lo) / (lb + lo);
+    o.selected = 0; b.selected = 0;
+    w.destroy(o); w.destroy(b);
+    mkPiece(w, b.object, ends[0], ends[1], b.mname, { lifeFrac: frac });
+    return;
+  }
 }
 
 // il cantiere della porta annullato: il varco torna muro, un pezzo solo coi
@@ -558,9 +588,31 @@ const nodeKeyOf = nodeKey;
 export function cintaAction(w, c) {
   const chain = c.chain;
   if (!chain || chain.length < 2) return;
-  const cost = chainCost(w, chain);
+  // [§9.354] il fillet: la torretta in fondo al muro aperto si toglie e il
+  // pezzo si prolunga fino all'ultimo nodo della catena (un cantiere che
+  // finito si fonde con lui)
+  let fil = null;
+  if (c.fillet) {
+    const T = w.byIds([c.fillet.t], "cinta_torre")[0], P = w.byIds([c.fillet.p], "cinta_muro")[0];
+    const X = chain[chain.length - 1];
+    if (!T || !P || T.npresidio > 0 || nodeKey(X[0], X[1]) !== nodeKey(c.fillet.x, c.fillet.y)) return;
+    if (piecesAt(w, T.x, T.y).length !== 1 || piecesAt(w, T.x, T.y)[0] !== P) return;
+    fil = { T, P, X, len: gdir(T.x, T.y, X[0], X[1])[2] };
+  }
+  const cost = chainCost(w, chain) + (fil ? pieceCost(fil.len) : 0);
   if (w.g.stone < cost) return;
   w.g.stone -= cost;
+  if (fil) {
+    const { T, P, X, len } = fil;
+    let [ax, ay] = [T.x, T.y], [bx, by] = X;
+    if (by > ay) [ax, ay, bx, by] = [bx, by, ax, ay];
+    T.selected = 0;
+    w.destroy(T);
+    w.create("cinta_muro_fond", (ax + bx) / 2, (ay + by) / 2, { init: (f) => {
+      Object.assign(f, { ax, ay, bx, by, mname: P.mname, paid: pieceCost(len), merge: 1 });
+      shapeInit(f);
+    } });
+  }
   const net = worldNet(w);
   let first = true;
   const ids = c.ids || [];

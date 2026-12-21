@@ -12,7 +12,7 @@ import { featureShapes, SEG_MAX, SEG_MIN, gatePlan } from "./cinta.js";
 import { wallName } from "./cintadraw.js";
 import { isStart } from "./mapfile.js";
 import { polyMaskName } from "./polymask.js";
-import { HALF, footprint, turretFoot } from "./cintadraw.js";
+import { NODE_CUT, footprint, turretFoot } from "./cintadraw.js";
 import { wallBlocked, chainOnTerrain } from "./cintaterra.js"; // §9.338
 import { TREES, mirrorPoint } from "./editmap.js";
 export { wallBlocked };
@@ -160,7 +160,7 @@ export function underChain(w, list, chain, blocked) {
   };
   for (let k = 0; k + 1 < chain.length; k++) {
     const [ax, ay] = chain[k], [bx, by] = chain[k + 1];
-    const len = gdir(ax, ay, bx, by)[2], cut = Math.min(0.45, (HALF + 12) / len);
+    const len = gdir(ax, ay, bx, by)[2], cut = Math.min(0.45, NODE_CUT / len);
     look(probe([footprint(ax, ay, bx, by, cut, 1 - cut)], (ax + bx) / 2, (ay + by) / 2));
   }
   for (const [x, y] of chain) if (!have.has(nodeKey(x, y))) look(probe([turretFoot(x, y)], x, y));

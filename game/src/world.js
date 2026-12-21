@@ -729,6 +729,15 @@ export class World {
     return !this.instancePlace(inst, x, y, null, true) && !(this.terrainBlocks && this.terrainBlocks(inst, x, y));
   }
 
+  // [§9.354] place_free che non conta le istanze con gli id in `ids` (un Set)
+  placeFreeIgnoring(inst, x, y, ids) {
+    const bb = this.bbox(inst, x, y);
+    if (!bb) return true;
+    if (this.terrainBlocks && this.terrainBlocks(inst, x, y)) return false;
+    return !this._eachNear(bb, (o) => (o !== inst && o.alive && o.solid && !ids.has(o.id) && this._hits(o, null)
+      && this.overlap(inst, x, y, o) ? o : null));
+  }
+
   // place_free che non conta i solidi della famiglia `name` (§8.11: chi va
   // alla sua casella della formazione passa sopra gli alleati)
   placeFreeExcept(inst, x, y, name) {

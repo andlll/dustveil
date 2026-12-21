@@ -20148,3 +20148,51 @@ Totale 458 MB (+33: edifici 167 su 10 pagine, ombre 22).
 finiscono; Canc; stendardi rossi e blu, danni, rovina sempre la stessa,
 faccia interna) e quelle di prima; schermate dei due gruppi (stendardi e
 danni; cantieri a 1/6, 1/2, 5/6) mandate all'autore.
+
+### 9.354 Il fillet per chiudere il giro delle mura; i tratti a 15 e 75 gradi da una torretta che c'e'
+
+*Richiesta:* (alla domanda "cosa manca per completare le mura", punto 2:
+per chiudere un giro l'ultimo nodo doveva stare su una delle 6 direzioni)
+"Per la 2 pensavo a un metodo tipo il fillet di AutoCAD: uno snap vicino al
+punto di arrivo che prolunga anche la parte che esiste gia' in modo che si
+chiuda il circuito".
+
+*Come funziona* (cintaplace.js `filletPlan`): tirando il muro, se il
+puntatore arriva a meno di 80 px da una torretta finita delle proprie mura
+in fondo a un muro aperto (un solo pezzo finito attaccato) e non c'e' lo
+snap diritto su una torretta, fra le 6 direzioni (in tutti e due i versi)
+si cerca quella il cui raggio dal punto di partenza incontra il
+prolungamento di quel pezzo (oltre la torretta, al piu' 420 px a terra);
+fra quelle valide (il tratto nuovo almeno SEG_MIN) vince l'incontro piu'
+vicino alla torretta. Li' va l'angolo:
+- se il pezzo prolungato sta ancora nel disegno (lungo al piu' SEG_MAX) e la
+  torretta e' vuota, la torretta si toglie e il pezzo si allunga fino
+  all'angolo: l'azione `cinta` porta `fillet` (torretta, pezzo, angolo) e
+  cinta.js mette un cantiere del prolungamento con la faccia del pezzo
+  (pagato come un tratto della sua lunghezza); finito, `mergeAt` lo fonde
+  col pezzo in uno solo (vita media pesata sulle lunghezze);
+- se no il prolungamento e' un tratto suo (almeno SEG_MIN, con la faccia del
+  muro che c'e') e la torretta vecchia resta in mezzo.
+L'anteprima mostra il prolungamento e nasconde la torretta che se ne va
+(`cintaHide`, lo stesso della porta che scorre); il costo comprende il
+prolungamento; nella prova degli ostacoli la torretta e il pezzo del fillet
+non contano (world.js `placeFreeIgnoring`: il tratto nuovo le passa vicino,
+ma lei se ne va e lui si allunga).
+
+*Un difetto trovato facendo le schermate:* la prova degli ostacoli di un
+tratto (chainFree, anche nell'editor) si staccava dai nodi di HALF + 12 =
+51 px, ma per i tratti a 15 e 75 gradi lo spigolo della torretta (con le
+facce a 45 gradi) arriva a HALF x radice di 2 x cos 15 = 53,6 px lungo
+l'asse: partendo da una torretta che c'e' (o arrivandoci, o continuando col
+Maiusc da un cantiere) quei tratti risultavano sempre rossi. Ora il
+distacco e' `NODE_CUT` (cintadraw.js), quello spigolo piu' 4 px. Restano
+bloccati, giustamente, i tratti a 30 gradi da un pezzo che c'e' allo stesso
+nodo (i due muri si sovrappongono).
+
+*Verifiche:* `npm test` (222); prova nuova nel browser `fillet.mjs` (anche
+nella CI): "fuso" (la torretta sparisce, una all'angolo, un solo pezzo dal
+fondo all'angolo), "tratto" (la torretta resta, un tratto in piu'), "nodo"
+(da una torretta con un pezzo si parte in tutte le direzioni salvo quella
+del pezzo e le due a 30 gradi; col distacco vecchio fallisce); cinta.mjs,
+minimap.mjs, editor.mjs; schermate col posatore vero (senza e con lo snap)
+mandate all'autore.
