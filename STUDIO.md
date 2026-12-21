@@ -20052,8 +20052,8 @@ stessa del pulsante (`ico_bandiera`, la tregua), sostituita dalla colomba in
 §9.131; fra i disegni dell'autore (nuovi/) non ci sono bandiere. Le altre
 del gioco sono la bandierina del punto di raccolta e del presidio (`rflag`,
 `bflag`: a colori, animate), che l'editor usa per le partenze (§9.196).
-Mandato il confronto all'autore; il pulsante resta com'e' finche' non
-sceglie.
+Mandato il confronto all'autore: "si va bene usa questa qua intanto", il
+pulsante tiene `ico_bandiera` per ora.
 
 *Fatto:* il riquadro aperto va da W-520 a sinistra e i pulsanti in alto a
 sinistra (costruzione, produzione, comportamento) arrivano a 770 px
