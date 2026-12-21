@@ -20038,3 +20038,35 @@ grande della caserma accanto.
 
 *Verifiche:* minimap.test.mjs (la torre 1,6 volte una casa della stessa
 impronta, le rovine no); `npm test`.
+
+### 9.352 Gli obiettivi chiusi in partenza sugli schermi stretti; la bandiera del pulsante
+
+*Richiesta:* "La bandiera che hai usato per il tasto obiettivi collassato:
+avevamo un altro sprite fatto meglio di una bandiera vero? Mi pare fosse
+nelle impostazioni della schermaglia. Altra cosa: se il gioco ha una
+risoluzione tale per cui ci sia un overlap tra obiettivi e pulsanti a
+sinistra facciamo che di default parte gia' collassato".
+
+*La bandiera:* nelle impostazioni della schermaglia la bandiera era la
+stessa del pulsante (`ico_bandiera`, la tregua), sostituita dalla colomba in
+§9.131; fra i disegni dell'autore (nuovi/) non ci sono bandiere. Le altre
+del gioco sono la bandierina del punto di raccolta e del presidio (`rflag`,
+`bflag`: a colori, animate), che l'editor usa per le partenze (§9.196).
+Mandato il confronto all'autore; il pulsante resta com'e' finche' non
+sceglie.
+
+*Fatto:* il riquadro aperto va da W-520 a sinistra e i pulsanti in alto a
+sinistra (costruzione, produzione, comportamento) arrivano a 770 px
+(`TOP_BUTTONS_RIGHT`, §9.27): sotto 1290 px di larghezza si toccano (anche a
+1280). Su questi schermi la partita comincia col riquadro chiuso nel suo
+pulsante (endgame.js `objOverlaps`, nel Create di objective_button: nella
+campagna e nella schermaglia, che ora mette g.obj = 1 prima di crearlo). La
+vista prende la sua misura dopo la room (app.js resize), quindi si guarda la
+larghezza della finestra, la stessa. g.obj e' dell'interfaccia (UI_GLOBALS):
+nella partita a due ognuno ha il suo. Aprirlo resta possibile (pulsante, O,
+pausa).
+
+*Verifiche:* nel browser match e lvl03: a 1280 chiuso, a 1300, 1600 e 1920
+aperto; `npm test` (222); hintgap e pausevol. (ui.mjs fallisce per le
+sovrapposizioni dei testi dei crediti anche senza questa modifica: non
+nella CI.)

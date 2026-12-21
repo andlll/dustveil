@@ -167,8 +167,8 @@ export function skirmishStart(world, g, manager, fog, cam, params, starts) {
     world.create("sk_nebbia", x, y);
     world.create("sk_nebbia", world.roomW - x, world.roomH - y);
   }
+  g.obj = 1; // (§9.352: prima del pulsante, che lo chiude sugli schermi stretti)
   world.create("objective_button", 0, 0);
-  g.obj = 1;
   // nebbia
   if (params.fog === "none") g.fogville = 0;
   if (params.fog === "explored") fog.explored.fill(255);

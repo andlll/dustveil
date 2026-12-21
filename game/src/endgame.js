@@ -557,9 +557,22 @@ export function objectiveRect(w, W) {
   return w.g.obj === 1 ? w._objBox || null : OBJ_BTN(W);
 }
 
+// [§9.352, richiesta dell'autore: "se il gioco ha una risoluzione tale per cui
+// ci sia un overlap tra obiettivi e pulsanti a sinistra facciamo che di
+// default parte gia' collassato"] il riquadro aperto (da W-520) arriverebbe
+// sopra i pulsanti in alto a sinistra (fino a TOP_BUTTONS_RIGHT): sotto 1290
+// px di larghezza la partita comincia col riquadro chiuso nel suo pulsante
+export const objOverlaps = (W) => W - 520 < TOP_BUTTONS_RIGHT;
+
 export function objectiveButton() {
   return {
-    create(i) { i.sprite_index = null; },
+    create(i, w) {
+      i.sprite_index = null;
+      // (§9.352; g.obj e' dell'interfaccia, UI_GLOBALS. La vista prende la
+      // sua misura dopo la room, app.js resize: intanto quella della finestra)
+      const W = (w.cam && w.cam.cssW) || (typeof window !== "undefined" ? window.innerWidth : 0);
+      if (W && objOverlaps(W)) w.g.obj = 0;
+    },
     step(i, w) {
       if (w._stepNo % OBJ_EVERY !== 0) return;
       const g = w.g;
