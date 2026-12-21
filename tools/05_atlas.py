@@ -548,7 +548,8 @@ MM_ICONS = ["ico_casa", "ico_caserma", "ico_stalla", "ico_castello", "ico_chiesa
             "ico_torre", "ico_centro", "ico_corn", "ico_omino", "ico_guerriero", "ico_picchiere", "ico_arciere",
             "ico_cavaliere", "ico_catapulta", "ico_ariete",
             "ico_battle",  # [§9.110] l'allarme di battaglia, colorato di arancione dalla minimappa
-            "ico_miniera", "ico_stone", "ico_ruin"]  # [§9.110] le risorse
+            "ico_miniera", "ico_stone", "ico_ruin",  # [§9.110] le risorse
+            "ico_gate"]  # [§9.349] le porte delle mura nuove (la saracinesca dell'autore, §9.346: nuovi.replaced)
 MM_SIDE = 32
 
 

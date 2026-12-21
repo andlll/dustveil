@@ -19954,3 +19954,51 @@ presidiata e, sulla torretta nemica, che un arciere nemico vicino entri
 torretta vista, e che vada giu' quando l'arciere esce; salvataggio e
 caricamento identici. `npm test` (220); nel browser cinta, enemygarrison,
 garrison, selstuck.
+
+### 9.349 Le mura nuove nella minimappa: onda quadra la pietra, dritta la palizzata
+
+*Richiesta:* "Nella minimappa come vengono rappresentate le nuove mura? Solo
+con una linea?" Non c'erano proprio: i pezzi delle mura nuove (cinta.js)
+non hanno sprite (`sprite_index` null, le disegna la rete) e la minimappa
+salta gli edifici senza sprite; disegnava a linee solo le mura vecchie
+(`mura_*`, `porta_*`). Proposta una linea per tratto, un quadratino per le
+torrette, la porta come interruzione; l'autore: "Secondo me possiamo tenere
+una linea tipo grecata per le mura in pietra e dritta per quelle in legno",
+poi "Si farei l'onda simmetrica con i denti uguale da entrambe le parti come
+il passo dei merli. Le porte le rappresenterei col simbolo della porta come
+facciamo con gli altri edifici". (Al "No però aspetta quello è il simbolo
+vecchio della porta": l'icona della minimappa viene dalla saracinesca
+dell'autore, §9.346, perche' 05_atlas.py prende le sagome delle icone
+sostituite dal disegno nuovo, `nuovi.replaced`, §9.229; la porta a battenti
+vecchia era solo l'immagine del progetto aperta per controllo.)
+
+*Fatto:* minimap.js `drawCinta` (manager.js la chiama prima degli altri
+edifici; nel giro degli edifici i pezzi delle mura nuove si saltano):
+- i tratti di pietra un'onda quadra centrata sull'asse (`wallWave`): denti
+  larghi quanto i vuoti e alti quanto larghi, 3 px della minimappa
+  (`MM.wallTooth`) a ogni zoom, alternati sopra e sotto; il loro numero
+  arrotondato perche' ogni tratto cominci e finisca sull'asse, alla
+  torretta. Spessore 1 px coi capi quadri (niente buchi agli angoli);
+- la palizzata di legno una linea dritta: quando ci sara' (ora e' un
+  segnaposto, §9.346), il pezzo dira' il materiale in `mat: "legno"`, come
+  l'interruttore dell'editor (`isWoodWall`);
+- le torrette il rombo della loro base (turretFoot) in scala, almeno 2 px
+  di mezza larghezza (`MM.turretMin`); le porte l'icona `mm_gate` (la
+  saracinesca, in tools/05_atlas.py `MM_ICONS`), grande come le altre
+  icone degli edifici; torrette e porte sopra i tratti;
+- i colori come gli altri edifici: la parte (marroni i tuoi, blu i nemici;
+  nella partita a due dalla parte di chi guarda), bianchi i tuoi
+  selezionati, i cantieri piu' trasparenti, i nemici solo se gia' visti;
+- tagliate lungo il bordo arrotondato della minimappa come le mura vecchie
+  (§9.266), ma in ogni direzione: `clipSegRR` (la figura e' convessa: la
+  parte dentro e' un tratto solo, cercato a campioni e chiuso per
+  bisezione).
+
+*Verifiche:* minimap.test.mjs: l'onda (simmetrica, denti larghi quanto i
+vuoti, dall'asse all'asse, anche in diagonale), la palizzata dritta, il
+taglio obliquo (uguale a clipWallRR sulle dritte, sull'angolo i capi sulla
+curva) e il disegno con una draw finta (pietra a onda, legno una linea,
+cantiere trasparente, nemico non visto assente, torretta selezionata
+bianca, porta `mm_gate`, torrette sopra i tratti). `npm test` (221); nel
+browser minimap e cinta; una schermata con una cinta rossa e una blu, con
+le porte.

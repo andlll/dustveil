@@ -14,7 +14,7 @@ import { overcastStep } from "./ambience.js";
 import { rainGap } from "./skirmish.js";
 import { ZOOM_MIN, ZOOM_MAX } from "./camera.js";
 import { alarmZones, alarmBlink, drawAlarms } from "./attackalarm.js";
-import { MM, drawWater, drawMountains, drawIcon, isWall, drawExplored, viewRadii, clampSz, drawRally, drawObjectives, sideColours, mmRadius, clipWallRR } from "./minimap.js";
+import { MM, drawWater, drawMountains, drawIcon, isWall, drawExplored, viewRadii, clampSz, drawRally, drawObjectives, sideColours, mmRadius, clipWallRR, drawCinta } from "./minimap.js";
 import { objectiveMarks } from "./levels.js";
 import { fogActive } from "./fog.js";
 import { dsin } from "./dmath.js"; // §9.152
@@ -616,6 +616,8 @@ export class Manager {
     };
     // gli edifici, poi le unita'; i nemici solo se visibili (nebbia)
     const [mine, theirs] = sideColours(world); // §9.156: il blu vede blu i suoi
+    // [§9.349] le mura nuove (cinta.js): tratti, torrette e porte, sotto le unita'
+    drawCinta(d, world, ox, oy, sz, [ox, oy, ox + mw, oy + mh], mine, theirs);
     for (const [who, col, needVisible] of [["ally_build", mine, false], ["enemy_build", theirs, true],
                                            ["ally_unit", mine, false], ["enemy_unit", theirs, true]]) {
       for (const i of world.all(who)) {
@@ -623,7 +625,7 @@ export class Manager {
         // [§9.110] gli oggetti senza sprite no: cc_barn (il deposito del cibo
         // del centro, invisibile: col suo nome dava al centro anche l'icona
         // del mulino) e i pezzi invisibili delle mura (oodl, oval...)
-        if (!i.sprite_index) continue;
+        if (!i.sprite_index || i.ck) continue; // (§9.349: le mura nuove sopra, drawCinta)
         // [§9.114, decisione dell'autore] i tuoi selezionati bianchi (prima
         // un anello bianco attorno: non convinceva); anche mura e porte
         const sel = who.startsWith("ally") && i.selected === 1;
