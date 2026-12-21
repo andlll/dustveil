@@ -3,7 +3,8 @@
 //                 col tasto S) paga la pietra e lascia 2 cantieri di muro e 3
 //                 di torretta; 4 civili li finiscono
 //   porta       = la porta sul primo tratto lo divide (due pezzi e la porta),
-//                 paga l'oro; si apre (fotogramma 9) con un alleato vicino e
+//                 paga l'oro; [§9.353] e' un cantiere col varco chiuso,
+//                 disegnato a tre stadi, che i civili finiscono; si apre (fotogramma 9) con un alleato vicino e
 //                 si richiude (0) quando se ne va; [§9.345] un cavaliere
 //                 che le arriva incontro la trova tutta su (9) a 50 px
 //                 dalla linea della porta (prima ci passava sotto a meta')
@@ -15,6 +16,11 @@
 //                 a torretta vista, e va giu' quando l'arciere esce
 //   terreno     = [§9.338] su montagne e fiumi la linea non si puo' costruire,
 //                 sull'erba libera si'
+//   annulla     = [§9.353] Canc sul cantiere di una porta: l'oro torna e il
+//                 tratto torna un pezzo solo
+//   varianti    = [§9.353] gli stendardi rossi e blu sulla faccia esterna,
+//                 i danni (sotto il 60 e il 30%), la torretta rovinata sotto
+//                 il 50% (sempre la stessa), la faccia interna uguale
 //   salvataggio = mura rosse e blu (anche coi cantieri) salvate e ricaricate:
 //                 lo stato identico, 500 passi dopo nessun errore e le
 //                 maschere tutte risolte
@@ -62,10 +68,24 @@ const r = await page.evaluate(async () => {
   // la porta sul primo tratto
   const m = [...w.all("cinta_muro")].sort((a, b) => a.x - b.x)[0];
   const gold0 = G.g.gold;
-  w.act("cinta_porta", { id: m.id, t: 0.5 });
+  w.act("cinta_porta", { id: m.id, t: 0.5, ids: civ.map((c) => c.id), mx: m.x, my: m.y });
   G.advance(2);
+  { // [§9.353] il cantiere della porta: il varco chiuso, tre disegni
+    const f = [...w.all("cinta_porta_fond")][0];
+    const cell = () => p.costAt(Math.floor(f.x / 32), Math.floor(f.y / 32));
+    out.gateFond = [!!f, cell(), [], 0];
+    let k = 0, last = null;
+    while (f.alive && k < 20000) {
+      const l = G.cinta.look(f);
+      if (l && l.spr !== last) { out.gateFond[2].push(l.spr.replace(/^cinta_porta_\w+?_(est|int)_/, "")); last = l.spr; }
+      G.advance(10); k += 10;
+    }
+    out.gateFond[3] = k;
+    for (const c of civ) if (c.alive) w.setPos(c, c.x, c.y + 1200); // (i costruttori lontani: vicini la terrebbero aperta)
+    G.advance(60);
+  }
   const gate = [...w.all("cinta_porta")][0];
-  out.gate = [!!gate, gold0 - G.g.gold, w.number("cinta_muro")];
+  out.gate = [!!gate, gold0 - G.g.gold, w.number("cinta_muro"), gate && p.costAt(Math.floor(gate.x / 32), Math.floor(gate.y / 32))];
   const u = w.create("ally_warrior", gate.x, gate.y + 60);
   G.advance(60);
   out.near = gate.frame;
@@ -82,6 +102,23 @@ const r = await page.evaluate(async () => {
     out.gallop = [gate.frame, k];
     w.destroy(c);
     G.advance(120);
+  }
+  { // [§9.353] Canc sul cantiere di una porta: l'oro torna, il tratto intero
+    const m3 = [...w.all("cinta_muro")].sort((a, b) => b.x - a.x)[0], n0 = w.number("cinta_muro"), g0 = G.g.gold;
+    w.act("cinta_porta", { id: m3.id, t: 0.5 });
+    G.advance(2);
+    const f = [...w.all("cinta_porta_fond")][0];
+    const mid = [w.number("cinta_muro"), g0 - G.g.gold];
+    f.selected = 1;
+    w.fire(f, "keyPress46");
+    G.advance(2);
+    out.cancel = [mid, w.number("cinta_muro") - n0, G.g.gold - g0, w.number("cinta_porta_fond")];
+  }
+  { // [§9.353] le varianti: stendardi, danni, rovine
+    const pc = [...w.all("cinta_muro")][0], tt = [...w.all("cinta_torre")][0], L = (i) => (G.cinta.look(i) || {}).spr;
+    const at = (i, f) => { i.life = Math.round(i.slife * f); w.cintaVer = (w.cintaVer | 0) + 1; return L(i); };
+    out.looks = { muro: [at(pc, 1), at(pc, 0.5), at(pc, 0.2)], torre: [at(tt, 1), at(tt, 0.4), at(tt, 0.3)] };
+    at(pc, 1); at(tt, 1);
   }
   // la torretta a meta' del secondo tratto
   const m2 = [...w.all("cinta_muro")].sort((a, b) => b.x - a.x)[0];
@@ -124,6 +161,11 @@ const r = await page.evaluate(async () => {
     out.enemyGarrison = [k, hidden, shown, bt.npresidio, flagAt("flag_b", bt.x, bt.y - 140)];
     bt.life = bt.slife;
     G.advance(5);
+    const bm = [...w.all("enemy_cinta_muro")][0], L = (i) => (G.cinta.look(i) || {}).spr;
+    out.looks.blu = [L(bt), L(bm)];
+    bm.life = Math.round(bm.slife * 0.5);
+    out.looks.blu.push(L(bm));
+    bm.life = bm.slife;
   }
   out.json = JSON.stringify(G.capture().state);
   out.n = w.number("cinta");
@@ -141,7 +183,12 @@ const after = await page.evaluate(() => {
 });
 const checks = {
   costruzione: r.paid > 0 && r.fonds[0] === 2 && r.fonds[1] === 3 && r.built[0] === 2 && r.built[1] === 3,
-  porta: r.gate[0] && r.gate[1] === 100 && r.gate[2] === 3 && r.near === 9 && r.away === 0 && r.gallop[0] === 9 && r.gallop[1] < 400,
+  porta: r.gate[0] && r.gate[1] === 100 && r.gate[2] === 3 && r.gate[3] < 1000 && r.gateFond[0] && r.gateFond[1] >= 1000
+    && r.gateFond[2].join() === "c1,c2,c3" && r.gateFond[3] < 20000 && r.near === 9 && r.away === 0 && r.gallop[0] === 9 && r.gallop[1] < 400,
+  annulla: r.cancel[0][0] >= 3 && r.cancel[0][1] === 100 && r.cancel[1] === 0 && r.cancel[2] === 0 && r.cancel[3] === 0,
+  varianti: /_est_rosso$/.test(r.looks.muro[0]) && /_est_rosso_d1$/.test(r.looks.muro[1]) && /_est_rosso_d2$/.test(r.looks.muro[2])
+    && r.looks.torre[0] === "cinta_torre_rosso" && /^cinta_torre_rosso_r[12]$/.test(r.looks.torre[1]) && r.looks.torre[1] === r.looks.torre[2]
+    && r.looks.blu[0] === "cinta_torre_blu" && /_int$/.test(r.looks.blu[1]) && /_int_d1$/.test(r.looks.blu[2]),
   torretta: r.turret[0] === 4 && r.turret[1] === 1,
   presidio: r.garrison[0] && r.garrison[1] === 1 && r.garrison[2],
   presidioNemico: r.enemyGarrison[0] < 3000 && r.enemyGarrison[1] !== true && r.enemyGarrison[2] && r.enemyGarrison[3] === 0 && !r.enemyGarrison[4],
@@ -149,7 +196,7 @@ const checks = {
   salvataggio: (r.json === back || console.log("stato diverso")) && after.n === r.n && after.masks,
   errori: errs.length === 0,
 };
-console.log(JSON.stringify({ paid: r.paid, fonds: r.fonds, built: r.built, gate: r.gate, near: r.near, away: r.away, gallop: r.gallop, turret: r.turret,
+console.log(JSON.stringify({ paid: r.paid, fonds: r.fonds, built: r.built, gate: r.gate, gateFond: r.gateFond, cancel: r.cancel, looks: r.looks, near: r.near, away: r.away, gallop: r.gallop, turret: r.turret,
                              garrison: r.garrison, enemyGarrison: r.enemyGarrison, terrain: r.terrain, n: r.n, after, errs: errs.slice(0, 3) }));
 console.log(JSON.stringify(checks));
 await browser.close();

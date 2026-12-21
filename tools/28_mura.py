@@ -283,7 +283,7 @@ def main():
     geo["torre"] = {"sprite": "cinta_torre", "size": list(tur.shape[1::-1]), "tc": list(TC)}
     sprites = OrderedDict()
     sprites["cinta_torre"] = {"origin": [round(TC[0]), round(TC[1])], "gruppo": "edifici"}
-    sprites["cinta_torre_ombra"] = {"origin": [round(TC[0]), round(TC[1])], "gruppo": "edifici"}
+    sprites["cinta_torre_ombra"] = {"origin": [round(TC[0]), round(TC[1])], "gruppo": "ombre"}
     gw = OrderedDict()
     for name in sorted(walls):
         a = walls[name]
@@ -309,7 +309,7 @@ def main():
         elif os.path.exists(os.path.join(DST, "cinta_%s_testa.png" % name)):
             os.remove(os.path.join(DST, "cinta_%s_testa.png" % name))
         for s in ["cinta_" + name, "cinta_%s_ombra" % name] + (["cinta_%s_testa" % name] if has_testa else []):
-            sprites[s] = {"origin": [0, 0], "gruppo": "edifici"}
+            sprites[s] = {"origin": [0, 0], "gruppo": "ombre" if s.endswith("_ombra") else "edifici"}  # (§9.353)
         gw[name] = {"size": [a.shape[1], a.shape[0]], "cl": r1(cl), "cr": r1(cr), "theta": round(math.degrees(th), 2),
                     "ref": r1(scr(ref)), "testa": has_testa, "removed": int(removed.sum()) if has_testa else 0}
         print(name, a.shape[1::-1], "angolo a terra %.2f" % math.degrees(th), "fronte %.0f px a terra" %
@@ -335,7 +335,7 @@ def main():
             save(Ls[k], "cinta_porta_%s_ombra_%02d" % (name, k))
         sprites["cinta_porta_" + name] = {"origin": [0, 0], "gruppo": "edifici",
                                           "fotogrammi": ["cinta_porta_%s_%02d" % (name, k) for k in range(11)]}
-        sprites["cinta_porta_%s_ombra" % name] = {"origin": [0, 0], "gruppo": "edifici",
+        sprites["cinta_porta_%s_ombra" % name] = {"origin": [0, 0], "gruppo": "ombre",
                                                   "fotogrammi": ["cinta_porta_%s_ombra_%02d" % (name, k) for k in range(11)]}
         slope = front(walls[name])[0][0]
         p, cl, cr = front(fr[0], slope=slope, pct=85, tol=4)

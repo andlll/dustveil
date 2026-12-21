@@ -66,9 +66,64 @@ export function wallName(ax, ay, bx, by, face) {
 // Le istanze (o i record dell'anteprima) come record: k "t" torretta, "m"
 // pezzo, "g" porta; prog la costruzione (0-1).
 export function asRecord(i) {
-  return i.ck === "t" ? { k: "t", inst: i, x: i.x, y: i.y, prog: i.fondazione === 1 ? i.life / i.slife : 1 }
-    : { k: i.ck, inst: i, ax: i.ax, ay: i.ay, bx: i.bx, by: i.by, mname: i.mname, frame: i.frame || 0,
+  const side = sideOfObject(i.object);
+  return i.ck === "t" ? { k: "t", inst: i, x: i.x, y: i.y, side, prog: i.fondazione === 1 ? i.life / i.slife : 1 }
+    : { k: i.ck, inst: i, ax: i.ax, ay: i.ay, bx: i.bx, by: i.by, mname: i.mname, frame: i.frame || 0, side,
         prog: i.fondazione === 1 ? i.life / i.slife : 1 };
+}
+
+// ------------------------------------------------- le varianti del disegno
+
+// [STUDIO.md §9.353, disegni e richieste dell'autore] Le varianti:
+// - la parte (gli stendardi): rossa il giocatore, blu il nemico (e il
+//   secondo giocatore, p2_); sulla faccia esterna dei pezzi e sulla
+//   torretta; la faccia interna e' uguale per tutti;
+// - i danni dei pezzi: fra il 30 e il 60% della vita il primo (_d1), sotto
+//   il 30% il secondo (_d2); la torretta sotto il 50% e' una rovina, una
+//   delle due (_r1, _r2) scelta una volta per torretta dalla sua posizione;
+//   le porte niente danni;
+// - i cantieri: un disegno per terzo della costruzione (_c1 fino a un
+//   terzo, _c2 fino a due terzi, _c3 fino alla fine), uguali per le due
+//   parti, ognuno con la sua ombra.
+export const sideOfObject = (o) => (o && (o.startsWith("enemy_") || o.startsWith("p2_")) ? "blu" : "rosso");
+const sideOf = (r) => (r.side === "blue" || r.side === "blu" ? "blu" : r.side === "red" || r.side === "rosso" ? "rosso"
+  : sideOfObject(r.inst && r.inst.object));
+export const stageOf = (prog) => (prog < 1 / 3 ? 1 : prog < 2 / 3 ? 2 : 3);
+const hpOf = (r) => (r.inst && r.inst.slife ? r.inst.life / r.inst.slife : 1);
+export const damageOf = (hp) => (hp < 0.3 ? 2 : hp < 0.6 ? 1 : 0);
+export const ruinOf = (x, y) => 1 + ((Math.round(x) * 31 + Math.round(y) * 17) & 1);
+// la variante c'e' nell'atlante? (se no il disegno di base)
+const has = (assets, name) => !!(assets && assets.frame && assets.frame(name, 0));
+
+// i nomi da disegnare: { spr, shadow } della torretta
+export function turretLook(t, assets) {
+  if (t.prog < 1) {
+    const c = "cinta_torre_c" + stageOf(t.prog);
+    if (has(assets, c)) return { spr: c, shadow: c + "_ombra" };
+    return { spr: "cinta_torre", shadow: "cinta_torre_ombra" };
+  }
+  const side = sideOf(t), hp = hpOf(t);
+  if (hp < 0.5) {
+    const n = "cinta_torre_" + side + "_r" + ruinOf(t.x, t.y);
+    if (has(assets, n)) return { spr: n, shadow: n + "_ombra" };
+  }
+  const n = "cinta_torre_" + side;
+  return { spr: has(assets, n) ? n : "cinta_torre", shadow: "cinta_torre_ombra" };
+}
+// del pezzo o della porta: { spr, testa, shadow, frames } (frames: la
+// saracinesca, solo la porta finita)
+export function pieceLook(rec, assets) {
+  const g = rec.geo;
+  if (rec.prog < 1) {
+    const c = g.spr + "_c" + stageOf(rec.prog);
+    if (has(assets, c)) return { spr: c, testa: g.testa ? c + "_testa" : null, shadow: c + "_ombra", frames: false };
+    return { spr: g.spr, testa: g.testa, shadow: g.shadow, frames: rec.k === "g" };
+  }
+  if (rec.k === "g") return { spr: g.spr, testa: null, shadow: g.shadow, frames: true };
+  const d = damageOf(hpOf(rec)), est = rec.mname.endsWith("_est");
+  const suf = (est ? "_" + sideOf(rec) : "") + (d ? "_d" + d : "");
+  if (!suf || !has(assets, g.spr + suf)) return { spr: g.spr, testa: g.testa, shadow: g.shadow, frames: false };
+  return { spr: g.spr + suf, testa: g.testa ? g.spr + suf + "_testa" : null, shadow: g.shadow, frames: false };
 }
 
 // La rete dei giunti: le torrette per nodo, le testate delle porte, chi
@@ -253,10 +308,6 @@ export function drawClipped(r, assets, name, index, ox, oy, P, rgba) {
   }
 }
 
-// la parte della tela ancora da costruire non si vede (il cantiere cresce
-// dal basso): il taglio orizzontale
-const growPlane = (geo, prog) => [0, 1, geo.oy + (1 - Math.max(0, Math.min(1, prog))) * geo.h];
-
 // I pezzi da disegnare fra le istanze (world.drawExtras): { depth, inst, x,
 // y, fn }. colour, alpha: dell'anteprima (bianca o rossa, mezza trasparente)
 export function drawItems(net, assets, view, out = [], colour = 0xffffff, alpha = 1) {
@@ -265,15 +316,14 @@ export function drawItems(net, assets, view, out = [], colour = 0xffffff, alpha 
     return k !== 1 ? shadeColor(c, k) : c;
   };
   const inView = (b) => b[2] > view[0] && b[0] < view[2] && b[3] > view[1] && b[1] < view[3];
+  // (§9.353: niente piu' fantasma e crescita dal basso per i cantieri: i
+  // disegni dei tre stadi)
   for (const t of net.turrets.values()) {
     if (!inView(t.box)) continue;
-    const prog = t.prog, tc = G.torre.tc, ox = t.cx - tc[0], oy = t.cy - tc[1], sz = G.torre.size;
-    let P = rectPoly(ox, oy, ox + sz[0], oy + sz[1]);
-    if (prog < 1) P = clipPoly(P, ...growPlane({ oy, h: sz[1] }, prog));
-    const c = col(t, alpha), ghost = col(t, alpha * 0.25), full = rectPoly(ox, oy, ox + sz[0], oy + sz[1]);
+    const tc = G.torre.tc, ox = t.cx - tc[0], oy = t.cy - tc[1], sz = G.torre.size;
+    const P = rectPoly(ox, oy, ox + sz[0], oy + sz[1]), c = col(t, alpha);
     out.push({ depth: t.depth, inst: t.inst, x: t.cx, y: t.cy, fn: (r) => {
-      if (prog < 1) drawClipped(r, assets, "cinta_torre", 0, ox, oy, full, ghost(r.shade));
-      if (P.length >= 3) drawClipped(r, assets, "cinta_torre", 0, ox, oy, P, c(r.shade));
+      drawClipped(r, assets, turretLook(t, assets).spr, 0, ox, oy, P, c(r.shade));
     } });
   }
   for (const rec of net.recs) {
@@ -281,20 +331,15 @@ export function drawItems(net, assets, view, out = [], colour = 0xffffff, alpha 
     if (!g || rec.k === "t") continue;
     const box = [g.ox, g.oy, g.ox + g.w, g.oy + g.h];
     if (!inView(box)) continue;
-    const grow = rec.prog < 1 ? growPlane(g, rec.prog) : null;
-    const c = col(rec, alpha), ghost = col(rec, alpha * 0.25);
-    const frame = rec.k === "g" ? 1 + Math.max(0, Math.min(9, Math.round(rec.frame))) : 0;
+    const c = col(rec, alpha), look = pieceLook(rec, assets);
+    const frame = look.frames ? 1 + Math.max(0, Math.min(9, Math.round(rec.frame))) : 0;
     for (const s of g.strips) {
-      const P = grow ? clipPoly(s.poly, ...grow) : s.poly;
-      const mid = s.poly[0];
+      const P = s.poly, mid = P[0];
       out.push({ depth: s.depth, inst: rec.inst, x: mid[0], y: mid[1], fn: (r) => {
         const k = c(r.shade);
-        if (grow) drawClipped(r, assets, g.spr, 0, g.ox, g.oy, s.poly, ghost(r.shade));
-        if (P.length >= 3) {
-          drawClipped(r, assets, g.spr, 0, g.ox, g.oy, P, k);
-          if (rec.k === "g") drawClipped(r, assets, g.spr, frame, g.ox, g.oy, P, k);
-          if (g.testa) drawClipped(r, assets, g.testa, 0, g.ox, g.oy, P, k);
-        }
+        drawClipped(r, assets, look.spr, 0, g.ox, g.oy, P, k);
+        if (frame) drawClipped(r, assets, look.spr, frame, g.ox, g.oy, P, k);
+        if (look.testa) drawClipped(r, assets, look.testa, 0, g.ox, g.oy, P, k);
       } });
     }
   }
@@ -305,24 +350,26 @@ export function drawItems(net, assets, view, out = [], colour = 0xffffff, alpha 
 // finestra del pezzo); fn(r) disegna
 export function shadowItems(net, assets, view, out = []) {
   const inView = (b) => b[2] > view[0] && b[0] < view[2] && b[3] > view[1] && b[1] < view[3];
+  // (§9.353: i cantieri hanno le ombre dei loro stadi)
+  const c = packColor(0xffffff, 1);
   for (const t of net.turrets.values()) {
-    if (!inView(t.box) || t.prog < 0.5) continue;
+    if (!inView(t.box)) continue;
     const tc = G.torre.tc, ox = t.cx - tc[0], oy = t.cy - tc[1], sz = G.torre.size;
-    const c = packColor(0xffffff, Math.min(1, (t.prog - 0.5) * 2));
-    out.push({ inst: t.inst, fn: (r) => drawClipped(r, assets, "cinta_torre_ombra", 0, ox, oy, rectPoly(ox - 400, oy, ox + sz[0] + 400, oy + sz[1] + 400), c) });
+    const sh = turretLook(t, assets).shadow;
+    out.push({ inst: t.inst, fn: (r) => drawClipped(r, assets, sh, 0, ox, oy, rectPoly(ox - 400, oy, ox + sz[0] + 400, oy + sz[1] + 400), c) });
   }
   for (const rec of net.recs) {
     const g = rec.geo;
-    if (!g || rec.k === "t" || rec.prog < 0.5) continue;
+    if (!g || rec.k === "t") continue;
     const box = [g.ox - 200, g.oy, g.ox + g.w + 200, g.oy + g.h + 200];
     if (!inView(box)) continue;
     let P = rectPoly(g.ox, g.oy, g.ox + g.w, g.oy + g.h);
     for (const [nx, ny, c] of g.planes) P = clipPoly(P, nx, ny, c);
-    const c = packColor(0xffffff, Math.min(1, (rec.prog - 0.5) * 2));
-    const frame = rec.k === "g" ? 1 + Math.max(0, Math.min(9, Math.round(rec.frame))) : -1;
+    const look = pieceLook(rec, assets);
+    const frame = look.frames ? 1 + Math.max(0, Math.min(9, Math.round(rec.frame))) : -1;
     out.push({ inst: rec.inst, fn: (r) => {
-      drawClipped(r, assets, g.shadow, 0, g.ox, g.oy, P, c);
-      if (frame > 0) drawClipped(r, assets, g.shadow, frame, g.ox, g.oy, P, c);
+      drawClipped(r, assets, look.shadow, 0, g.ox, g.oy, P, c);
+      if (frame > 0) drawClipped(r, assets, look.shadow, frame, g.ox, g.oy, P, c);
     } });
   }
   return out;

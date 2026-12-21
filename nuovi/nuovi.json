@@ -1684,7 +1684,7 @@
     },
     "cinta_torre_ombra": {
       "origin": [60, 164],
-      "gruppo": "edifici"
+      "gruppo": "ombre"
     },
     "cinta_m30_est": {
       "origin": [0, 0],
@@ -1692,7 +1692,7 @@
     },
     "cinta_m30_est_ombra": {
       "origin": [0, 0],
-      "gruppo": "edifici"
+      "gruppo": "ombre"
     },
     "cinta_m30_int": {
       "origin": [0, 0],
@@ -1700,7 +1700,7 @@
     },
     "cinta_m30_int_ombra": {
       "origin": [0, 0],
-      "gruppo": "edifici"
+      "gruppo": "ombre"
     },
     "cinta_m65_est": {
       "origin": [0, 0],
@@ -1708,7 +1708,7 @@
     },
     "cinta_m65_est_ombra": {
       "origin": [0, 0],
-      "gruppo": "edifici"
+      "gruppo": "ombre"
     },
     "cinta_m65_est_testa": {
       "origin": [0, 0],
@@ -1720,7 +1720,7 @@
     },
     "cinta_m65_int_ombra": {
       "origin": [0, 0],
-      "gruppo": "edifici"
+      "gruppo": "ombre"
     },
     "cinta_m65_int_testa": {
       "origin": [0, 0],
@@ -1732,7 +1732,7 @@
     },
     "cinta_m8_est_ombra": {
       "origin": [0, 0],
-      "gruppo": "edifici"
+      "gruppo": "ombre"
     },
     "cinta_m8_est_testa": {
       "origin": [0, 0],
@@ -1744,7 +1744,7 @@
     },
     "cinta_m8_int_ombra": {
       "origin": [0, 0],
-      "gruppo": "edifici"
+      "gruppo": "ombre"
     },
     "cinta_m8_int_testa": {
       "origin": [0, 0],
@@ -1756,7 +1756,7 @@
     },
     "cinta_p30_est_ombra": {
       "origin": [0, 0],
-      "gruppo": "edifici"
+      "gruppo": "ombre"
     },
     "cinta_p30_int": {
       "origin": [0, 0],
@@ -1764,7 +1764,7 @@
     },
     "cinta_p30_int_ombra": {
       "origin": [0, 0],
-      "gruppo": "edifici"
+      "gruppo": "ombre"
     },
     "cinta_p65_est": {
       "origin": [0, 0],
@@ -1772,7 +1772,7 @@
     },
     "cinta_p65_est_ombra": {
       "origin": [0, 0],
-      "gruppo": "edifici"
+      "gruppo": "ombre"
     },
     "cinta_p65_est_testa": {
       "origin": [0, 0],
@@ -1784,7 +1784,7 @@
     },
     "cinta_p65_int_ombra": {
       "origin": [0, 0],
-      "gruppo": "edifici"
+      "gruppo": "ombre"
     },
     "cinta_p65_int_testa": {
       "origin": [0, 0],
@@ -1796,7 +1796,7 @@
     },
     "cinta_p8_est_ombra": {
       "origin": [0, 0],
-      "gruppo": "edifici"
+      "gruppo": "ombre"
     },
     "cinta_p8_est_testa": {
       "origin": [0, 0],
@@ -1808,7 +1808,7 @@
     },
     "cinta_p8_int_ombra": {
       "origin": [0, 0],
-      "gruppo": "edifici"
+      "gruppo": "ombre"
     },
     "cinta_p8_int_testa": {
       "origin": [0, 0],
@@ -1833,7 +1833,7 @@
     },
     "cinta_porta_m30_est_ombra": {
       "origin": [0, 0],
-      "gruppo": "edifici",
+      "gruppo": "ombre",
       "fotogrammi": [
         "cinta_porta_m30_est_ombra_00",
         "cinta_porta_m30_est_ombra_01",
@@ -1867,7 +1867,7 @@
     },
     "cinta_porta_m30_int_ombra": {
       "origin": [0, 0],
-      "gruppo": "edifici",
+      "gruppo": "ombre",
       "fotogrammi": [
         "cinta_porta_m30_int_ombra_00",
         "cinta_porta_m30_int_ombra_01",
@@ -1901,7 +1901,7 @@
     },
     "cinta_porta_m65_est_ombra": {
       "origin": [0, 0],
-      "gruppo": "edifici",
+      "gruppo": "ombre",
       "fotogrammi": [
         "cinta_porta_m65_est_ombra_00",
         "cinta_porta_m65_est_ombra_01",
@@ -1935,7 +1935,7 @@
     },
     "cinta_porta_m65_int_ombra": {
       "origin": [0, 0],
-      "gruppo": "edifici",
+      "gruppo": "ombre",
       "fotogrammi": [
         "cinta_porta_m65_int_ombra_00",
         "cinta_porta_m65_int_ombra_01",
@@ -1969,7 +1969,7 @@
     },
     "cinta_porta_m8_est_ombra": {
       "origin": [0, 0],
-      "gruppo": "edifici",
+      "gruppo": "ombre",
       "fotogrammi": [
         "cinta_porta_m8_est_ombra_00",
         "cinta_porta_m8_est_ombra_01",
@@ -2003,7 +2003,7 @@
     },
     "cinta_porta_m8_int_ombra": {
       "origin": [0, 0],
-      "gruppo": "edifici",
+      "gruppo": "ombre",
       "fotogrammi": [
         "cinta_porta_m8_int_ombra_00",
         "cinta_porta_m8_int_ombra_01",
@@ -2037,7 +2037,7 @@
     },
     "cinta_porta_p30_est_ombra": {
       "origin": [0, 0],
-      "gruppo": "edifici",
+      "gruppo": "ombre",
       "fotogrammi": [
         "cinta_porta_p30_est_ombra_00",
         "cinta_porta_p30_est_ombra_01",
@@ -2071,7 +2071,7 @@
     },
     "cinta_porta_p30_int_ombra": {
       "origin": [0, 0],
-      "gruppo": "edifici",
+      "gruppo": "ombre",
       "fotogrammi": [
         "cinta_porta_p30_int_ombra_00",
         "cinta_porta_p30_int_ombra_01",
@@ -2105,7 +2105,7 @@
     },
     "cinta_porta_p65_est_ombra": {
       "origin": [0, 0],
-      "gruppo": "edifici",
+      "gruppo": "ombre",
       "fotogrammi": [
         "cinta_porta_p65_est_ombra_00",
         "cinta_porta_p65_est_ombra_01",
@@ -2139,7 +2139,7 @@
     },
     "cinta_porta_p65_int_ombra": {
       "origin": [0, 0],
-      "gruppo": "edifici",
+      "gruppo": "ombre",
       "fotogrammi": [
         "cinta_porta_p65_int_ombra_00",
         "cinta_porta_p65_int_ombra_01",
@@ -2173,7 +2173,7 @@
     },
     "cinta_porta_p8_est_ombra": {
       "origin": [0, 0],
-      "gruppo": "edifici",
+      "gruppo": "ombre",
       "fotogrammi": [
         "cinta_porta_p8_est_ombra_00",
         "cinta_porta_p8_est_ombra_01",
@@ -2207,7 +2207,7 @@
     },
     "cinta_porta_p8_int_ombra": {
       "origin": [0, 0],
-      "gruppo": "edifici",
+      "gruppo": "ombre",
       "fotogrammi": [
         "cinta_porta_p8_int_ombra_00",
         "cinta_porta_p8_int_ombra_01",
@@ -2221,6 +2221,1271 @@
         "cinta_porta_p8_int_ombra_09",
         "cinta_porta_p8_int_ombra_10"
       ]
+    },
+    "cinta_torre_rosso_r1": {
+      "origin": [60, 164],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_torre_rosso_r1_ombra": {
+      "origin": [60, 164],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_torre_rosso_r2": {
+      "origin": [60, 164],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_torre_rosso_r2_ombra": {
+      "origin": [60, 164],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_torre_rosso": {
+      "origin": [60, 164],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_torre_blu": {
+      "origin": [60, 164],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_torre_blu_r1": {
+      "origin": [60, 164],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_torre_blu_r1_ombra": {
+      "origin": [60, 164],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_torre_blu_r2": {
+      "origin": [60, 164],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_torre_blu_r2_ombra": {
+      "origin": [60, 164],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_torre_c1": {
+      "origin": [60, 164],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_torre_c1_ombra": {
+      "origin": [60, 164],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_torre_c2": {
+      "origin": [60, 164],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_torre_c2_ombra": {
+      "origin": [60, 164],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_torre_c3": {
+      "origin": [60, 164],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_torre_c3_ombra": {
+      "origin": [60, 164],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_p30_est_rosso": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p8_est_rosso": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p8_est_rosso_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m8_est_rosso": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m8_est_rosso_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m30_est_rosso": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p30_est_rosso_d1": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p8_est_rosso_d1": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p8_est_rosso_d1_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m8_est_rosso_d1": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m8_est_rosso_d1_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m30_est_rosso_d1": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p30_est_rosso_d2": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p8_est_rosso_d2": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p8_est_rosso_d2_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m8_est_rosso_d2": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m8_est_rosso_d2_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m30_est_rosso_d2": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p65_est_rosso": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p65_est_rosso_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m65_est_rosso": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m65_est_rosso_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p65_est_rosso_d1": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p65_est_rosso_d1_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m65_est_rosso_d1": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m65_est_rosso_d1_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m65_est_rosso_d2": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m65_est_rosso_d2_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p65_est_rosso_d2": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p65_est_rosso_d2_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p30_est_blu": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p8_est_blu": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p8_est_blu_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m8_est_blu": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m8_est_blu_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m30_est_blu": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p30_est_blu_d1": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p8_est_blu_d1": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p8_est_blu_d1_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m8_est_blu_d1": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m8_est_blu_d1_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m30_est_blu_d1": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p30_est_blu_d2": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p8_est_blu_d2": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p8_est_blu_d2_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m8_est_blu_d2": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m8_est_blu_d2_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m30_est_blu_d2": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p65_est_blu": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p65_est_blu_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m65_est_blu": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m65_est_blu_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p65_est_blu_d1": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p65_est_blu_d1_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m65_est_blu_d1": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m65_est_blu_d1_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m65_est_blu_d2": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m65_est_blu_d2_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p65_est_blu_d2": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p65_est_blu_d2_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m65_int_d1": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m65_int_d1_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m30_int_d1": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m8_int_d1": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m8_int_d1_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m65_int_d2": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m65_int_d2_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m30_int_d2": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m8_int_d2": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m8_int_d2_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p8_int_d1": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p8_int_d1_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p65_int_d1": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p65_int_d1_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p30_int_d1": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p8_int_d2": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p8_int_d2_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p65_int_d2": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p65_int_d2_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p30_int_d2": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p30_est_c1": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p30_est_c1_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_p8_est_c1": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p8_est_c1_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_m8_est_c1": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m8_est_c1_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m8_est_c1_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_m30_est_c1": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m30_est_c1_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_p30_est_c2": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p30_est_c2_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_p8_est_c2": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p8_est_c2_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p8_est_c2_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_m8_est_c2": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m8_est_c2_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m8_est_c2_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_m30_est_c2": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m30_est_c2_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_p30_est_c3": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p30_est_c3_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_p8_est_c3": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p8_est_c3_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p8_est_c3_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_m8_est_c3": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m8_est_c3_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_m30_est_c3": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m30_est_c3_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_p8_int_c1": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p8_int_c1_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_p30_int_c1": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p30_int_c1_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_p65_int_c1": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p65_int_c1_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p65_int_c1_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_m65_est_c1": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m65_est_c1_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_p8_int_c2": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p8_int_c2_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_p65_int_c2": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p65_int_c2_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p65_int_c2_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_p30_int_c2": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p30_int_c2_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_m65_est_c2": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m65_est_c2_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_p8_int_c3": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p8_int_c3_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p8_int_c3_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_p65_int_c3": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p65_int_c3_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p65_int_c3_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_p30_int_c3": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p30_int_c3_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_m65_est_c3": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m65_est_c3_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_m65_int_c1": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m65_int_c1_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m65_int_c1_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_p65_est_c1": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p65_est_c1_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_m30_int_c1": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m30_int_c1_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_m8_int_c1": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m8_int_c1_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m8_int_c1_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_m65_int_c2": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m65_int_c2_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m65_int_c2_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_p65_est_c2": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p65_est_c2_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_m30_int_c2": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m30_int_c2_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_m8_int_c2": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m8_int_c2_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_m65_int_c3": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m65_int_c3_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m65_int_c3_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_p65_est_c3": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_p65_est_c3_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_m30_int_c3": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m30_int_c3_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_m8_int_c3": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m8_int_c3_testa": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_m8_int_c3_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_porta_m65_est_c3": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_porta_m65_est_c3_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_porta_p65_int_c3": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_porta_p65_int_c3_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_porta_m30_int_c3": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_porta_m30_int_c3_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_porta_p30_int_c3": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_porta_p30_int_c3_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_porta_m8_int_c3": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_porta_m8_int_c3_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_porta_p8_int_c3": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_porta_p8_int_c3_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_porta_m65_est_c1": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_porta_m65_est_c1_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_porta_p65_int_c1": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_porta_p65_int_c1_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_porta_m30_int_c1": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_porta_m30_int_c1_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_porta_p30_int_c1": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_porta_p30_int_c1_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_porta_m8_int_c1": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_porta_m8_int_c1_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_porta_p8_int_c1": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_porta_p8_int_c1_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_porta_m65_est_c2": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_porta_m65_est_c2_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_porta_p65_int_c2": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_porta_p65_int_c2_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_porta_m30_int_c2": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_porta_m30_int_c2_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_porta_p30_int_c2": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_porta_p30_int_c2_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_porta_m8_int_c2": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_porta_m8_int_c2_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_porta_p8_int_c2": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_porta_p8_int_c2_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_porta_p30_est_c3": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_porta_p30_est_c3_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_porta_m8_est_c3": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_porta_m8_est_c3_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_porta_p8_est_c3": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_porta_p8_est_c3_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_porta_m65_int_c3": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_porta_m65_int_c3_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_porta_p65_est_c3": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_porta_p65_est_c3_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_porta_m30_est_c3": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_porta_m30_est_c3_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_porta_p30_est_c1": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_porta_p30_est_c1_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_porta_m8_est_c1": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_porta_m8_est_c1_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_porta_p8_est_c1": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_porta_p8_est_c1_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_porta_m65_int_c1": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_porta_m65_int_c1_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_porta_p65_est_c1": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_porta_p65_est_c1_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_porta_m30_est_c1": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_porta_m30_est_c1_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_porta_p30_est_c2": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_porta_p30_est_c2_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_porta_m8_est_c2": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_porta_m8_est_c2_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_porta_p8_est_c2": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_porta_p8_est_c2_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_porta_m65_int_c2": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_porta_m65_int_c2_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_porta_p65_est_c2": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_porta_p65_est_c2_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
+    },
+    "cinta_porta_m30_est_c2": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "variante": true
+    },
+    "cinta_porta_m30_est_c2_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "variante": true
     }
   },
   "objects": {
@@ -4302,6 +5567,14 @@
       "depth": {"y": 0},
       "kit": false,
       "nota": "cantiere della torretta delle mura nuove (§9.337)"
+    },
+    "cinta_porta_fond": {
+      "sprite": null,
+      "parents": ["ally_fondamenta", "ally_build", "ally", "cinta"],
+      "solid": true,
+      "depth": {"y": 0},
+      "kit": false,
+      "nota": "cantiere della porta delle mura nuove (§9.353): il varco resta chiuso finche' non e' finita"
     },
     "cinta_porta": {
       "sprite": null,

@@ -128,7 +128,8 @@ function chainRecords(w, chain, faces) {
 // si disegnano solo i nuovi
 function previewItems(w, cam, virt, colour, hide = null) {
   const real = [...w.all("cinta")].filter((i) => i.ck && !(hide && hide.has(i.id))).map(asRecord);
-  const net = buildNet([...real, ...virt]);
+  const side = w.mp && w.mp.local === 2 ? "blu" : "rosso"; // (§9.353: gli stendardi di chi costruisce)
+  const net = buildNet([...real, ...virt.map((r) => ({ side, ...r }))]);
   const only = { recs: net.recs.filter((r) => r.virtual), turrets: new Map([...net.turrets].filter(([, t]) => t.virtual)) };
   const view = [cam.x - 50, cam.y - 50, cam.x + cam.w + 50, cam.y + cam.h + 50];
   return drawItems(only, w.assets, view, [], colour, 0.55);
@@ -293,7 +294,7 @@ export function cintaSlider() {
       if (!s || !s.plan) return;
       if (i.mode === "porta" && w.g.gold < GATE_COST) { w.create("gold_blink", 0, 0); audio.ui("risorse"); return; }
       if (i.mode === "torretta" && w.g.stone < TURRET_COST) { w.create("stone_blink", 0, 0); audio.ui("risorse"); return; }
-      w.act(i.mode === "porta" ? "cinta_porta" : "cinta_torretta", { id: s.i.id, t: s.t });
+      w.act(i.mode === "porta" ? "cinta_porta" : "cinta_torretta", { id: s.i.id, t: s.t, ids: i.armed || [], mx: w.mouse.x, my: w.mouse.y });
       w.g.sele = 0;
       w.g.multi = 0;
       w.destroy(i);
@@ -315,7 +316,9 @@ export function cintaGateClicker() {
   const go = (w) => {
     for (const c of w.all("cinta_slider")) w.destroy(c);
     for (const p of w.all("clicker_parent")) w.destroy(p);
-    w.create("cinta_slider", w.mouse.x, w.mouse.y, { init: (s) => { s.mode = "porta"; s.only = null; } });
+    // (§9.353: la porta e' un cantiere: i civili selezionati la costruiscono)
+    const ids = [...w.all("ally_omino")].filter((o) => o.selected === 1).map((o) => o.id);
+    w.create("cinta_slider", w.mouse.x, w.mouse.y, { init: (s) => { s.mode = "porta"; s.only = null; s.armed = ids; } });
   };
   return {
     create(i) { i.hover = 0; },

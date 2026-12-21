@@ -44,6 +44,7 @@ python3 tools/07_scene.py       # room -> game/assets/rooms/
 python3 tools/18_audio.py       # effetti sonori -> game/assets/audio/ (serve ffmpeg)
 python3 tools/25_glifo.py <gif> <nome>   # un glifo animato (GIF) -> nuovi/sprites/<nome>/ (§9.297)
 python3 tools/28_mura.py                 # mura nuove: disegni nuovi/mura/ -> nuovi/sprites/cinta_*, game/src/cintageo.js (§9.337; solo se cambiano i disegni)
+python3 tools/29_varianti.py             # mura nuove: stendardi, danni, cantieri (nuovi/mura/varianti/) -> nuovi/sprites/cinta_*_<variante> (§9.353; dopo ogni 28_mura.py, che le toglie)
 cd game && npm install && npm run build   # bundle -> game/dist/
 python3 -m http.server 8000 --directory game
 ```

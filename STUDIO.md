@@ -20070,3 +20070,81 @@ pausa).
 aperto; `npm test` (222); hintgap e pausevol. (ui.mjs fallisce per le
 sovrapposizioni dei testi dei crediti anche senza questa modifica: non
 nella CI.)
+
+### 9.353 Le mura nuove: stendardi delle due parti, danni, rovine e cantieri disegnati
+
+*Richiesta:* "ti passo uno zip con degli sprites per il lavoro sulle mura.
+Nello specifico: torretta, con variante per giocatore blu (quella col
+"cappello") + due varianti di rovina per ogni colore (da attivare con meno
+del 50% degli HP), + sprite di cantiere (validi per entrambi i giocatori) in
+due step + quello finale; mura con stendardi del giocatore rosso e blu, da
+dietro rimangono uguali per entrambi i giocatori; mura danneggiate in due
+step (tra 30% e 60% di HP e meno del 30% di HP), cantiere delle mura e della
+porta, anche in questo caso valido per entrambi i giocatori. Per la porta
+niente sprite di danneggiamenti [...] Analizzali e dimmi se hai dubbi, poi
+procedi all'implementazione in game". (Il primo zip era sbagliato, schermate
+sull'erba; il secondo, `mura_rovine_e_cantieri.zip`, gli stessi disegni con
+la trasparenza: 32 fogli 1492x865 in `nuovi/mura/varianti/`.)
+
+*Dubbi chiesti e risposte dell'autore:* le due rovine della torretta sono
+"varianti alternative" (ogni torretta sotto il 50% ne usa una, scelta una
+volta e sempre la stessa); i cantieri "un disegno per terzo" (c1 fino a un
+terzo della costruzione, c2 fino a due terzi, c3 fino alla fine; niente
+piu' fantasma trasparente e crescita dal basso); la porta "cantiere, varco
+chiuso" (messa sul tratto diventa un cantiere che i civili costruiscono, il
+varco chiuso come un muro finche' non e' finita).
+
+*Gli sprite* (`tools/29_varianti.py`, da rifare dopo ogni 28_mura.py, che
+riscrive le voci `cinta_*` di nuovi.json): ogni pezzo dei fogli si divide
+(componenti, poi raggruppamento per distanza fino al numero atteso; le
+briciole staccate e un pezzo d'altro oggetto sul bordo di `mura_2a2` via),
+si riconosce (la direzione dalla pendenza del piede) e si mette nella tela
+dello sprite che c'e' gia', cosi' il motore lo disegna con la stessa
+geometria:
+- stendardi, danni, torrette: sulla sagoma dello sprite di prima
+  (correlazione delle maschere e IoU 0,96-0,99);
+- cantieri dei tratti e delle torrette: sul piede (il profilo in basso).
+  Controllato: nelle facce interne i blocchetti davanti al muro basso sono
+  le basi delle lesene, il piede vero (allineando solo il muro, finiva 20 px
+  troppo in basso). Fra i tre stadi di un foglio lo spostamento e' lo
+  stesso su tutti i pezzi entro 2-3 px (la stessa camera). Nei fogli 2a e 3a
+  i tratti a 65 gradi sono uno esterno e uno interno: la faccia la sceglie
+  il piede (0,5-0,9 contro 3-4);
+- cantieri delle porte: nei fogli a3 i 12 pezzi abbinati alle 12 porte uno a
+  uno (foglio 1 interne tranne la -65, foglio 2 esterne tranne la -65, come
+  i tratti; controllato a occhio sul basamento delle facce esterne); la
+  sagoma senza merli e saracinesca le metteva ~30 px in alto lungo i
+  pilastri: tutte sul piede. I fogli a1 e a2 sono l'a3 spostato in blocco:
+  lo scarto dal piede mediano sui 6 pezzi (a1 ~74 px, uguale su tutti
+  entro 4 px; a2 0-1 px).
+Le ombre nuove: dei cantieri (tratti, porte, torrette) e delle rovine;
+stendardi e danni usano quelle di prima.
+
+*Nel gioco* (cintadraw.js `turretLook`, `pieceLook`): la parte dagli
+oggetti (enemy_ e p2_ blu, gli altri rossi; l'anteprima della costruzione
+col colore di chi costruisce, l'editor con la parte della catena); la faccia
+esterna dei pezzi e la torretta con gli stendardi; i danni dei pezzi fra il
+60 e il 30% della vita (_d1) e sotto il 30% (_d2), esterni per colore e
+interni uguali; la torretta sotto il 50% una delle due rovine (dalla
+posizione del nodo); le porte senza danni. Cantieri: lo stadio dal terzo
+della costruzione, con la sua ombra (prima l'ombra compariva da meta').
+La porta: l'azione `cinta_porta` crea `cinta_porta_fond` (oggetto nuovo,
+ally_fondamenta; il gemello p2_ viene da solo) con l'oro pagato; maschera
+tutta e ostacolo per tutti (anche remarkNeighbours la tiene chiusa); i
+civili selezionati quando si preme il pulsante della porta ne sono i
+costruttori; vita 350; finita diventa `cinta_porta` (gatePathing). Canc la
+annulla: torna l'oro e il varco torna muro, un pezzo solo coi pezzi
+accanto dello stesso tratto.
+
+*Memoria:* l'atlas passava da 425 a 516 MB di GPU (edifici 15 pagine). Le
+ombre di tutte le mura nuove (anche quelle di §9.337) vanno in un gruppo
+nuovo "ombre" a meta' scala (05_atlas.py: anche gli sprite di nuovi/
+prendono la scala del gruppo, prima restavano a 1): sono macchie d'un
+colore e lo strato delle ombre e' gia' a meta' risoluzione (drawShadowsOf).
+Totale 458 MB (+33: edifici 167 su 10 pagine, ombre 22).
+
+*Verifiche:* `npm test` (222); cinta.mjs nel browser con le prove nuove
+(cantiere della porta col varco chiuso, stadi c1-c2-c3 e i civili che la
+finiscono; Canc; stendardi rossi e blu, danni, rovina sempre la stessa,
+faccia interna) e quelle di prima; schermate dei due gruppi (stendardi e
+danni; cantieri a 1/6, 1/2, 5/6) mandate all'autore.

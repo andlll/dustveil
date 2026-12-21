@@ -24,7 +24,7 @@ import { dhypot } from "./dmath.js";
 import { polyMaskName } from "./polymask.js";
 import { CINTA_GEO as G } from "./cintageo.js";
 import { SQ3, K, T, HALF, gdir, gnorm, footprint, turretFoot, overExtruded, asRecord, buildNet, drawItems, shadowItems,
-         drawClipped, turretOffset, wallName as wallNameOf, nodeKey } from "./cintadraw.js";
+         drawClipped, turretOffset, wallName as wallNameOf, nodeKey, turretLook, pieceLook } from "./cintadraw.js";
 import { packColor } from "./gl.js";
 
 const WHITE = 0xffffff, BLACK = 0;
@@ -40,7 +40,7 @@ const PILLAR = 0.27;            // ogni pilastro della porta: questa parte della
 export const KIND_OF = {
   cinta_torre: "t", cinta_torre_fond: "t", enemy_cinta_torre: "t",
   cinta_muro: "m", cinta_muro_fond: "m", enemy_cinta_muro: "m",
-  cinta_porta: "g", enemy_cinta_porta: "g",
+  cinta_porta: "g", cinta_porta_fond: "g", enemy_cinta_porta: "g",
 };
 const kindOf = (i) => KIND_OF[i.object] || KIND_OF[i.object.replace(/^p2_/, "")];
 export const pieceCost = (len) => Math.ceil(len * COST_PER_PX);
@@ -90,6 +90,14 @@ export function worldNet(w) {
 }
 
 // ------------------------------------------------- disegno nel mondo
+
+// (per le prove, §9.353) gli sprite con cui si disegna un'istanza
+export function instLook(w, i) {
+  const net = worldNet(w);
+  for (const t of net.turrets.values()) if (t.inst === i) return turretLook(t, w.assets);
+  const r = net.recs.find((q) => q.inst === i);
+  return r && r.geo ? pieceLook(r, w.assets) : null;
+}
 
 // world.drawExtras: le strisce delle mura fra le istanze
 export function cintaDrawExtras(w) {
@@ -177,7 +185,8 @@ export function remarkNeighbours(i, w, p) {
     if (!ob || ob[2] < bb[0] || ob[0] > bb[2] || ob[3] < bb[1] || ob[1] > bb[3]) continue;
     if (o.ck !== "g") { p.markInstance(o, 1000); continue; }
     const pre = o.mask_index;
-    const closed = o.object.startsWith("enemy_") || o.object.startsWith("p2_");
+    // (chiusa: la porta nemica o del blu, e il cantiere della porta, §9.353)
+    const closed = o.object.startsWith("enemy_") || o.object.startsWith("p2_") || o.fondazione === 1;
     if (closed) { o.mask_index = maskOfShape(o, "g", "all"); w.moved(o); }
     p.markInstance(o, 1000);
     if (closed) { o.mask_index = pre; w.moved(o); }
@@ -288,17 +297,24 @@ export function cintaTorre(p) {
   };
 }
 
-// i cantieri (cinta_muro_fond, cinta_torre_fond): crescono coi costruttori
-// (+5 a scatto, rate), finiti diventano l'oggetto vero con la stessa forma
+// i cantieri (cinta_muro_fond, cinta_torre_fond, cinta_porta_fond): crescono
+// coi costruttori (+5 a scatto, rate), finiti diventano l'oggetto vero con
+// la stessa forma.
+// [STUDIO.md §9.353, richiesta dell'autore] anche la porta: messa sul
+// tratto diventa un cantiere che i civili costruiscono, e finche' non e'
+// finita il varco resta chiuso come un muro (la maschera tutta, ostacolo
+// per tutti); finita, la porta vera (gatePathing).
+export const GATE_SLIFE = 350;
 export function cintaFond(p, done) {
+  const ico = done === "cinta_torre" ? "ico_torre" : done === "cinta_porta" ? "ico_gate" : "ico_mura";
   return {
-    ...common(p, done === "cinta_torre" ? "ico_torre" : "ico_mura"),
+    ...common(p, ico),
     create(i, w) {
       if (!i.ck) shapeInit(i), w.moved(i);
-      if (i.ck === "m") { i.mask_index = maskOfShape(i, "m"); w.moved(i); }
+      if (i.ck !== "t") { i.mask_index = maskOfShape(i, i.ck, "all"); w.moved(i); }
       p.markInstance(i, 1000);
       i.alarm.set(0, 1);
-      const slife = i.ck === "t" ? 400 : Math.round(150 + pieceLen(i) * 0.9);
+      const slife = i.ck === "t" ? 400 : i.ck === "g" ? GATE_SLIFE : Math.round(150 + pieceLen(i) * 0.9);
       Object.assign(i, { life: 1, slife, rate: 5, selected: 0, hover: 0, fase: 0, fondazione: 1, pietra: 0, legno: 0 });
       if (i.paid === undefined) i.paid = 0;
       bump(w);
@@ -317,14 +333,35 @@ export function cintaFond(p, done) {
       for (const o of w.all("ally_omino")) if (o.selected === 1) o.buildwork = 1;
       i.buildwork = 1;
     },
-    // Canc: annulla e rimborsa quanto pagato
+    // Canc: annulla e rimborsa quanto pagato (la porta: l'oro, e il tratto
+    // torna intero)
     keyPress46(i, w) {
       if (i.selected !== 1) return;
+      if (i.ck === "g") { w.g.gold += i.paidGold || 0; w.destroy(i); refill(w, i); return; }
       w.g.stone += i.paid || 0;
       w.destroy(i);
     },
     drawEnd: (i, w, dr) => { if (i.selected === 1 || i.hover === 1 || i.hit === 1) bar(dr, i); },
   };
+}
+
+// il cantiere della porta annullato: il varco torna muro, un pezzo solo coi
+// pezzi accanto sullo stesso tratto (se ci sono; se no da solo)
+function refill(w, g) {
+  const obj = g.object.replace(/porta_fond$/, "muro");
+  const net = worldNet(w);
+  let A = [g.ax, g.ay], B = [g.bx, g.by], frac = 1;
+  for (const o of [...w.all(obj)]) {
+    if (!o.alive || o.mname !== g.mname) continue;
+    const ka = nodeKey(o.ax, o.ay), kb = nodeKey(o.bx, o.by);
+    if (kb === nodeKey(A[0], A[1]) && !net.turrets.has(kb)) { A = [o.ax, o.ay]; }
+    else if (ka === nodeKey(B[0], B[1]) && !net.turrets.has(ka)) { B = [o.bx, o.by]; }
+    else continue;
+    frac = Math.min(frac, o.life / o.slife);
+    o.selected = 0;
+    w.destroy(o);
+  }
+  mkPiece(w, obj, A, B, g.mname, { lifeFrac: frac });
 }
 
 // ------------------------------------------------------------- porte
@@ -572,7 +609,8 @@ export function splitPlan(i, kind, t, net) {
   return gatePlan(i.ax, i.ay, i.bx, i.by, i.mname, t, ta, tb);
 }
 
-// l'azione "cinta_porta" ({ id, t }): il pezzo si divide, la porta in mezzo
+// l'azione "cinta_porta" ({ id, t, ids, mx, my }): il pezzo si divide, la
+// porta in mezzo (§9.353: un cantiere, coi civili selezionati costruttori)
 export function cintaGateAction(w, c) {
   const i = w.byIds([c.id], "cinta_muro")[0];
   if (!i || w.g.gold < GATE_COST) return;
@@ -583,7 +621,8 @@ export function cintaGateAction(w, c) {
   i.selected = 0;
   w.destroy(i);
   if (plan.left) mkPiece(w, "cinta_muro", [ax, ay], plan.a, mname, { lifeFrac });
-  mkPiece(w, "cinta_porta", plan.a, plan.b, mname);
+  mkPiece(w, "cinta_porta_fond", plan.a, plan.b, mname, { paidGold: GATE_COST,
+    ...(c.ids && c.ids.length ? { builders: c.ids, mx: c.mx, my: c.my } : {}) });
   if (plan.right) mkPiece(w, "cinta_muro", plan.b, [bx, by], mname, { lifeFrac });
 }
 
