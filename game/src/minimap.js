@@ -82,9 +82,9 @@ export const MM = {
   szRange: [12, 60],
   szEase: 0.25,
   // [§9.349] le mura nuove: lo spessore della linea, il dente dell'onda
-  // (largo e alto, px della minimappa) e la mezza larghezza minima del rombo
-  // delle torrette
-  wallW: 1, wallTooth: 3, turretMin: 2,
+  // (alto e, [§9.350], lungo lungo il muro, px della minimappa) e la mezza
+  // larghezza minima del rombo delle torrette
+  wallW: 1, wallTooth: 3, wallStep: 6, turretMin: 2,
 };
 // [§9.156, richiesta dell'autore] i colori delle due parti dalla parte di
 // chi guarda: i tuoi marroni e gli altri blu; nella partita a due, per chi
@@ -391,13 +391,16 @@ export function clipSegRR(x0, y0, x1, y1, L, T, R, B) {
 // pietra e dritta per quelle in legno ... l'onda simmetrica con i denti
 // uguali da entrambe le parti come il passo dei merli"] la linea di un tratto
 // di muro da (ax, ay) a (bx, by), px della minimappa: dritta (la palizzata) o
-// un'onda quadra centrata sull'asse, denti larghi quanto i vuoti e alti
-// quanto larghi (MM.wallTooth), il loro numero arrotondato perche' il tratto
-// cominci e finisca sull'asse. Una lista di segmenti [x0, y0, x1, y1].
-export function wallWave(ax, ay, bx, by, wavy, tooth = MM.wallTooth) {
+// un'onda quadra centrata sull'asse, denti larghi quanto i vuoti, alti
+// MM.wallTooth e lunghi lungo il muro MM.wallStep ([§9.350] prima quanto
+// alti, 3 px: l'autore "il passo della greca in direzione parallela al muro
+// e' molto fitto e il disegno si intuisce poco"), il loro numero arrotondato
+// perche' il tratto cominci e finisca sull'asse. Una lista di segmenti
+// [x0, y0, x1, y1].
+export function wallWave(ax, ay, bx, by, wavy, tooth = MM.wallTooth, step = MM.wallStep) {
   const len = dhypot(bx - ax, by - ay);
-  if (!wavy || len < tooth) return [[ax, ay, bx, by]];
-  const n = Math.max(1, Math.round(len / tooth)), t = len / n, ux = (bx - ax) / len, uy = (by - ay) / len;
+  if (!wavy || len < step) return [[ax, ay, bx, by]];
+  const n = Math.max(1, Math.round(len / step)), t = len / n, ux = (bx - ax) / len, uy = (by - ay) / len;
   const h = tooth / 2, nx = -uy * h, ny = ux * h;
   const P = [[ax, ay]];
   for (let k = 0, s = 1; k < n; k++, s = -s) {

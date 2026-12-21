@@ -74,7 +74,7 @@ test("§9.266 le mura tagliate al rettangolo arrotondato", async () => {
 test("mura nuove: onda quadra, taglio obliquo, torrette e porte", async () => {
   const { wallWave, clipSegRR, clipWallRR, insideRR, drawCinta, MM, mmIcon } = await import("../src/minimap.js");
   assert.deepEqual(wallWave(0, 0, 30, 0, false), [[0, 0, 30, 0]]); // la palizzata: dritta
-  const W = wallWave(0, 0, 30, 0, true, 3); // 10 denti da 3 px, alternati sopra e sotto
+  const W = wallWave(0, 0, 30, 0, true, 3, 3); // 10 denti da 3 px, alternati sopra e sotto
   assert.deepEqual(W[0].slice(0, 2), [0, 0]); assert.deepEqual(W.at(-1).slice(2), [30, 0]); // dall'asse all'asse
   const ys = new Set(W.flatMap((s) => [s[1], s[3]]));
   assert.deepEqual([...ys].sort((a, b) => a - b), [-1.5, 0, 1.5]); // simmetrica
@@ -82,9 +82,12 @@ test("mura nuove: onda quadra, taglio obliquo, torrette e porte", async () => {
   assert.equal(flat.length, 10);
   for (const s of flat) assert.ok(Math.abs(Math.abs(s[2] - s[0]) - 3) < 1e-9); // denti larghi quanto i vuoti
   assert.equal(flat.filter((s) => s[1] > 0).length, 5);
-  const D = wallWave(0, 0, 20, 20, true, 3); // in diagonale: tutto a 1,5 px dall'asse al piu'
+  const D = wallWave(0, 0, 20, 20, true, 3, 3); // in diagonale: tutto a 1,5 px dall'asse al piu'
   for (const s of D) for (const [x, y] of [[s[0], s[1]], [s[2], s[3]]]) assert.ok(Math.abs(x - y) / Math.SQRT2 <= 1.5 + 1e-9);
-  assert.deepEqual(wallWave(0, 0, 2, 0, true, 3), [[0, 0, 2, 0]]); // piu' corto di un dente: dritto
+  assert.deepEqual(wallWave(0, 0, 2, 0, true, 3, 3), [[0, 0, 2, 0]]); // piu' corto di un dente: dritto
+  // [§9.350] il passo lungo il muro separato dall'altezza: 5 denti da 6 px, alti 3
+  const S = wallWave(0, 0, 30, 0, true, 3, 6).filter((s) => s[1] === s[3] && s[1] !== 0);
+  assert.equal(S.length, 5); for (const s of S) assert.ok(Math.abs(Math.abs(s[2] - s[0]) - 6) < 1e-9 && Math.abs(s[1]) === 1.5);
   const R = [0, 0, 200, 400];
   for (const s of [[100, -20, 100, 30], [5, -20, 5, 100], [-30, 2, 60, 2]]) { // come clipWallRR sulle dritte
     const a = clipSegRR(...s, ...R), b = clipWallRR(...s, ...R);
@@ -107,9 +110,9 @@ test("mura nuove: onda quadra, taglio obliquo, torrette e porte", async () => {
   const w = { all: (n) => (n === "ally_build" ? A : E), shown: (i) => i.visible !== false, bbox: () => [0, 0, 240, 100] };
   drawCinta(d, w, 0, 0, 12, [0, 0, 400, 400], 1, 2);
   const lines = (y) => ops.filter((p) => p[0] === "l" && Math.min(p[3], p[4]) > y / 12 - 3 && Math.max(p[3], p[4]) < y / 12 + 3);
-  assert.ok(lines(600).length > 40 && lines(600).every((p) => p[1] === 1 && p[2] === 1)); // pietra: l'onda, del colore tuo
+  assert.ok(lines(600).length > 20 && lines(600).every((p) => p[1] === 1 && p[2] === 1)); // pietra: l'onda, del colore tuo
   assert.equal(lines(1200).length, 1); // legno: una linea
-  assert.ok(lines(1800).length > 40 && lines(1800).every((p) => p[2] === MM.site)); // il cantiere piu' trasparente
+  assert.ok(lines(1800).length > 20 && lines(1800).every((p) => p[2] === MM.site)); // il cantiere piu' trasparente
   assert.equal(lines(3600).length, 0); // il nemico non visto no
   const t = ops.filter((p) => p[0] === "t");
   assert.equal(t.length, 2); assert.ok(t.every((p) => p[1] === MM.selected)); // la torretta selezionata, bianca

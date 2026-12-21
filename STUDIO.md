@@ -20002,3 +20002,21 @@ cantiere trasparente, nemico non visto assente, torretta selezionata
 bianca, porta `mm_gate`, torrette sopra i tratti). `npm test` (221); nel
 browser minimap e cinta; una schermata con una cinta rossa e una blu, con
 le porte.
+
+### 9.350 La greca delle mura nella minimappa a passo piu' largo
+
+*Richiesta:* "secondo me pero' il passo della greca in direzione parallela al
+muro e' molto fitto e il disegno si intuisce poco, facciamo una prova con
+passo piu' largo, quindi piu' spazio tra un segmento perpendicolare e
+l'altro".
+
+*Fatto:* il passo lungo il muro separato dall'altezza dei denti
+(minimap.js `MM.wallStep`, `wallWave(..., tooth, step)`): denti e vuoti
+lunghi 6 px della minimappa (erano 3, quanto alti), alti sempre 3 px. Un
+confronto nel gioco fra 3, 5, 6 e 8 px (alla scala piu' vicina, 12; il passo
+e' in px della minimappa, uguale a ogni zoom): 6 il primo dove i merli si
+leggono senza che la linea si sfilacci; con 8 i denti si perdono lungo il
+tratto.
+
+*Verifiche:* minimap.test.mjs anche col passo separato (5 denti da 6 px alti
+3 su 30 px); `npm test`.
