@@ -20415,3 +20415,29 @@ Inserisci, la scheda Mura torna alle mura, niente Mura nella colonna);
 copia, incolla e taglia con due tratti vecchi messi a mano); anche
 edinsert, edstyles, mountains, edgarrison, meadows. Schermata del riquadro
 all'autore.
+
+### 9.359 Lo snap delle mura solo sulle mura tue
+
+*Richiesta:* "ti faccio una domanda stupida: lo snap funziona solo con mura
+alleate vero?"; alla risposta (il fillet si', lo snap dei capi no), "Correggi
+lo snap".
+
+*Cosa non andava:* tirando la linea (S per la pietra, H per la palizzata)
+il punto di partenza e quello d'arrivo si agganciavano alla torretta piu'
+vicina e, per la palizzata, anche ai capi dei pezzi di palizzata, di
+qualunque parte: anche alle mura nemiche. In multigiocatore il secondo
+giocatore, al contrario, non si agganciava alle sue torrette di pietra
+(`p2_cinta_torre` non era fra i tipi riconosciuti). Il fillet (§9.354,
+§9.356) invece guardava gia' la parte.
+
+*Correzione:* cintaplace.js `turretNear` e `snapNear` usano la stessa regola
+del fillet (`mine`: le tue, `p2_` per il secondo giocatore) e riconoscono i
+tipi anche col prefisso `p2_`. Vicino a una torretta nemica l'anteprima
+mostra la torretta nuova (che poi non si puo' mettere sopra l'altra, come
+prima su qualunque ostacolo).
+
+*Prove:* `palizzata.mjs`, sezione nuova "snap": premendo a 10 px dal capo di
+una palizzata nemica (col legno) e da una torretta nemica (col legno e con
+la pietra) la linea parte dal mouse; senza la correzione la sezione fallisce
+in tutti e tre i casi. Anche cinta, enemycinta, fillet, monastery, rams;
+`npm test` 223.

@@ -12,6 +12,7 @@
 //             pezzo si prolunga fino all'angolo e finito si fonde con lui
 //   fuoco   = acceso su un pezzo, brucia solo lui e lo consuma; il legno
 //             della riparazione lo spegne
+//   snap    = (§9.359) la linea non si aggancia alle mura nemiche
 //   nemica  = la palizzata nemica distrutta va fra le perdite da rifare, col
 //             costo in legno
 //   tasti   = (§9.357) con un civile scelto H apre la palizzata; P (non piu' H)
@@ -138,6 +139,22 @@ const r = await page.evaluate(() => {
   G.cinta.spawn([{ side: "blue", mat: "legno", nodes: walk([CX, CY + 200], [[45, 250]]) }]);
   G.advance(3);
   const en = [...w.all("enemy_cinta_paliz")][0];
+  // ([§9.359] lo snap prende solo le tue mura: premendo a 10 px dal capo
+  // della palizzata nemica o da una torretta nemica la linea parte dal mouse)
+  G.cinta.spawn([{ side: "blue", nodes: walk([CX + 600, CY - 300], [[45, 400]]), faces: ["est"], gates: [] }]);
+  G.advance(3);
+  const et = [...w.all("enemy_cinta_torre")][0];
+  const press0 = (P, wood) => {
+    const pl = w.create("mura_placer", P[0], P[1], { init: (s) => { s.wood = wood ? 1 : 0; s.armed = civ.map((c) => c.id); } });
+    w.mouse = { x: P[0], y: P[1] };
+    w.behaviours.mura_placer.globalLeftPressed(pl, w);
+    const got = [pl.sx, pl.sy, pl.snapId];
+    w.destroy(pl);
+    return got[0] === P[0] && got[1] === P[1] && !got[2];
+  };
+  out.snap = { paliz: press0([en.ax + 10, en.ay], true), torreLegno: press0([et.x + 10, et.y], true), torrePietra: press0([et.x + 10, et.y], false) };
+  for (const o of [...w.all("enemy_cinta_torre"), ...w.all("enemy_cinta_muro")]) w.destroy(o);
+  G.advance(2);
   const lost0 = (G.g.en && G.g.en.lost ? G.g.en.lost.length : 0);
   en.life = 0;
   G.advance(3);
@@ -221,6 +238,8 @@ if (!(fu.calo >= 40 && fu.altri === 0 && fu.fiamme)) fails.push(`fuoco: calo ${f
 if (!fu.spento) fails.push("fuoco: la riparazione col legno non lo spegne");
 const n = r.nemica;
 if (!(n.legno === 1 && n.persa && n.forma)) fails.push(`nemica: legno ${n.legno}, persa ${n.persa}, forma ${n.forma}`);
+const sn = r.snap;
+if (!(sn && sn.paliz && sn.torreLegno && sn.torrePietra)) fails.push(`snap: si aggancia alle mura nemiche ${JSON.stringify(sn)}`);
 const ks = r.tasti;
 if (!(ks.clicker === 1 && ks.palizzata === 1 && ks.hintH && ks.hintP)) fails.push(`tasti: ${JSON.stringify(ks)} (H: la palizzata, non i suggerimenti; P: i suggerimenti)`);
 const ed = r.editor, segs = ed.e ? ed.e.nodes.slice(1).map((b, k) => Math.hypot(b[0] - ed.e.nodes[k][0], (b[1] - ed.e.nodes[k][1]) * Math.sqrt(3)) / 12.1) : [];

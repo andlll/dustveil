@@ -45,11 +45,18 @@ export function faceFor(w, ax, ay, bx, by, centre = "centro") {
   return side < 0 ? "est" : "int";
 }
 
-// la torretta (vera o in costruzione) vicina a (x, y)
+// [§9.359, segnalazione dell'autore: "lo snap funziona solo con mura
+// alleate vero?"] di chi gioca: senza la parte, lo snap prendeva anche le
+// torrette (e i capi di palizzata) nemiche, e il secondo giocatore non
+// prendeva le sue (p2_); come il fillet
+const mine = (w, o) => (w.mp && w.mp.local === 2 ? o.object.startsWith("p2_") : !o.object.startsWith("p2_") && !o.object.startsWith("enemy_"));
+const cintaKind = (o) => KIND_OF[o.object.replace(/^p2_/, "")];
+
+// la torretta (vera o in costruzione) tua vicina a (x, y)
 function turretNear(w, x, y) {
   let best = null, bd = SNAP;
   for (const t of w.all("cinta")) {
-    if (t.ck !== "t" || !KIND_OF[t.object]) continue;
+    if (t.ck !== "t" || !cintaKind(t) || !mine(w, t)) continue;
     const d = dhypot(t.x - x, t.y - y);
     if (d < bd) { bd = d; best = t; }
   }
@@ -57,13 +64,13 @@ function turretNear(w, x, y) {
 }
 
 // [§9.356] la palizzata si aggancia ai nodi della palizzata (gli estremi
-// dei pezzi, anche in costruzione) e alle torrette di pietra: { x, y, id }
+// dei pezzi, anche in costruzione) e alle torrette di pietra, solo le tue (§9.359): { x, y, id }
 const PAL_S = PALIZ_GEO.S;          // il passo dei pali: le lunghezze tirate ne sono multipli
 function snapNear(w, x, y, wood) {
   if (!wood) { const t = turretNear(w, x, y); return t && { x: t.x, y: t.y, id: t.id }; }
   let best = null, bd = SNAP;
   for (const i of w.all("cinta")) {
-    if (!i.ck || !i.alive || !KIND_OF[i.object.replace(/^p2_/, "")]) continue;
+    if (!i.ck || !i.alive || !cintaKind(i) || !mine(w, i)) continue; // (§9.359: solo i tuoi)
     const pts = i.ck === "t" ? [[i.x, i.y]] : isPaliz(i.object) ? [[i.ax, i.ay], [i.bx, i.by]] : [];
     for (const [px, py] of pts) {
       const d = dhypot(px - x, py - y);
@@ -94,11 +101,10 @@ function probe(polys, x, y) {
 //   torretta vecchia che resta in mezzo.
 const FILLET_SNAP = 80, FILLET_MAX = 420;
 // (le mura di chi costruisce: nella partita a due il secondo ha le p2_)
-const mine = (w, o) => (w.mp && w.mp.local === 2 ? o.object.startsWith("p2_") : !o.object.startsWith("p2_") && !o.object.startsWith("enemy_"));
 export function filletPlan(w, sx, sy, mx, my, startId) {
   let T = null, bd = FILLET_SNAP;
   for (const t of w.all("cinta")) {
-    if (t.ck !== "t" || !KIND_OF[t.object] || !mine(w, t) || t.id === startId || t.fondazione === 1) continue;
+    if (t.ck !== "t" || !cintaKind(t) || !mine(w, t) || t.id === startId || t.fondazione === 1) continue;
     const d = dhypot(t.x - mx, t.y - my);
     if (d < bd) { bd = d; T = t; }
   }
