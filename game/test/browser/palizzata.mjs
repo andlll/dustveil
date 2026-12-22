@@ -16,7 +16,7 @@
 //             costo in legno
 //   tasti   = (§9.357) con un civile scelto H apre la palizzata; P (non piu' H)
 //             accende e spegne i suggerimenti
-//   editor  = lo strumento "Mura" col legno: la catena a clic (un numero
+//   editor  = (§9.358) la scheda Mura di Inserisci; lo strumento col legno: la catena a clic (un numero
 //             intero di pali per tratto), { side, mat: "legno", nodes } senza
 //             facce ne' porte, disegnata coi pezzi di legno; Q non apre il
 //             modo porta; scelta e cancellata con Canc
@@ -171,6 +171,16 @@ const settle = async () => { const n = await reads(); await page.waitForFunction
 const click = async (x, y) => { await page.mouse.move(x, y); await settle(); await page.mouse.down(); await settle(); await page.mouse.up(); await settle(); };
 const key = async (k) => { await page.keyboard.press(k); await settle(); };
 await page.mouse.move(640, 360); await key("Digit7");
+// ([§9.358] le mura sono la scheda Mura di Inserisci: il 7 la apre, una
+// scheda di oggetti torna a Inserisci, l'ultima scheda torna alle mura)
+const midR = (q) => [(q.x1 + q.x2) / 2, (q.y1 + q.y2) / 2];
+const tabs0 = await page.evaluate(() => ({ tool: window.__editor.ed.tool, tabs: window.__editor.cintaLayout().tabs, col: window.__editor.layout().buttons.filter((b) => b.kind === "tool").map((b) => b.key) }));
+await click(...midR(tabs0.tabs[2]));
+const tabs1 = await page.evaluate(() => ({ tool: window.__editor.ed.tool, cat: window.__editor.ed.cat }));
+const P9 = await page.evaluate(() => window.__editor.palette());
+await click(...midR(P9.tabs[P9.tabs.length - 1]));
+const tabs2 = await page.evaluate(() => window.__editor.ed.tool);
+const tabsOk = tabs0.tool === "cinta" && !tabs0.col.includes("cinta") && tabs0.tabs.length === P9.tabs.length && tabs1.tool === "insert" && tabs1.cat === 2 && tabs2 === "cinta";
 await page.evaluate(() => { window.__editor.ed.cinta.mat = "legno"; });
 const toScreen = ([x, y]) => page.evaluate(([x, y]) => { const v = window.__editor.view; return [(x - v.x) / v.scale, (y - v.y) / v.scale]; }, [x, y]);
 const c0 = await page.evaluate(() => window.__editor.view.toRoom(500, 420));
@@ -192,7 +202,7 @@ await click(...(await toScreen(mid)));
 const sel = await page.evaluate(() => !!window.__editor.ed.csel && window.__editor.ed.csel.mat === "legno");
 await key("Delete");
 const left = await page.evaluate(() => (window.__editor.scene.map.cinte || []).length);
-r.editor = { ...ed1, gate, sel, left, errs: errs.length };
+r.editor = { ...ed1, gate, sel, left, errs: errs.length, tabs: tabsOk };
 
 const fails = [];
 const m = r.moduli;
@@ -218,6 +228,7 @@ if (!(ed.n === 1 && ed.e && ed.e.mat === "legno" && !ed.e.faces && !ed.e.gates &
 if (!segs.every((q) => Math.abs(q - Math.round(q)) < 0.1)) fails.push(`editor: tratti di ${segs.map((q) => q.toFixed(2))} pali (interi)`);
 if (ed.wood !== 2) fails.push(`editor: ${ed.wood} pezzi di legno disegnati (2)`);
 if (ed.gate) fails.push("editor: Q apre il modo porta sulla palizzata");
+if (!ed.tabs) fails.push("editor: la scheda Mura di Inserisci (il 7, le schede avanti e indietro, niente pulsante nella colonna)");
 if (!ed.sel || ed.left !== 0) fails.push(`editor: scelta ${ed.sel}, rimaste ${ed.left} dopo Canc`);
 if (errs.length) fails.push("errori: " + errs.slice(0, 3).join(" | "));
 console.log(JSON.stringify(r));

@@ -73,14 +73,19 @@ export const CATALOG = [
   { key: "start", label: "Setup", objects: ["centro", ...FOG_OBJECTS] },
   // [§9.193] unita' ed edifici delle due parti: una casella rossa e una blu
   { key: "units", label: "Units", objects: UNITS },
-  // [§9.194] in fondo le mura: S le gira di 90 gradi (orizzontali, verticali)
+  // [§9.194] in fondo le mura: S le gira di 90 gradi (orizzontali, verticali) (§9.358: tolte)
   // [§9.203, richieste dell'autore] in testa il municipio (il centro con
   // `hall`: non una partenza); la casa coi suoi sei stili (S li cambia, come
   // per le mura; lo schieramento con l'interruttore)
   { key: "buildings", label: "Buildings",
     objects: [{ family: "hall", objects: [START], sided: true, extra: { hall: true } },
-              ...BUILDINGS.map((b) => (b === "casa" ? { family: "home", objects: ["casa"], sided: true, sprites: HOME_STYLES } : b)),
-              { family: "wall", objects: ["mura_ori", "mura_vert"], sided: true }] },
+              ...BUILDINGS.map((b) => (b === "casa" ? { family: "home", objects: ["casa"], sided: true, sprites: HOME_STYLES } : b))] },
+  // ([§9.358, richiesta dell'autore: "le vecchie toglile dall'editor come
+  // possibilita' di essere inserite, rimangono solo come oggetti legacy
+  // finche' non le tolgo fisicamente dalle rooms"] le mura vecchie, mura_ori
+  // e mura_vert, non sono piu' in fondo a Edifici: nelle mappe che le hanno
+  // restano (WALLS in allowedObjects: si aprono, si spostano, si cancellano);
+  // le mura nuove sono la scheda "Mura" di Inserisci, editor.js WALLS_TAB)
   // [§9.270, richiesta dell'autore] la miniera e le due rovine di pietra coi
   // loro stili (gli sprite dell'autore, mapfile.js RES_STYLES): S li cambia,
   // come per gli alberi; nella voce lo stile e' `sprite`

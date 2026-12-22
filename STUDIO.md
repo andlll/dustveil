@@ -20380,3 +20380,38 @@ suggerimenti; ora H non e' piu' dei suggerimenti, ma J resta.
 *Prove:* `palizzata.mjs` coi tasti veri: con un civile scelto H apre la
 palizzata e non cambia i suggerimenti, P li cambia. Rifatte hintgap e
 alarms; `npm test` 223.
+
+### 9.358 Editor: le mura sono una scheda di Inserisci, le mura vecchie non si inseriscono piu'
+
+*Richiesta:* "Il pulsante mura dell'editor lo farei diventare un'altra
+scheda di inserisci oggetto, ha senso?"; alla domanda su cosa fare delle
+mura vecchie: "le vecchie toglile dall'editor come possibilità di essere
+inserite, rimangono solo come oggetti legacy finché non le tolgo
+fisicamente dalle rooms".
+
+*La scheda Mura:* in Inserisci, dopo Speciali, una nona scheda "Mura"
+(editor.js `WALLS_TAB`, `paletteTabs`): accesa, sotto le schede c'e' quello
+che prima era il riquadro dello strumento Mura (i pallini della parte, pietra
+o legno, il testo dei comandi, il pulsante della porta al posto del dado, la
+simmetria), alla stessa altezza delle caselle degli oggetti. Dentro tutto
+come prima (lo strumento resta "cinta": catene, porte, facce, scelta e
+Canc); una scheda di oggetti torna a Inserisci su quella scheda, e la
+scheda Mura dalle altre torna alle mura. Nella colonna non c'e' piu' il
+pulsante Mura: con la scheda Mura si accende Inserisci, e il titolo e'
+"Inserisci oggetto". Il tasto 7 resta e apre Inserisci sulla scheda Mura.
+
+*Le mura vecchie:* `mura_ori` e `mura_vert` non sono piu' in fondo a
+Edifici (editmap.js CATALOG), e con Inserisci non ci sono piu' i "+" per
+prolungarle ne' il pulsante muro/porta sui tratti (§9.194); le strade nuove
+non le fanno piu' diventare porte (§9.339: le porte solo nelle mura nuove).
+Nelle mappe che le hanno restano: si aprono, si spostano, si cancellano (la
+convalida le accetta ancora, `WALLS` in `allowedObjects`), e in partita
+funzionano come prima.
+
+*Prove:* `npm test` (223: la tavolozza ha nove schede, Edifici senza mura
+vecchie); `palizzata.mjs` (il 7 apre la scheda Mura, Edifici torna a
+Inserisci, la scheda Mura torna alle mura, niente Mura nella colonna);
+`editor.mjs` (le mura vecchie non sono fra gli Edifici; la gomma, annulla,
+copia, incolla e taglia con due tratti vecchi messi a mano); anche
+edinsert, edstyles, mountains, edgarrison, meadows. Schermata del riquadro
+all'autore.

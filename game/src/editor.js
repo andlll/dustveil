@@ -77,7 +77,7 @@ import { newMap, roomToScenario, validateMap, MAP_SIZE, mapSizeOk, MAP_BACKGROUN
          testRoom, TEST_ROOM, sidesOk, SIDES, lockOf, lockOpens, isStart, FOG_SETTINGS, FOG_DEFAULTS, fogOf, fogDiff,
          GARRISON_SETTINGS, EDIT_SETTINGS, EDIT_DEFAULTS, settingsOf, settingsPatch } from "./mapfile.js"; // §9.243
 import { EditScene, CATALOG, START, STARTS, SYSTEM, groupsFor, tightBounds, paletteItems, stylesOf, catalogObjects, allowedObjects,
-         mirrorDelta, mirrorPoint, TREES, paletteCount, sideLook, freePluses, wallStep, GATE_SWAP, WALL_KIND, boxTouches, boxInside, FLAG_SCALE, FAKE, fakeMark,
+         mirrorDelta, mirrorPoint, TREES, paletteCount, sideLook, boxTouches, boxInside, FLAG_SCALE, FAKE, fakeMark,
          FOG_OBJECTS, fogLook, FOG_SPAN } from "./editmap.js";
 import { saveMap, listMaps, loadMap, deleteMap, openMapFile, makeCover, saveMapAs, writeMapFile, putService, takeService } from "./mapstore.js";
 import { ISO, riverGeometry, riverCells, riverIn } from "./rivers.js";
@@ -151,7 +151,12 @@ export class EditorView {
 // riquadro, finche' lo strumento non c'e').
 // [§9.214, richiesta dell'autore] la montagna, "tasto dedicato sotto alla polilinea"
 // [§9.337, richiesta dell'autore] le mura nuove (editcinta.js), sotto la montagna
-export const TOOLS = ["select", "line", "mountain", "brush", "insert", "cinta", "erase"]; // ([§9.344, richiesta dell'autore] le mura sotto Inserisci)
+// ([§9.344, richiesta dell'autore] le mura sotto Inserisci; [§9.358,
+// richiesta dell'autore: "Il pulsante mura dell'editor lo farei diventare
+// un'altra scheda di inserisci oggetto"] ora sono la scheda "Mura" di
+// Inserisci: lo strumento "cinta" resta (il tasto 7), ma non e' piu' nella
+// colonna, dove si accende il pulsante di Inserisci)
+export const TOOLS = ["select", "line", "mountain", "brush", "insert", "erase"];
 // i tasti 1-6: quelli di prima restano (la gomma e' ancora il 5), la montagna e' il 6 (§9.337: le mura il 7)
 export const TOOL_KEYS = ["select", "line", "brush", "insert", "erase", "mountain", "cinta"];
 export const ACTIONS = ["new", "open", "save", "test", "settings"];
@@ -173,12 +178,12 @@ export const EDITS = ["undo", "redo", "cut", "copy", "paste"]; // §9.199: anche
 // lunghi, non serve contengano la descrizione di cosa c'e' dentro, si vede
 // gia' dai nomi dei pulsanti"] il titolo del riquadro: il solo nome dello
 // strumento (LABEL, piu' lungo, resta il suggerimento sui pulsanti della colonna)
-export const TITLE = { select: "Selection", line: "Polyline", mountain: "Mountain", cinta: "Walls", brush: "Area brush", insert: "Insert object", erase: "Area eraser" };
+export const TITLE = { select: "Selection", line: "Polyline", mountain: "Mountain", cinta: "Insert object", brush: "Area brush", insert: "Insert object", erase: "Area eraser" }; // (§9.358: cinta, la scheda Mura di Inserisci)
 export const LABEL = {
   select: "Move, copy and paste, mirror, delete",
   line: "Polyline: rivers, roads",
   mountain: "Mountain: crest and base", // §9.214
-  cinta: "Walls: turrets and gates", // §9.337
+  // (§9.337 "Walls: turrets and gates": tolto col §9.358, le mura non sono piu' nella colonna)
   brush: "Area brush: forests, bouquets, textures", // §9.216: anche l'erba (§9.219: il bouquet)
   insert: "Insert: units, resources, buildings…",
   erase: "Area eraser: delete objects",
@@ -303,7 +308,7 @@ export const EDITOR_TEXTS = ["Map editor", "Coming soon", "Open map", "This map 
                              "Bouquet", "Particles every 100 x 100 px", ...Object.values(MEADOW_LABEL), "Choose at least one kind of particle.", // §9.216
                              "Too much grass on this map: erase some first.",
                              ...MTN_TEXTS, // §9.214
-                             CINTA_HINTS, // §9.337
+                             CINTA_HINTS, "Walls", // §9.337; §9.358: la scheda di Inserisci
                              CINTA_NO_TERRAIN, CINTA_NO_OBJECT, // §9.338
                              ...Object.values(CINTA_WOOD_HINTS), "Stone wall", "Palisade", // §9.346, §9.356
                              "Speed", "Range", "Duration", "Clouds", "Every", // §9.206: la nebbia
@@ -662,9 +667,17 @@ const CELL = 62, CELL_GAP = 8, ARROW = 30;
 // (idx: gli indici delle caselle che si vedono; side: i due cerchi)
 export const SIDE_TABS = new Set(["units", "buildings"]);
 const SWITCH_W = 40;
+// [§9.358] le schede: quelle del catalogo e in fondo "Mura" (WALLS_TAB: lo
+// strumento delle mura, editcinta.js; non e' una scheda di oggetti)
+export const WALLS_TAB = CATALOG.length;
+export const tabLabel = (k) => (k === WALLS_TAB ? "Walls" : CATALOG[k].label);
+export function paletteTabs(panel) {
+  const [x1, y1, x2] = panel, n = CATALOG.length + 1, tw = (x2 - x1 - 40) / n;
+  return Array.from({ length: n }, (_, k) => ({ k, x1: x1 + 20 + k * tw + 3, y1: y1 + 62, x2: x1 + 20 + (k + 1) * tw - 3, y2: y1 + 90 }));
+}
 export function paletteLayout(panel, cat, scroll, idx = null) {
-  const [x1, y1, x2] = panel, n = CATALOG.length, tw = (x2 - x1 - 40) / n;
-  const tabs = CATALOG.map((_, k) => ({ k, x1: x1 + 20 + k * tw + 3, y1: y1 + 62, x2: x1 + 20 + (k + 1) * tw - 3, y2: y1 + 90 }));
+  const [x1, y1, x2] = panel;
+  const tabs = paletteTabs(panel);
   const sw = SIDE_TABS.has(CATALOG[cat].key) ? SWITCH_W : 0;
   const left = x1 + 20 + sw + ARROW, right = x2 - 20 - ARROW, top = y1 + 98;
   const per = Math.max(1, Math.floor((right - left + CELL_GAP) / (CELL + CELL_GAP)));
@@ -809,13 +822,13 @@ export function lineLayout(panel) {
 // parte, l'interruttore del materiale: il muro sopra, la palizzata sotto)
 export const CINTA_MATS = ["pietra", "legno"];
 export function cintaLayout(panel) {
-  const [x1, y1, x2] = panel, top = y1 + 66, sw = SWITCH_W, mw = 50;
+  const [x1, y1, x2] = panel, top = y1 + 98, sw = SWITCH_W, mw = 50; // (§9.358: sotto le schede di Inserisci, come le caselle)
   const side = { red: [x1 + 20 + sw / 2, top + CELL / 2 - 14, 11], blue: [x1 + 20 + sw / 2, top + CELL / 2 + 14, 11],
                  box: [x1 + 20 + 4, top + 2, x1 + 20 + sw - 4, top + CELL - 2] };
   const mx = x1 + 20 + sw + 4;
   const mat = { pietra: [mx + mw / 2, top + CELL / 2 - 14, 13], legno: [mx + mw / 2, top + CELL / 2 + 14, 13], box: [mx, top + 2, mx + mw, top + CELL - 2] };
   const tx = mx + mw + 16;
-  return { side, mat, gate: diceLayout(panel), text: [tx, top + 6, x2 - 26 - tx] };
+  return { side, mat, gate: diceLayout(panel), text: [tx, top + 6, x2 - 26 - tx], tabs: paletteTabs(panel) };
 }
 // il materiale sotto (mx, my), o null
 export const cintaMatAt = (B, mx, my) => CINTA_MATS.find((k) => dhypot(mx - B.mat[k][0], my - B.mat[k][1]) <= B.mat[k][2] + 4) || null;
@@ -889,7 +902,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
                sym: { select: "none", insert: "none", brush: "none", line: "none", erase: "none", mountain: "none", cinta: "none" }, symHover: null,
                // [§9.194] la gomma (larghezza in px, §9.263; cancellando); le mura:
                // il "+" da cui si prolunga (wall) e il pulsante sotto il puntatore
-               erase: { w: 600 }, erasing: false, wall: null, wallHover: null,
+               erase: { w: 600 }, erasing: false,
                // [§9.195] la parte che si vede in Unita' ed Edifici
                sideFilter: "red",
                colScroll: 0, // [§9.196] la colonna che scorre (schermi bassi)
@@ -1040,7 +1053,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
   };
   const setTool = (t) => {
     if (ed.stroke || ed.ldrag || ed.erasing || ed.mdrag) return;
-    if (t !== ed.tool) Object.assign(ed, { drawing: null, lsel: null, wall: null, mdraw: null, msel: null, cdraw: null, csel: null, cgate: false, cgsel: null }); // (§9.337: le mura; §9.343: la porta) // §9.187; §9.194: il prolungamento delle mura; §9.214
+    if (t !== ed.tool) Object.assign(ed, { drawing: null, lsel: null, mdraw: null, msel: null, cdraw: null, csel: null, cgate: false, cgsel: null }); // (§9.337: le mura; §9.343: la porta) // §9.187; §9.194: il prolungamento delle mura; §9.214
     ed.tool = t;
     if (t === "insert" || t === "brush" || t === "line" || t === "select" || t === "cinta") ensureCatalog(); // (§9.255: i ponti delle strade, e il loro stile)
   };
@@ -1050,7 +1063,6 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
   // [§9.317] un tratto di mura che tocca la mappa (anche mezzo fuori) e uno
   // tutto dentro (il solo che puo' diventare porta)
   const touchesMap = (e) => boxTouches(scene.maskBox(e), scene.map.width, scene.map.height);
-  const insideMap = (e) => boxInside(scene.maskBox(e), scene.map.width, scene.map.height);
   // [§9.191] una partenza per parte: si possono aggiungere le partenze di
   // `list` (voci), togliendo prima quelle di `minus`?
   const canStart = (list, minus = []) => SIDES.every((side) => {
@@ -1129,7 +1141,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
   // scelta in "Inserisci" (le nuove) o le voci di nebbia scelte con "Sposta"
   // (della specie della prima, con le gemelle), o null
   const fogTarget = () => {
-    if (ed.tool === "insert" && ed.pick && !ed.wall) {
+    if (ed.tool === "insert" && ed.pick) {
       const o = pickedStyle().object;
       return EDIT_SETTINGS[o] ? { object: o, values: ed.fogSet[o], list: null } : null;
     }
@@ -1243,7 +1255,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
       if (Q.side && (inRect(mx, my, Q.side.box) || ["red", "blue"].some((k) => dhypot(mx - Q.side[k][0], my - Q.side[k][1]) <= Q.side[k][2] + 5))) return true;
     }
     if (ed.tool === "line" && lineLayout(P).tabs.some(box)) return true;
-    if (ed.tool === "cinta") { const B = cintaLayout(P); if (inRect(mx, my, B.side.box) || cintaSideAt(B, mx, my) || inRect(mx, my, B.mat.box) || inRect(mx, my, B.gate)) return true; } // §9.337, §9.341, §9.343, §9.346
+    if (ed.tool === "cinta") { const B = cintaLayout(P); if (B.tabs.some(box) || inRect(mx, my, B.side.box) || cintaSideAt(B, mx, my) || inRect(mx, my, B.mat.box) || inRect(mx, my, B.gate)) return true; } // §9.337, §9.341, §9.343, §9.346
     if (ed.tool === "mountain") {
       const B = mountainLayout(P);
       if (inRect(mx, my, B.seed) || inRect(mx, my, B.auto) || B.skins.some((q) => dhypot(mx - q.x, my - q.y) <= q.r + 4)) return true;
@@ -1450,43 +1462,8 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
   };
 
   // ---------------------------------------------------------------- mura
-  // [§9.194] con "Inserisci": i "+" liberi delle mura e il pulsante
-  // muro/porta di ogni tratto (a scala di schermo; da lontano, piu' di
-  // WALL_ZOOM px di mappa per pixel, niente pulsanti), il tratto che
-  // prolunga dal "+" scelto verso il puntatore
-  const WALL_ZOOM = 4, WALL_BTN = 22;
-  const GATE_OUT = "A wall that goes off the map can't become a gate."; // §9.317
-  const wallButtons = () => {
-    if (ed.tool !== "insert" || view.scale > WALL_ZOOM || catalog !== "ready") return [];
-    const out = freePluses(scene.map.instances).map((p) => ({ kind: "plus", p, x: p.x, y: p.y }));
-    for (const e of scene.map.instances) {
-      if (!WALL_KIND[e.object]) continue;
-      if (e.object.startsWith("mura") && !insideMap(e)) continue; // §9.317: mezzo fuori non diventa porta
-      const [ox, oy] = scene.maskOffset(e);
-      out.push({ kind: "gate", e, x: e.x + ox, y: e.y + oy });
-    }
-    return out;
-  };
-  const wallButtonAt = (x, y) => {
-    const R = (WALL_BTN + 4) * view.scale;
-    return wallButtons().find((b) => dhypot(b.x - x, b.y - y) <= R) || null;
-  };
-  // il tratto nuovo (e, con la simmetria, il gemello) dal "+" ed.wall verso (x, y)
-  const wallPieces = (x, y) => {
-    const w = ed.wall, st = w && wallStep(w.p, x, y);
-    if (!st) return [];
-    const e = { object: st.object, x: Math.round(st.x), y: Math.round(st.y), scale_x: 1, scale_y: 1, rotation: 0, side: w.p.e.side || "red" };
-    const t = scene.twinAt(e, symMode());
-    return t ? [e, t] : [e];
-  };
-  // un tratto diventa porta e viceversa (col gemello, con la simmetria)
-  // ([§9.317] un tratto che esce dalla mappa non diventa porta: col gemello
-  // fuori, si cambia solo quello dentro)
-  const toggleGate = (e) => {
-    const list = scene.withTwins([e], symMode()).filter((q) => GATE_SWAP[q.object] && (q.object.startsWith("porta") || insideMap(q)));
-    if (!list.length) { toast(tr(GATE_OUT), "warning"); return; }
-    scene.modify(list, (q) => ({ object: GATE_SWAP[q.object] }));
-  };
+  // ([§9.194] con "Inserisci" i "+" liberi delle mura vecchie e il pulsante
+  // muro/porta: tolti col §9.358, le mura vecchie non si inseriscono piu')
 
   // ---------------------------------------------------------------- mura
   // [§9.337] lo strumento "Mura" (editcinta.js): la catena che si disegna
@@ -1648,26 +1625,13 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
   // [§9.339, richiesta dell'autore: "quando con lo strumento polilinea del
   // sentiero o della strada vengono attraversate mura si crea una porta in
   // quel punto"] Le strade nuove `list`: una porta su ogni tratto di mura
-  // nuove che attraversano (editcinta.js roadGates) e i pezzi delle mura
-  // vecchie che toccano diventano porte (come la Q, GATE_SWAP; non quelli
-  // che escono dalla mappa, §9.317). Quante porte nuove.
+  // nuove che attraversano (editcinta.js roadGates) (e i pezzi delle mura
+  // vecchie che toccavano diventavano porte: non piu' col §9.358, sono solo
+  // oggetti di prima). Quante porte nuove.
   const autoGates = (list) => {
     const { gates, n } = roadGates(cList(), list);
     if (gates.size) scene.modifyFeatures("cinte", [...gates.keys()], (e) => ({ gates: gates.get(e) }));
-    const hit = new Set(), w = scene.world;
-    for (const r of list) for (let j = 0; j + 1 < r.pts.length; j++) {
-      const [ax, ay] = r.pts[j], [bx, by] = r.pts[j + 1], steps = Math.max(1, Math.ceil(dhypot(bx - ax, by - ay) / 8));
-      for (let s = 0; s <= steps; s++) {
-        const x = ax + (bx - ax) * s / steps, y = ay + (by - ay) * s / steps;
-        w._eachNear([x, y, x, y], (o) => {
-          if (o.alive && WALL_KIND[o.object] && !o.object.startsWith("porta") && w.pointIn(o, x, y)) hit.add(o);
-          return null;
-        });
-      }
-    }
-    const old = [...scene.byEntry].filter(([en, i]) => hit.has(i) && GATE_SWAP[en.object] && insideMap(en)).map(([en]) => en);
-    if (old.length) scene.modify(old, (q) => ({ object: GATE_SWAP[q.object] }));
-    return n + old.length;
+    return n;
   };
   // [§9.255, richiesta dell'autore: "quando una polilinea del sentiero e
   // della strada attraversa un fiume o viceversa deve formarsi un ponte
@@ -2518,8 +2482,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     }
     // Esc: prima si lascia l'oggetto o la scelta, poi si esce
     if (K(27)) {
-      if (ed.wall) ed.wall = null; // §9.194: via il prolungamento delle mura
-      else if (ed.tool === "insert" && ed.pick) ed.pick = null;
+      if (ed.tool === "insert" && ed.pick) ed.pick = null;
       else if (ed.sel.size) ed.sel.clear();
       else guard(toMenu);
       return;
@@ -2691,6 +2654,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
           const same = ed.pick && ed.pick.cat === ed.cat && ed.pick.i === q.i;
           ed.pick = same ? null : { cat: ed.cat, i: q.i };
         }
+        else if (q.k === WALLS_TAB) setTool("cinta"); // [§9.358] la scheda Mura
         else ed.cat = q.k;
       }
       return;
@@ -2708,7 +2672,12 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     if (ed.tool === "cinta" && hit && hit.kind === "ui") {
       const CB = cintaLayout(L.panel), sd = cintaSideAt(CB, mx, my), tab = sd && { side: sd }; // (§9.341: i pallini)
       const mt = cintaMatAt(CB, mx, my); // (§9.346: il materiale)
-      ed.palHover = sd ? "cside" : mt ? "cmat:" + mt : inRect(mx, my, CB.gate) ? "cgate" : null;
+      const tb = CB.tabs.find((q) => inRect(mx, my, [q.x1, q.y1, q.x2, q.y2])); // (§9.358: le schede di Inserisci)
+      ed.palHover = tb ? "ctab:" + tb.k : sd ? "cside" : mt ? "cmat:" + mt : inRect(mx, my, CB.gate) ? "cgate" : null;
+      if (tb) {
+        if (input.mouseReleased[0] && tb.k !== WALLS_TAB) { setTool("insert"); ed.cat = tb.k; ed.palHover = null; }
+        return;
+      }
       if (input.mouseReleased[0] && mt) { // ([§9.346] il materiale; §9.356: la palizzata si disegna, senza porte)
         ed.cinta.mat = mt;
         if (ed.cdraw && ed.cdraw.mat !== mt) ed.cdraw = null;
@@ -2888,26 +2857,6 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
       return;
     }
     if (ed.tool === "insert") {
-      // [§9.194] le mura: il prolungamento in corso (un clic mette il tratto,
-      // il destro o Esc lo lasciano), poi i pulsanti "+" e muro/porta
-      if (ed.wall && !scene.instOf(ed.wall.p.e)) ed.wall = null; // (il tratto non c'e' piu': annullato)
-      if (ed.wall) {
-        if (input.mousePressed[1]) { ed.wall = null; return; }
-        if (onMap && input.mousePressed[0]) {
-          const list = wallPieces(rx, ry);
-          if (list.length && touchesMap(list[0])) scene.add(list); // §9.317: anche mezzo fuori dalla mappa
-          ed.wall = null;
-        }
-        return;
-      }
-      ed.wallHover = onMap ? wallButtonAt(rx, ry) : null;
-      if (ed.wallHover && input.mousePressed[0]) {
-        const b = ed.wallHover;
-        if (b.kind === "plus") ed.wall = { p: b.p };
-        else toggleGate(b.e);
-        ed.wallHover = null;
-        return;
-      }
       if (onMap && input.mousePressed[0]) place(rx, ry);
       if (input.mousePressed[1]) ed.pick = null; // il destro lascia l'oggetto
       return;
@@ -3354,29 +3303,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
         }
       }
     }
-    // [§9.194] le mura con "Inserisci": i "+" liberi e i pulsanti muro/porta
-    // (a scala di schermo); prolungando, il tratto fantasma verso il puntatore
-    const WB = ed.tool === "insert" ? wallButtons() : [];
-    for (const b of WB) {
-      if (ed.wall && b.p !== ed.wall.p) continue;
-      const on = ed.wallHover === b || (ed.wall && b.p === ed.wall.p), R = WALL_BTN * px;
-      if (b.kind === "plus") {
-        drawSprite(r, assets, "ico_muraplus", 0, b.x, b.y, (2 * R) / 65, (2 * R) / 65, 0, c.white, on ? 1 : 0.75);
-      } else {
-        draw.setAlpha(on ? 0.95 : 0.7);
-        draw.circleColour(b.x, b.y, R, c.white, c.white, false);
-        const icon = b.e.object.startsWith("porta") ? "ico_mura" : "ico_gate";
-        drawSprite(r, assets, icon, 0, b.x, b.y, (1.3 * R) / 65, (1.3 * R) / 65, 0, c.white, 1);
-      }
-    }
-    if (ed.wall && input.inside) {
-      const [gx, gy] = view.toRoom(input.x, input.y), list = wallPieces(gx, gy);
-      for (const e of list) {
-        const spr = sideLook(objects, e) || objects[e.object].sprite;
-        drawSprite(r, assets, spr, 0, e.x, e.y, 1, 1, 0, touchesMap(e) ? c.white : 0x4040ff, e === list[0] ? 0.6 : 0.4); // §9.317
-      }
-    }
-    if (ed.tool === "insert" && ed.pick && !ed.wall && !ed.wallHover && input.inside && !hitTest(layoutNow(), input.x, input.y)) {
+    if (ed.tool === "insert" && ed.pick && input.inside && !hitTest(layoutNow(), input.x, input.y)) {
       const [gx, gy] = view.toRoom(input.x, input.y), st = pickedStyle(), o = objects[st.object];
       // [§9.184] con la simmetria anche il fantasma della gemella ([§9.191]
       // dell'altro schieramento: col suo sprite)
@@ -3436,7 +3363,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     draw.roundrectColourExt(cx1, cy1, cx2, cy2, 40 * L.k, 40 * L.k, c.white, c.white, false);
     for (const b of L.buttons) {
       if (b.hidden) continue; // §9.196: fuori dalla parte che si vede
-      const on = b.kind === "tool" && ed.tool === b.key, hov = ed.hover && ed.hover.key === b.key;
+      const on = b.kind === "tool" && (ed.tool === b.key || (b.key === "insert" && ed.tool === "cinta")), hov = ed.hover && ed.hover.key === b.key;
       const off = b.kind === "edit" && !editEnabled(b.key); // §9.195: niente da annullare, copiare, incollare
       draw.setAlpha(on ? 0.85 : off ? 0.4 : hov ? 0.99 : 0.69);
       draw.circleColour(b.x, b.y, b.r, on ? DARK : c.white, on ? DARK : c.white, false);
@@ -3574,7 +3501,6 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     const state = !READY.has(ed.tool) ? tr("Coming soon")
       : ed.tool === "brush" ? tr("Left: paint. Right: erase.")
       : ed.tool === "erase" ? tr("Left: erase. Shift + wheel: width.") // §9.194
-      : ed.tool === "insert" && ed.wall ? tr("Move the pointer: straight or around the corner. Click: place. Right click: cancel.")
       : ed.tool === "line" ? tr(ed.drawing ? "Click: add a point. Right click or Enter: finish. Esc: cancel."
         : ed.lsel ? "Drag the points. Double click: new point. Del: delete the line. Backspace: delete the point."
         : "Click: new line. Click on a line: select it.")
@@ -3642,23 +3568,31 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     draw.setColour(c.white);
   };
 
+  // [§9.182] le schede di "Inserisci" (on: quella accesa; [§9.358] anche
+  // con la scheda Mura, dal riquadro delle mura)
+  const drawTabs = (tabs, on0, hovOf) => {
+    draw.setFont("overdue");
+    draw.setHalign("center");
+    draw.setValign("middle");
+    for (const q of tabs) {
+      const on = q.k === on0, hov = hovOf(q);
+      draw.setAlpha(on ? 0.85 : hov ? 0.9 : 0.45);
+      draw.roundrectColourExt(q.x1, q.y1, q.x2, q.y2, 26, 26, on ? DARK : c.white, on ? DARK : c.white, false);
+      draw.setColour(on ? c.white : c.black);
+      draw.setAlpha(on ? 1 : 0.8);
+      // [§9.193] otto schede (§9.358: nove): la scritta rimpicciolita se non ci sta
+      const label = tr(tabLabel(q.k)), lw = draw.stringWidth(label), room = q.x2 - q.x1 - 12;
+      if (lw > room) draw.textTransformed((q.x1 + q.x2) / 2, (q.y1 + q.y2) / 2 + 1, label, room / lw);
+      else draw.text((q.x1 + q.x2) / 2, (q.y1 + q.y2) / 2 + 1, label);
+    }
+  };
   // [§9.182] la tavolozza di "Inserisci": le schede e le caselle
   const drawPalette = (panel) => {
     const P = paletteNow(panel);
     draw.setFont("overdue");
     draw.setHalign("center");
     draw.setValign("middle");
-    for (const q of P.tabs) {
-      const on = q.k === ed.cat, hov = ed.palHover === q;
-      draw.setAlpha(on ? 0.85 : hov ? 0.9 : 0.45);
-      draw.roundrectColourExt(q.x1, q.y1, q.x2, q.y2, 26, 26, on ? DARK : c.white, on ? DARK : c.white, false);
-      draw.setColour(on ? c.white : c.black);
-      draw.setAlpha(on ? 1 : 0.8);
-      // [§9.193] otto schede: la scritta rimpicciolita se non ci sta
-      const label = tr(CATALOG[q.k].label), lw = draw.stringWidth(label), room = q.x2 - q.x1 - 12;
-      if (lw > room) draw.textTransformed((q.x1 + q.x2) / 2, (q.y1 + q.y2) / 2 + 1, label, room / lw);
-      else draw.text((q.x1 + q.x2) / 2, (q.y1 + q.y2) / 2 + 1, label);
-    }
+    drawTabs(P.tabs, ed.cat, (q) => ed.palHover === q || (ed.palHover && ed.palHover.k === q.k && ed.palHover.i === undefined));
     if (catalog !== "ready") { draw.setColour(c.black); draw.setAlpha(0.6); draw.text((P.strip[0] + P.strip[2]) / 2, (P.strip[1] + P.strip[3]) / 2, t("loading")); return; }
     // [§9.195] l'interruttore rosso / blu (Unita', Edifici): la parte scelta piena
     if (P.side) {
@@ -3940,6 +3874,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
   // [§9.337] il riquadro delle mura: le schede della parte e i comandi
   const drawCintaPanel = (panel) => {
     const B = cintaLayout(panel), side = ed.csel ? ed.csel.side : ed.cinta.side;
+    drawTabs(B.tabs, WALLS_TAB, (q) => ed.palHover === "ctab:" + q.k); // (§9.358)
     draw.setFont("overdue");
     draw.setHalign("center");
     draw.setValign("middle");
@@ -4185,7 +4120,8 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
                       openLayout: () => openLayout(view.cssW, view.cssH, ed.open && ed.open.mine ? ed.open.mine.length : 0, ed.open ? ed.open.scroll : 0),
                       confirmLayout: () => confirmLayout(view.cssW, view.cssH, ed.confirm ? ed.confirm.buttons.length : 2),
                       settingsLayout: () => settingsLayout(view.cssW, view.cssH, !!(ed.settings && ed.settings.v.cover), !!(ed.settings && ed.settings.v.lock)), openSettings, // §9.311
-                      palette: () => paletteNow(layoutNow().panel),
+                      palette: () => paletteNow(layoutNow().panel), items: (cat) => ITEMS[cat].map((q) => q.key), // (§9.358: le voci di una scheda)
+                      cintaLayout: () => cintaLayout(layoutNow().panel),
                       get scene() { return scene; }, openTemplate, catalog: () => catalog, dirty, quickSave, openPanel, testMap, openSaved, // (§9.198: openSaved)
                       brushLayout: () => brushLayout(layoutNow().panel),
                       symLayout: () => symLayout(layoutNow().panel),
