@@ -20492,3 +20492,21 @@ chiuso nel cantiere, `_c1.._c3`, finita si apre e si richiude, brucia, Canc)
 ed editor (Q e il clic, il sentiero, la porta scelta e tolta); `npm test` 224
 (convalida e strade della porta di legno); cinta, enemycinta, fillet,
 monastery, rams, editor, edinsert; `node tools/24_dvmap.mjs --all --check`.
+
+### 9.361 La CI su main annullata per il tempo: il limite a 150 minuti
+
+*Richiesta:* "Dimmi quanto il deploy è completo e il sito accessibile"; alla
+risposta (il lavoro annullato, il sito ancora alla 0.2625) e alla proposta
+di alzare il limite, "Andiamo con la prima".
+
+*Cosa e' successo:* il merge della PR andlll/dustveil#36 (mura nuove,
+palizzata, porta di legno) ha fatto partire la CI su main alle 17:30 UTC del
+22/12/2026; alle 19:00 il lavoro `build` e' stato annullato dal limite di 90
+minuti (§9.201) durante il determinismo fra browser, prima del sito per
+Pages. Nessuna prova fallita. Le prove nel browser hanno impiegato 70
+minuti (42 il 16/12), il determinismo 14 (9 il 16/12): oltre alle prove
+nuove delle mura le macchine erano piu' lente (il determinismo e' la stessa
+prova). Anche le due run della PR erano arrivate a 75-86 minuti.
+
+*Correzione:* il limite passa a 150 minuti (build.yml). Nessuna prova tolta
+o accorciata. Versione 0.2627.
