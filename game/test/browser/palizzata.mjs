@@ -290,10 +290,13 @@ await click(...(await toScreen([mid[0] + 20, mid[1] + 60])));
 if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
 await key("Enter");
 const gR = await page.evaluate(() => { const E = window.__editor, l = E.scene.map.cinte || []; return { gates: JSON.parse(JSON.stringify(l[l.length - 1].gates || [])), roads: (E.scene.map.roads || []).length, porte: E.scene.cintaNet ? E.scene.cintaNet.recs.filter((q) => q.wood && q.k === "g" && q.geo).length : -1 }; });
-await page.keyboard.press("Escape"); await key("Digit7");
-await page.evaluate(() => { window.__editor.ed.cinta.mat = "legno"; window.__editor.ed.cgate = false; });
+await key("Escape"); await key("Digit7");
+await page.waitForFunction(() => window.__editor.ed.tool === "cinta", null, { timeout: 15000 }); // (sulla CI il 7 arriva tardi)
+await page.evaluate(() => { const ed = window.__editor.ed; ed.cinta.mat = "legno"; ed.cgate = false; ed.cdraw = null; ed.csel = null; ed.cgsel = null; });
+await settle();
 // (la porta del sentiero si sceglie e Canc la toglie; poi la palizzata)
-await click(...(await toScreen(at(c0, 45, 25))));
+const gc = await page.evaluate(() => { const l = window.__editor.scene.map.cinte, e = l[l.length - 1], g = (e.gates || []).find((q) => q[0] === 0), [A, B] = e.nodes; return g ? [A[0] + (B[0] - A[0]) * g[1], A[1] + (B[1] - A[1]) * g[1]] : A; });
+await click(...(await toScreen(gc))); // (al centro della porta: il tratto 0 sale, il nodo in basso e' il primo)
 const gsel = await page.evaluate(() => !!window.__editor.ed.cgsel && window.__editor.ed.cgsel.seg === 0);
 await key("Delete");
 const gDel = await page.evaluate(() => { const l = window.__editor.scene.map.cinte || []; return JSON.parse(JSON.stringify(l[l.length - 1].gates || [])); });
