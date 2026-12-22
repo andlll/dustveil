@@ -20,8 +20,9 @@ import { tr } from "./i18n.js";
 import { audio } from "./audio.js";
 import { dhypot } from "./dmath.js";
 import { polyMaskName } from "./polymask.js";
-import { K, SQ3, NODE_CUT, gdir, footprint, turretFoot, buildNet, asRecord, drawItems, wallName, nodeKey } from "./cintadraw.js";
-import { SEG_MAX, SEG_MIN, TURRET_COST, GATE_COST, worldNet, chainCost, splitPlan, KIND_OF, pieceCost, piecesAt } from "./cinta.js";
+import { K, SQ3, NODE_CUT, gdir, footprint, turretFoot, buildNet, asRecord, drawItems, wallName, nodeKey, isPaliz, PALIZ_THICK } from "./cintadraw.js";
+import { SEG_MAX, SEG_MIN, TURRET_COST, GATE_COST, worldNet, chainCost, splitPlan, KIND_OF, pieceCost, piecesAt, palizCost, palizName, PAL_MIN } from "./cinta.js";
+import { PALIZ_GEO } from "./palizgeo.js"; // §9.356: il passo dei pali
 import { wallBlocked, chainOnTerrain } from "./cintaterra.js"; // §9.338
 import { POOR_ALPHA } from "./buildings.js"; // §9.346: il segnaposto della palizzata, attenuato
 
@@ -51,6 +52,23 @@ function turretNear(w, x, y) {
     if (t.ck !== "t" || !KIND_OF[t.object]) continue;
     const d = dhypot(t.x - x, t.y - y);
     if (d < bd) { bd = d; best = t; }
+  }
+  return best;
+}
+
+// [§9.356] la palizzata si aggancia ai nodi della palizzata (gli estremi
+// dei pezzi, anche in costruzione) e alle torrette di pietra: { x, y, id }
+const PAL_S = PALIZ_GEO.S;          // il passo dei pali: le lunghezze tirate ne sono multipli
+function snapNear(w, x, y, wood) {
+  if (!wood) { const t = turretNear(w, x, y); return t && { x: t.x, y: t.y, id: t.id }; }
+  let best = null, bd = SNAP;
+  for (const i of w.all("cinta")) {
+    if (!i.ck || !i.alive || !KIND_OF[i.object.replace(/^p2_/, "")]) continue;
+    const pts = i.ck === "t" ? [[i.x, i.y]] : isPaliz(i.object) ? [[i.ax, i.ay], [i.bx, i.by]] : [];
+    for (const [px, py] of pts) {
+      const d = dhypot(px - x, py - y);
+      if (d < bd) { bd = d; best = { x: px, y: py, id: i.id }; }
+    }
   }
   return best;
 }
@@ -106,9 +124,55 @@ export function filletPlan(w, sx, sy, mx, my, startId) {
   return { T, P, X, v: best.v, dir: best.dir, len: best.u, merge, face: P.mname.endsWith("_int") ? "int" : "est" };
 }
 
+// [§9.356] il fillet della palizzata: come quello della pietra (filletPlan),
+// ma il capo aperto e' un nodo della palizzata con un solo pezzo (finito)
+export function palizFilletPlan(w, sx, sy, mx, my) {
+  let E = null, P = null, bd = FILLET_SNAP;
+  for (const i of w.all("cinta")) {
+    if (!isPaliz(i.object) || !i.alive || !mine(w, i) || i.fondazione === 1) continue;
+    for (const e of [[i.ax, i.ay], [i.bx, i.by]]) {
+      const d = dhypot(e[0] - mx, e[1] - my);
+      if (d < bd && piecesAt(w, e[0], e[1]).length === 1 && !worldNet(w).turrets.has(nodeKey(e[0], e[1]))) { bd = d; E = e; P = i; }
+    }
+  }
+  if (!E || nodeKey(E[0], E[1]) === nodeKey(sx, sy)) return null;
+  const Q = nodeKey(P.ax, P.ay) === nodeKey(E[0], E[1]) ? [P.bx, P.by] : [P.ax, P.ay];
+  const [ex, ey, plen] = gdir(Q[0], Q[1], E[0], E[1]);
+  const rx = E[0] - sx, ry = (E[1] - sy) * SQ3;
+  let best = null;
+  for (const d of DIRS) for (const s of [1, -1]) {
+    const dx = d[0] * s, dy = d[1] * s, det = ex * dy - dx * ey;
+    if (Math.abs(det) < 0.2) continue;
+    const u = (ex * ry - ey * rx) / det, v = (dx * ry - dy * rx) / det;
+    if (u < PAL_MIN || v < 1 || v > FILLET_MAX) continue;
+    if (!best || v < best.v) best = { u, v, dir: [dx, dy] };
+  }
+  if (!best) return null;
+  const X = [E[0] + ex * best.v, E[1] + ey * best.v * K];
+  const merge = plen + best.v <= SEG_MAX;
+  if (!merge && best.v < PAL_MIN) return null;
+  return { P, E, X, v: best.v, dir: best.dir, len: best.u, merge, wood: true };
+}
+
+// la palizzata: L (a terra) in n tratti lunghi un numero intero di pali
+// (l'ultimo prende il resto se la fine e' agganciata)
+function palizChain(sx, sy, dir, L, end) {
+  const m = end ? L / PAL_S : Math.max(1, Math.round(L / PAL_S));
+  const n = Math.max(1, Math.ceil(m * PAL_S / SEG_MAX - 1e-9));
+  const chain = [[sx, sy]];
+  const whole = Math.floor(m), base = Math.floor(whole / n), extra = whole - base * n;
+  let s = 0;
+  for (let k = 1; k <= n; k++) {
+    s += (base + (k <= extra ? 1 : 0)) * PAL_S;
+    if (k === n) s = end ? L : m * PAL_S;
+    chain.push(k === n && end ? end : [sx + dir[0] * s, sy + dir[1] * s * K]);
+  }
+  return { chain, len: end ? L : m * PAL_S };
+}
+
 // La catena dal punto (sx, sy) verso il puntatore: [[x, y], ...] (nodi),
 // valida o no, e perche'
-function chainTo(w, sx, sy, mx, my, snapStartId) {
+function chainTo(w, sx, sy, mx, my, snapStartId, wood = false) {
   const vx = mx - sx, vy = (my - sy) * SQ3;
   let best = null, bp = 0;
   for (const d of DIRS) for (const s of [1, -1]) {
@@ -117,19 +181,25 @@ function chainTo(w, sx, sy, mx, my, snapStartId) {
   }
   if (!best) return null;
   let L = bp, end = null;
-  // l'ultimo nodo su una torretta che c'e', se sta (quasi) su una delle direzioni
-  const t = turretNear(w, mx, my);
-  if (t && t.id !== snapStartId) {
+  // l'ultimo nodo su una torretta che c'e' (la palizzata: anche su un suo
+  // nodo), se sta (quasi) su una delle direzioni
+  const t = snapNear(w, mx, my, wood), smin = wood ? PAL_MIN : SEG_MIN;
+  if (t && t.id !== snapStartId && nodeKey(t.x, t.y) !== nodeKey(sx, sy)) {
     const [ex, ey, el] = gdir(sx, sy, t.x, t.y);
     for (const d of DIRS) for (const s of [1, -1]) {
-      if (Math.abs(ex * d[0] * s + ey * d[1] * s - 1) < 1e-3 && el >= SEG_MIN) { best = [d[0] * s, d[1] * s]; L = el; end = [t.x, t.y]; }
+      if (Math.abs(ex * d[0] * s + ey * d[1] * s - 1) < 1e-3 && el >= smin) { best = [d[0] * s, d[1] * s]; L = el; end = [t.x, t.y]; }
     }
   }
   // (§9.354) se no, il fillet sul muro aperto vicino
   let fillet = null;
   if (!end) {
-    fillet = filletPlan(w, sx, sy, mx, my, snapStartId);
+    fillet = wood ? palizFilletPlan(w, sx, sy, mx, my) : filletPlan(w, sx, sy, mx, my, snapStartId);
     if (fillet) { best = fillet.dir; L = fillet.len; end = fillet.X; }
+  }
+  if (wood) {
+    const pc = palizChain(sx, sy, best, L, end);
+    if (fillet && !fillet.merge) pc.chain.push(fillet.E);
+    return { chain: pc.chain, len: pc.len, short: pc.len < PAL_MIN, fillet };
   }
   const n = Math.max(1, Math.ceil(L / SEG_MAX - 1e-9));
   const chain = [[sx, sy]];
@@ -145,9 +215,26 @@ function chainTo(w, sx, sy, mx, my, snapStartId) {
 // degli edifici: le mura passavano sopra montagne e fiumi). `blocked`: il
 // terreno (cintaterra.js wallBlocked), fatto una volta da chi tira la linea;
 // `ignore`: gli id che non contano (§9.354: la torretta e il pezzo del fillet)
-export function chainFree(w, chain, blocked = null, ignore = null) {
-  const free = (pr, x, y) => (ignore ? w.placeFreeIgnoring(pr, x, y, ignore) : w.placeFree(pr, x, y));
+export function chainFree(w, chain, blocked = null, ignore = null, wood = false) {
   const net = worldNet(w);
+  if (wood) { // (§9.356: la palizzata, sottile e senza torrette; non contano i pezzi e le torrette ai suoi nodi)
+    const ign = new Set(ignore || []);
+    for (const [x, y] of chain) {
+      for (const i of piecesAt(w, x, y)) ign.add(i.id);
+      const tt = net.turrets.get(nodeKey(x, y));
+      if (tt && tt.inst) ign.add(tt.inst.id);
+    }
+    if (chainOnTerrain(blocked || wallBlocked(w), chain, null, null, true)) return false;
+    for (const [x, y] of chain) if (x < 0 || y < 0 || x > w.roomW || y > w.roomH) return false;
+    for (let k = 0; k + 1 < chain.length; k++) {
+      const [ax, ay] = chain[k], [bx, by] = chain[k + 1];
+      const len = gdir(ax, ay, bx, by)[2], cut = Math.min(0.45, 4 / len);
+      const pr = probe([footprint(ax, ay, bx, by, cut, 1 - cut, PALIZ_THICK)], (ax + bx) / 2, (ay + by) / 2);
+      if (!w.placeFreeIgnoring(pr, pr.x, pr.y, ign)) return false;
+    }
+    return true;
+  }
+  const free = (pr, x, y) => (ignore ? w.placeFreeIgnoring(pr, x, y, ignore) : w.placeFree(pr, x, y));
   if (chainOnTerrain(blocked || wallBlocked(w), chain, net.turrets, nodeKey)) return false;
   for (let k = 0; k + 1 < chain.length; k++) {
     const [ax, ay] = chain[k], [bx, by] = chain[k + 1];
@@ -166,8 +253,16 @@ export function chainFree(w, chain, blocked = null, ignore = null) {
 }
 
 // i record (cintadraw.js) di una catena, per l'anteprima
-function chainRecords(w, chain, faces) {
+function chainRecords(w, chain, faces, wood = false) {
   const net = worldNet(w), out = [];
+  if (wood) { // (§9.356)
+    for (let k = 0; k + 1 < chain.length; k++) {
+      let [ax, ay] = chain[k], [bx, by] = chain[k + 1];
+      if (by > ay) [ax, ay, bx, by] = [bx, by, ax, ay];
+      out.push({ k: "m", ax, ay, bx, by, mname: palizName(ax, ay, bx, by), prog: 1, virtual: true, wood: true });
+    }
+    return out;
+  }
   for (const [x, y] of chain) if (!net.turrets.has(nodeKey(x, y))) out.push({ k: "t", x, y, prog: 1, virtual: true });
   for (let k = 0; k + 1 < chain.length; k++) {
     let [ax, ay] = chain[k], [bx, by] = chain[k + 1];
@@ -179,9 +274,9 @@ function chainRecords(w, chain, faces) {
 
 // il prolungamento del fillet (§9.354), dalla torretta tolta all'angolo
 function extensionRecord(f) {
-  let [ax, ay] = [f.T.x, f.T.y], [bx, by] = f.X;
+  let [ax, ay] = f.wood ? f.E : [f.T.x, f.T.y], [bx, by] = f.X;
   if (by > ay) [ax, ay, bx, by] = [bx, by, ax, ay];
-  return { k: "m", ax, ay, bx, by, mname: f.P.mname, prog: 1, virtual: true };
+  return { k: "m", ax, ay, bx, by, mname: f.P.mname, prog: 1, virtual: true, ...(f.wood ? { wood: true } : {}) };
 }
 
 // l'anteprima: la rete vera (senza i nascosti) piu' i record nuovi;
@@ -229,8 +324,13 @@ export function cintaPlacer() {
     const plan = i.plan;
     if (!plan || plan.short) return false;
     if (!i.free) { audio.ui("errore"); return false; }
-    if (w.g.stone < i.cost) { w.create("stone_blink", 0, 0); audio.ui("risorse"); return false; }
+    const res = i.wood ? "wood" : "stone"; // (§9.356: la palizzata costa legno)
+    if (w.g[res] < i.cost) { w.create(res + "_blink", 0, 0); audio.ui("risorse"); return false; }
     const faces = i.faces, f = plan.fillet;
+    if (i.wood) {
+      w.act("cinta", { chain: plan.chain, wood: 1, ids: i.armed || [], mx: w.mouse.x, my: w.mouse.y,
+                       ...(f && f.merge ? { fillet: { p: f.P.id, x: f.X[0], y: f.X[1] } } : {}) });
+    } else
     w.act("cinta", { chain: plan.chain, faces, ids: i.armed || [], mx: w.mouse.x, my: w.mouse.y,
                      ...(f && f.merge ? { fillet: { t: f.T.id, p: f.P.id, x: f.X[0], y: f.X[1] } } : {}) });
     i.armed = [];
@@ -248,13 +348,15 @@ export function cintaPlacer() {
       w.cintaPreview = (cam) => {
         if (!i.alive) { w.cintaPreview = null; return []; }
         if (!i.plan || i.plan.short) {
+          if (i.wood) return []; // (§9.356: la palizzata non ha torrette da mostrare)
           const x = i.sx ?? w.mouse.x, y = i.sy ?? w.mouse.y;
           if (turretNear(w, x, y) && i.sx === null) return [];
           return previewItems(w, cam, [{ k: "t", x, y, prog: 1, virtual: true }], WHITE);
         }
-        const f = i.plan.fillet, virt = chainRecords(w, i.plan.chain, i.faces);
+        const f = i.plan.fillet, virt = chainRecords(w, i.plan.chain, i.faces, i.wood);
         if (f && f.merge) virt.push(extensionRecord(f)); // (§9.354: il prolungamento, senza la torretta in fondo)
-        return previewItems(w, cam, virt, i.free && w.g.stone >= i.cost ? WHITE : RED, f && f.merge ? new Set([f.T.id]) : null);
+        const ok = i.free && w.g[i.wood ? "wood" : "stone"] >= i.cost;
+        return previewItems(w, cam, virt, ok ? WHITE : RED, f && f.merge && !f.wood ? new Set([f.T.id]) : null);
       };
     },
     destroy(i, w) { if (w.cintaPreview) w.cintaPreview = null; if (i.hid) w.cintaHide = null; },
@@ -265,9 +367,17 @@ export function cintaPlacer() {
       const inp = w.input;
       if (inp && inp.mousePressed[1]) { stop(i, w); w.mouseClear && w.mouseClear(1); return; }
       if (i.sx === null) { i.plan = null; return; }
-      i.plan = chainTo(w, i.sx, i.sy, w.mouse.x, w.mouse.y, i.snapId);
+      i.plan = chainTo(w, i.sx, i.sy, w.mouse.x, w.mouse.y, i.snapId, !!i.wood);
       if (!i.plan || i.plan.short) { i.cost = 0; return; }
       const ch = i.plan.chain;
+      if (i.wood) { // (§9.356: la palizzata: niente facce, legno, i pezzi e le torrette ai nodi non contano)
+        const f = i.plan.fillet;
+        i.cost = chainCost(w, ch, true) + (f && f.merge ? palizCost(f.v) : 0);
+        if (!i.blocked) i.blocked = wallBlocked(w);
+        const ign = f && f.merge ? new Set([f.P.id]) : null;
+        i.free = chainFree(w, ch, i.blocked, ign, true) && (!ign || chainFree(w, [f.E, f.X], i.blocked, ign, true));
+        return;
+      }
       i.faces = ch.slice(1).map((b, k) => faceFor(w, ch[k][0], ch[k][1], b[0], b[1]));
       if (i.flip) i.faces = i.faces.map((f) => (f === "est" ? "int" : "est")); // (§9.342: F, l'altra faccia)
       const f = i.plan.fillet;
@@ -281,7 +391,7 @@ export function cintaPlacer() {
     },
     globalLeftPressed(i, w) {
       if (i.sx === null) {
-        const t = turretNear(w, w.mouse.x, w.mouse.y);
+        const t = snapNear(w, w.mouse.x, w.mouse.y, !!i.wood);
         i.sx = t ? t.x : w.mouse.x; i.sy = t ? t.y : w.mouse.y; i.snapId = t ? t.id : null;
         i.dragging = true;
         return;
@@ -299,8 +409,14 @@ export function cintaPlacer() {
     // F: le facce del muro che si tira passano all'altra (est <-> int); resta
     // cosi' finche' non si ripreme (anche continuando col Maiusc)
     // (solo mentre si tira: prima F e' il tasto della stalla, buildings.js)
-    keyPress70(i) { if (i.sx !== null) i.flip = !i.flip; },
+    keyPress70(i) { if (i.sx !== null && !i.wood) i.flip = !i.flip; },
     drawGUI(i, w, dr) {
+      if (i.wood) { // (§9.356)
+        const desc = i.plan && !i.plan.short ? tr("Release to build. Hold Shift to continue from the last corner.")
+          : tr("Press where the palisade starts and drag.");
+        costPanel(w, dr, tr("Palisade"), desc, i.plan && !i.plan.short ? i.cost : palizCost(PAL_MIN), "ico_wood");
+        return;
+      }
       const title = tr("Wall");
       const desc = i.plan && !i.plan.short ? tr("Release to build. Hold Shift to continue from the last turret.")
         : tr("Press where the wall starts and drag: a turret at every corner.");
@@ -417,12 +533,22 @@ export function cintaGateClicker() {
 
 // [§9.346, richiesta dell'autore: "inserisci gia' il placeholder del
 // pulsante palizzata in partita"] il pulsante della palizzata di legno,
-// sotto quello della porta (la seconda fila torna di sei, tasto H): per ora
-// un segnaposto, attenuato come un pulsante che non si puo' pagare; col
-// puntatore sopra il riquadro dice cos'e' e "Prossimamente"; il clic non fa
-// niente
+// sotto quello della porta (la seconda fila torna di sei; nessun tasto: H
+// resta quello dei suggerimenti, manager.js).
+// [STUDIO.md §9.356] ora costruisce: la stessa linea tirata delle mura
+// (mura_placer, in modo legno), coi civili selezionati costruttori;
+// attenuato se manca il legno per il tratto piu' corto
 export const PAL_BX = 800, PAL_BY = 120;
 export function palizzataClicker() {
+  const go = (w) => {
+    const cost = palizCost(PAL_MIN);
+    if (w.g.wood < cost) { w.create("wood_blink", 0, 0); audio.ui("risorse"); return; }
+    for (const c of w.all("cinta_slider")) w.destroy(c);
+    for (const p of w.all("clicker_parent")) w.destroy(p);
+    for (const p of w.all("mura_placer")) w.destroy(p);
+    const ids = [...w.all("ally_omino")].filter((o) => o.selected === 1).map((o) => o.id);
+    w.create("mura_placer", w.mouse.x, w.mouse.y, { init: (s) => { s.wood = 1; s.armed = ids; } });
+  };
   return {
     create(i) { i.hover = 0; },
     step(i, w) {
@@ -436,12 +562,16 @@ export function palizzataClicker() {
     mouseEnter(i, w) { i.hover = 1; w.g.sele = 2; },
     mouseLeave(i, w) { i.hover = 0; w.g.sele = 0; },
     destroy(i, w) { if (i.hover === 1) w.g.sele = 0; },
+    leftReleased(i, w) { go(w); },
     drawGUITop(i, w, dr) {
-      dr.setAlpha((i.hover === 1 ? 0.99 : 0.69) * POOR_ALPHA);
+      const k = w.g.wood >= palizCost(PAL_MIN) ? 1 : POOR_ALPHA;
+      dr.setAlpha((i.hover === 1 ? 0.99 : 0.69) * k);
       dr.circleColour(PAL_BX, PAL_BY, 30, WHITE, WHITE, false);
       dr.setAlpha(1);
-      dr.spriteExt("ico_palizzata", 0, PAL_BX, PAL_BY, 0.5, 0.5, 0, WHITE, POOR_ALPHA);
-      if (i.hover === 1) costPanel(w, dr, tr("Palisade"), tr("Wooden wall: cheaper and quicker to build, but weaker, and it burns."), null, null, tr("Coming soon"));
+      dr.spriteExt("ico_palizzata", 0, PAL_BX, PAL_BY, 0.5, 0.5, 0, WHITE, k);
+      const placing = [...w.all("mura_placer")].some((p) => p.wood && p.sx !== null && p.sx !== undefined);
+      if (i.hover === 1 && !placing) costPanel(w, dr, tr("Palisade"), tr("Wooden wall: cheaper and quicker to build, but weaker, and it burns."),
+                                   palizCost(PAL_MIN) + "+", "ico_wood");
     },
   };
 }

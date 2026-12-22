@@ -32,6 +32,7 @@
 // chi sta dietro il muro resta dietro, chi sta davanti passa davanti, lungo
 // tutto il muro (come le fette del muro del monastero, §9.10).
 import { CINTA_GEO as G } from "./cintageo.js";
+import { PALIZ_GEO as PG } from "./palizgeo.js"; // §9.356: la palizzata
 import { datan2, dhypot } from "./dmath.js";
 import { packColor, shadeColor } from "./gl.js";
 
@@ -75,7 +76,7 @@ export function asRecord(i) {
   const side = sideOfObject(i.object);
   return i.ck === "t" ? { k: "t", inst: i, x: i.x, y: i.y, side, prog: i.fondazione === 1 ? i.life / i.slife : 1 }
     : { k: i.ck, inst: i, ax: i.ax, ay: i.ay, bx: i.bx, by: i.by, mname: i.mname, frame: i.frame || 0, side,
-        prog: i.fondazione === 1 ? i.life / i.slife : 1 };
+        prog: i.fondazione === 1 ? i.life / i.slife : 1, ...(isPaliz(i.object) ? { wood: true } : {}) };
 }
 
 // ------------------------------------------------- le varianti del disegno
@@ -91,6 +92,10 @@ export function asRecord(i) {
 // - i cantieri: un disegno per terzo della costruzione (_c1 fino a un
 //   terzo, _c2 fino a due terzi, _c3 fino alla fine), uguali per le due
 //   parti, ognuno con la sua ombra.
+// [§9.356] la palizzata di legno (cinta_paliz, enemy_cinta_paliz, i
+// cantieri): pezzi come quelli di pietra, il disegno a moduli (palizGeo)
+export const isPaliz = (o) => !!o && o.includes("cinta_paliz");
+export const PALIZ_THICK = 24; // lo spessore della pianta (px a terra): i pali (10) piu' il margine per le celle da 32 px
 export const sideOfObject = (o) => (o && (o.startsWith("enemy_") || o.startsWith("p2_")) ? "blu" : "rosso");
 const sideOf = (r) => (r.side === "blue" || r.side === "blu" ? "blu" : r.side === "red" || r.side === "rosso" ? "rosso"
   : sideOfObject(r.inst && r.inst.object));
@@ -120,6 +125,10 @@ export function turretLook(t, assets) {
 // saracinesca, solo la porta finita)
 export function pieceLook(rec, assets) {
   const g = rec.geo;
+  if (rec.wood) { // (§9.356: la palizzata: la parte e i tre cantieri, niente danni)
+    const st = rec.prog < 1 ? "_c" + stageOf(rec.prog) : "";
+    return { spr: "paliz_" + rec.mname + "_" + sideOf(rec) + st, testa: null, shadow: "paliz_" + rec.mname + st + "_ombra", frames: false };
+  }
   if (rec.prog < 1) {
     const c = g.spr + "_c" + stageOf(rec.prog);
     if (has(assets, c)) return { spr: c, testa: g.testa ? c + "_testa" : null, shadow: c + "_ombra", frames: false };
@@ -145,7 +154,8 @@ export function buildNet(recs) {
   }
   for (const t of turrets.values()) {
     let dy = 0;
-    for (const { ox, oy } of at.get(nodeKey(t.x, t.y)) || []) {
+    for (const { r, ox, oy } of at.get(nodeKey(t.x, t.y)) || []) {
+      if (r.wood) continue; // (la palizzata e' sottile: la torretta non scende per lei)
       const [dx, ddy] = gdir(t.x, t.y, ox, oy);
       if (ddy >= 0) continue;
       let n = [-ddy, dx];
@@ -159,10 +169,21 @@ export function buildNet(recs) {
     const tc = G.torre.tc, sz = G.torre.size;
     t.box = [t.cx - tc[0], t.cy - tc[1], t.cx - tc[0] + sz[0], t.cy - tc[1] + sz[1]];
   }
-  const net = { turrets, gateEnds, at, recs };
+  // (§9.356) la palizzata ai nodi: chi parte da li' (A), il primo che ci
+  // arriva (B), tutti i pezzi del nodo, e chi ne disegna il palo (il primo
+  // che parte da li', se no il primo che ci arriva)
+  const palizA = new Map(), palizB = new Map(), palizAt = new Map();
+  for (const r of recs) if (r.wood) {
+    const ka = nodeKey(r.ax, r.ay), kb = nodeKey(r.bx, r.by);
+    if (!palizA.has(ka)) palizA.set(ka, r);
+    if (!palizB.has(kb)) palizB.set(kb, r);
+    for (const k of [ka, kb]) { if (!palizAt.has(k)) palizAt.set(k, []); palizAt.get(k).push(r); }
+  }
+  const palizOwner = (k) => palizA.get(k) || palizB.get(k);
+  const net = { turrets, gateEnds, at, recs, palizA, palizB, palizAt, palizOwner };
   // prima le porte (le loro depth servono ai pezzi accanto)
   for (const r of recs) if (r.k === "g") gateGeo(r, net);
-  for (const r of recs) if (r.k === "m") pieceGeo(r, net);
+  for (const r of recs) if (r.k === "m") (r.wood ? palizGeo : pieceGeo)(r, net);
   return net;
 }
 
@@ -212,13 +233,13 @@ function strips(ox, oy, w, h, sx, sy, ds, front, planes) {
 // dell'asse sulla testata di un pezzo che esce dalla torretta in direzione D
 // (n la normale del pezzo verso chi guarda): lo spigolo davanti del pezzo
 // tocca la faccia della torretta da cui esce l'asse
-export function turretOffset(D, n) {
+export function turretOffset(D, n, half = T / 2) {
   let best = -Infinity, N = null;
   for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
     const v = [a * Math.SQRT1_2, b * Math.SQRT1_2], p = D[0] * v[0] + D[1] * v[1];
     if (p > best) { best = p; N = v; }
   }
-  return (HALF + 1 - (T / 2) * (n[0] * N[0] + n[1] * N[1])) / best;
+  return (HALF + 1 - half * (n[0] * N[0] + n[1] * N[1])) / best;
 }
 export { gnorm };
 
@@ -290,6 +311,100 @@ function gateGeo(r, net) {
             planes: [], strips: st, box: [ox, oy, ox + g.size[0], oy + g.size[1]], dmin, dmax, len };
 }
 
+// [STUDIO.md §9.356, disegni dell'autore] La palizzata: il disegno e' un
+// MODULO di PG.N pali a passo PG.S (a terra), uguale girato di 180 gradi.
+// Il pezzo e' una fila di moduli ancorata in A (il palo 0 del primo modulo
+// sul nodo A, o fuori dalla faccia di una torretta di pietra), l'uno dopo
+// l'altro a PG.N passi; l'ultimo si taglia in B fra due pali. Si taglia
+// solo dalla parte di B perche' i pali dietro (verso B) stanno dietro: a
+// toglierli non si scopre niente che il disegno non abbia. Il taglio:
+// tutto cio' che sta prima della colonna del primo palo tolto, e nella
+// striscia dove le colonne si sovrappongono (i pali si toccano; nei tratti
+// ripidi molto) solo sotto la punta dell'ultimo palo tenuto. I moduli piu'
+// vicini ad A stanno sopra quelli dietro (le strisce un poco piu' avanti).
+// Il palo sul nodo B: se c'e' un pezzo di palizzata che parte da li' (il
+// suo A) e' suo; se no lo mette uno solo dei pezzi che arrivano li' (cosi'
+// all'angolo "^" non manca un palo, e non ce ne sono due: disegnati uguali
+// ma da due direzioni, a strisce si vedeva la cucitura). L'ombra: tagliata lungo la direzione delle ombre (la
+// luce dei render) fra i due pali.
+const COL_L = 6.75, COL_R = 8.25;   // dal centro di un palo ai bordi della sua colonna (tools/30_palizzata.py)
+const SHADOW_DIR = [0.75, -0.66];   // le ombre dei pali sullo schermo (in alto a destra, misurate sui fogli)
+function palizGeo(r, net) {
+  const g = PG.dirs[r.mname];
+  if (!g) { r.geo = null; return; }
+  const [dx, dy, len] = gdir(r.ax, r.ay, r.bx, r.by);
+  const d = [dx, dy], n = gnorm(d), S = PG.S, N = PG.N, RG = PG.RG;
+  const ta = turretAt(net, r.ax, r.ay), tb = turretAt(net, r.bx, r.by);
+  const s0 = ta ? turretOffset(d, n, RG) + RG : 0;
+  const s1 = tb ? len - turretOffset([-dx, -dy], n, RG) - RG : len;
+  const avail = Math.max(0, s1 - s0) / S;
+  const kb = nodeKey(r.bx, r.by), owned = !tb && net.palizOwner(kb) !== r;
+  const kLast = Math.max(0, tb ? Math.floor(avail + 0.05) : owned ? Math.ceil(avail - 0.1) - 1 : Math.round(avail));
+  const nt = Math.floor(kLast / N) + 1, rising = r.mname[0] === "p";
+  const sl = dhypot(r.bx - r.ax, r.by - r.ay) || 1, ds = [(r.bx - r.ax) / sl, (r.by - r.ay) / sl];
+  const fy = n[1] * RG * K;
+  const front = (s) => r.ay + ds[1] * s + fy;
+  // [richiesta dell'autore: "secondo me possiamo dargliene solo una
+  // verticale visto che sono pali dritti"] ai nodi con un altro pezzo di
+  // palizzata dall'altra parte (a destra o a sinistra) il giunto e' un
+  // taglio verticale, al bordo del palo del nodo: il palo e la sua parte a
+  // chi lo disegna, l'altra parte all'altro pezzo (prima i due pezzi si
+  // sovrapponevano a strisce e si vedeva una cucitura in diagonale)
+  const node = [];
+  for (const [x, y, ex] of [[r.ax, r.ay, r.bx], [r.bx, r.by, r.ax]]) {
+    const k = nodeKey(x, y), all = net.palizAt.get(k);
+    if (!all || all.length < 2 || turretAt(net, x, y)) continue;
+    const own = net.palizOwner(k), far = (q) => Math.sign((nodeKey(q.ax, q.ay) === k ? q.bx : q.ax) - x);
+    const so = far(own), me = Math.sign(ex - x);
+    if (own === r ? !all.some((q) => q !== r && far(q) === -so) : me === so) continue;
+    const b = so > 0 ? x - COL_L : x + COL_R, e = own === r ? 0.5 : 0; // (chi ha il palo, mezzo pixel in piu': niente fessura)
+    node.push(me > 0 ? [1, 0, b - e] : [-1, 0, -b - e]);
+  }
+  const strips_ = [], shadows = [];
+  for (let t = 0; t < nt; t++) {
+    const s = s0 + t * N * S;
+    const ox = r.ax + dx * s - g.p0[0], oy = r.ay + dy * s * K - g.p0[1];
+    const j = t === nt - 1 ? kLast - t * N : N - 1;
+    let parts = [[]], shadowPlanes = [];
+    if (j < N - 1) {
+      const cx = (k) => ox + g.p0[0] + g.step[0] * k, cy = (k) => oy + g.p0[1] + g.step[1] * k;
+      const cap = cy(j) - g.apex[j] - 1;
+      if (rising) {
+        const e = cx(j + 1) - COL_L, f = cx(j) + COL_R;
+        parts = [[[-1, 0, -e]]];
+        if (f > e) parts.push([[1, 0, e], [-1, 0, -f], [0, 1, cap]]);
+      } else {
+        const e = cx(j + 1) + COL_R, f = cx(j) - COL_L;
+        parts = [[[1, 0, e]]];
+        if (f < e) parts.push([[-1, 0, -e], [1, 0, f], [0, 1, cap]]);
+      }
+      // l'ombra: la retta per il punto fra i due pali, lungo le ombre; si
+      // tiene la parte del palo 0
+      const mx = (cx(j) + cx(j + 1)) / 2, my = (cy(j) + cy(j + 1)) / 2;
+      let nx = -SHADOW_DIR[1], ny = SHADOW_DIR[0];
+      if (nx * (cx(0) - mx) + ny * (cy(0) - my) < 0) { nx = -nx; ny = -ny; }
+      shadowPlanes = [[nx, ny, nx * mx + ny * my]];
+    }
+    for (const planes of parts) {
+      for (const st of strips(ox, oy, g.size[0], g.size[1], r.ax, r.ay, ds, front, [...planes, ...node])) {
+        st.depth += t * 0.01; // (i moduli dietro, appena sotto)
+        st.ox = ox; st.oy = oy;
+        strips_.push(st);
+      }
+    }
+    shadows.push({ ox, oy, planes: shadowPlanes });
+  }
+  // le depth ai giunti con una torretta di pietra: sopra quella in B, sotto quella in A
+  for (const st of strips_) {
+    if (tb && boxHit(st.box, tb.box)) st.depth = Math.min(st.depth, tb.depth - 0.5);
+    if (ta && boxHit(st.box, ta.box)) st.depth = Math.max(st.depth, ta.depth + 0.5);
+  }
+  const x0 = Math.min(...shadows.map((q) => q.ox)), y0 = Math.min(...shadows.map((q) => q.oy));
+  const x1 = Math.max(...shadows.map((q) => q.ox)) + g.size[0], y1 = Math.max(...shadows.map((q) => q.oy)) + g.size[1];
+  r.geo = { spr: "paliz_" + r.mname, testa: null, shadow: "paliz_" + r.mname + "_ombra", ox: x0, oy: y0, w: x1 - x0, h: y1 - y0,
+            planes: [], strips: strips_, shadows, len, wood: true, stakes: kLast + 1 };
+}
+
 // -------------------------------------------------------------- disegno
 
 // Il fotogramma `index` dello sprite `name` (tela messa in ox, oy) dentro il
@@ -343,8 +458,9 @@ export function drawItems(net, assets, view, out = [], colour = 0xffffff, alpha 
       const P = s.poly, mid = P[0];
       out.push({ depth: s.depth, inst: rec.inst, x: mid[0], y: mid[1], fn: (r) => {
         const k = c(r.shade);
-        drawClipped(r, assets, look.spr, 0, g.ox, g.oy, P, k);
-        if (frame) drawClipped(r, assets, look.spr, frame, g.ox, g.oy, P, k);
+        const ox = s.ox ?? g.ox, oy = s.oy ?? g.oy; // (§9.356: i moduli della palizzata)
+        drawClipped(r, assets, look.spr, 0, ox, oy, P, k);
+        if (frame) drawClipped(r, assets, look.spr, frame, ox, oy, P, k);
         if (look.testa) drawClipped(r, assets, look.testa, 0, g.ox, g.oy, P, k);
       } });
     }
@@ -352,6 +468,7 @@ export function drawItems(net, assets, view, out = [], colour = 0xffffff, alpha 
   return out;
 }
 
+const G_PW = (rec) => PG.dirs[rec.mname].size[0], G_PH = (rec) => PG.dirs[rec.mname].size[1];
 // Le ombre (nello strato delle ombre: lo sprite d'ombra con la stessa
 // finestra del pezzo); fn(r) disegna
 export function shadowItems(net, assets, view, out = []) {
@@ -369,6 +486,15 @@ export function shadowItems(net, assets, view, out = []) {
     if (!g || rec.k === "t") continue;
     const box = [g.ox - 200, g.oy, g.ox + g.w + 200, g.oy + g.h + 200];
     if (!inView(box)) continue;
+    if (g.shadows) { // (§9.356: la palizzata, modulo per modulo)
+      const sh = pieceLook(rec, assets).shadow;
+      for (const q of g.shadows) {
+        let P = rectPoly(q.ox, q.oy, q.ox + G_PW(rec), q.oy + G_PH(rec));
+        for (const [nx, ny, cc] of q.planes) P = clipPoly(P, nx, ny, cc);
+        if (P.length >= 3) out.push({ inst: rec.inst, fn: (r) => drawClipped(r, assets, sh, 0, q.ox, q.oy, P, c) });
+      }
+      continue;
+    }
     let P = rectPoly(g.ox, g.oy, g.ox + g.w, g.oy + g.h);
     for (const [nx, ny, c] of g.planes) P = clipPoly(P, nx, ny, c);
     const look = pieceLook(rec, assets);

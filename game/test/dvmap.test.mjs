@@ -96,6 +96,21 @@ test("§9.337 la convalida delle mura nuove (cinte)", () => {
   assert.ok(validateMap({ ...newMap(), cinte: [{ ...ok, faces: [] }] }, allowedObjects(), {}).errors);
 });
 
+// [§9.356] la palizzata di legno nelle mappe: solo i nodi, tratti piu' corti
+test("§9.356 la convalida della palizzata (cinte di legno)", () => {
+  const ins = () => true;
+  const wood = { side: "blue", mat: "legno", nodes: [[1000, 1000], [1042, 976], [1351, 928]] };
+  assert.deepEqual(cleanCinta(wood, ins), wood);
+  assert.equal(cleanCinta({ ...wood, faces: ["est", "est"] }, ins), null); // niente facce
+  assert.equal(cleanCinta({ ...wood, gates: [] }, ins), null); // ne' porte, per ora
+  assert.equal(cleanCinta({ ...wood, mat: "ferro" }, ins), null);
+  assert.equal(cleanCinta({ ...wood, nodes: [[1000, 1000], [1030, 983]] }, ins), null); // sotto il piu' corto
+  assert.equal(cleanCinta({ side: "red", nodes: wood.nodes.slice(0, 2), faces: ["est"], gates: [] }, ins), null); // corto per la pietra
+  const v = validateMap(JSON.parse(JSON.stringify({ ...newMap(), cinte: [wood] })), allowedObjects(), {});
+  assert.ok(!v.errors, String(v.errors));
+  assert.deepEqual(v.map.cinte, [wood]);
+});
+
 // [§9.339] la strada che attraversa le mura nuove: una porta nel punto
 // d'incrocio (t dal nodo in basso), una per tratto; niente dove la porta
 // c'e' gia' o dove la strada non tocca

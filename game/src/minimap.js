@@ -416,10 +416,9 @@ export function wallWave(ax, ay, bx, by, wavy, tooth = MM.wallTooth, step = MM.w
   for (let k = 1; k < P.length; k++) out.push([P[k - 1][0], P[k - 1][1], P[k][0], P[k][1]]);
   return out;
 }
-// [§9.349] la palizzata di legno, quando ci sara' (§9.346: per ora solo il
-// segnaposto): il materiale del pezzo come l'interruttore dell'editor
-// (editor.js CINTA_MATS)
-export const isWoodWall = (i) => i.mat === "legno";
+// [§9.349] la palizzata di legno: una linea dritta (§9.356: i pezzi in
+// partita, cinta_paliz e il suo cantiere, e le catene "legno" dell'editor)
+export const isWoodWall = (i) => i.mat === "legno" || /paliz/.test(i.object || "");
 // [§9.349] Le mura nuove nella minimappa (prima non c'erano: i pezzi non
 // hanno sprite e la minimappa li saltava): i tratti con wallWave, le torrette
 // col rombo della loro base (turretFoot, almeno MM.turretMin px di mezza

@@ -20265,3 +20265,99 @@ un pezzo, una torretta e una porta distrutti rifatti uguali, un pezzo a
 meta' vita riparato, la vittoria con le mura ancora in piedi; anche cinta,
 fillet, minimap, economy, enemyfields, enemydepots, skcustom, lvl05 e pvp. Schermata della
 cinta mandata all'autore.
+
+### 9.356 La palizzata di legno
+
+*Richiesta:* "ti passo i file della palizzata (non ancora la porta in
+legno), considera che il lavoro è molto più semplice perché non ci sono le
+torrette nè le palizzate danneggiate (al pari degli altri edifici in legno),
+inoltre sono identiche quando ruotate di 180 gradi quindi troverai 6
+immagini invece di 12. anche la posizione dovrebbe coincidere per tutto.
+c1,2 e 3 sono quelle in costruzione, da fare come abbiamo fatto per le mura
+in pietra". Decisioni gia' prese (19/12/2026): lo stesso processo del muro
+di pietra, ma non presidiabile e incendiabile; il fuoco non passa da un
+pezzo all'altro; costa legno, meno cara e piu' veloce da costruire, ma piu'
+debole.
+
+*I disegni:* 8 fogli 1492x865 (rossa e blu finite, rossa e blu c1, c2,
+c3), copiati in `nuovi/mura/palizzata/`; in ogni foglio 6 pezzi, nelle
+stesse posizioni. `tools/30_palizzata.py` li divide (le regioni dal foglio
+rosso finito; in c1 e c2 c'erano puntini quasi trasparenti, scartati con
+alpha <= 30), da' a ogni pezzo il nome dalla pendenza della linea del piede
+(p8, m8, p30, m30, p65, m65: "p" sale verso destra), mette tutte le
+varianti di una direzione sulla stessa tela, stacca le ombre (colore 69, 73,
+55, come per la pietra) e scrive `paliz_<dir>_<rosso|blu>[_c1..3]`
+(edifici) e `paliz_<dir>[_cN]_ombra` (ombre). Misure: un modulo e' una fila
+di 16 pali a passo regolare, 12,1 px a terra (dalla distanza delle punte:
+11,67 px sullo schermo a 8 gradi, 8,53 a 30); dal centro di un palo la sua
+colonna va 6,75 px a sinistra e 8,25 a destra. Lo script scrive
+`game/src/palizgeo.js` (per direzione: il centro del palo 0 al piede, il
+passo sullo schermo, l'altezza della punta di ogni palo, la tela).
+
+*Il disegno in gioco* (cintadraw.js `palizGeo`): un pezzo e' una fila di
+moduli dal nodo A (il palo 0 sul nodo, o appena fuori dalla faccia di una
+torretta di pietra), uno ogni 16 pali; l'ultimo e' tagliato dalla parte di
+B, dopo l'ultimo palo che ci sta (i pali dietro sono dietro: toglierli non
+scopre niente). Il taglio tiene due parti convesse: tutto fino alla colonna
+del primo palo tolto, e nella fascia dove le colonne si sovrappongono solo
+quello che sta sotto la punta dell'ultimo palo tenuto. I moduli verso A
+stanno appena davanti. Il palo sul nodo B lo disegna uno solo dei pezzi
+del nodo (chi parte da li', se no il primo che ci arriva); a una torretta
+di pietra il pezzo si ferma alla sua faccia, con le depth come i pezzi di
+pietra. Ai nodi fra due pezzi di palizzata da parti opposte (a destra e a
+sinistra del nodo) il giunto all'inizio era a strisce, come per la pietra, e
+all'apice di un "^" si vedeva una cucitura in diagonale. *Richiesta:* "la
+cucitura in diagonale non so se serva sai... secondo me possiamo dargliene
+solo una verticale visto che sono pali dritti, fai una prova". Fatto: li' il
+giunto e' un taglio verticale al bordo del palo del nodo (il palo e la sua
+parte a chi lo disegna, mezzo pixel in piu' perche' non resti una fessura;
+l'altra parte all'altro pezzo); provato all'apice, al "v" e agli angoli
+dell'esagono. Fra due pezzi dalla stessa parte restano le strisce con le
+depth. Le ombre modulo per modulo, tagliate lungo la direzione delle ombre
+fra l'ultimo palo tenuto e il primo tolto. Cantieri: i disegni c1, c2, c3
+per terzi, come la pietra (§9.353).
+
+*In partita* (cinta.js): `cinta_paliz` (e il cantiere `cinta_paliz_fond`,
+le nemiche `enemy_cinta_paliz`, `enemy_cinta_paliz_fond`), di legno (legno
+1, pietra 0, `ally_wooden`), spessore a terra 24. Valori miei, da
+provare: 0,05 legno per px a terra (la pietra 0,1 pietra), vita 200 + 0,4
+x lunghezza (la pietra 500 + lunghezza), cantiere 60 + 0,35 x lunghezza (la
+pietra 150 + 0,9 x lunghezza), il tratto piu' corto 60 px a terra. Il fuoco
+(siege.js FIRE_HIT 8, come una casa): brucia solo il pezzo colpito, un punto
+di vita ogni 10 passi, con le fiamme ogni 80 px lungo il pezzo
+(effects.js `fireLineStep`) che crescono coi danni; il legno della
+riparazione lo spegne, come per gli altri edifici di legno.
+
+*Costruire:* il pulsante della palizzata (il segnaposto del §9.346) ora
+apre la stessa linea tirata delle mura in modo legno (cintaplace.js
+`mura_placer` con `wood`): i tratti lunghi un numero intero di pali, il
+costo in legno mentre si tira, i civili scelti costruttori, Maiusc per
+continuare dall'ultimo angolo; ci si aggancia ai capi della palizzata e
+alle torrette di pietra; il fillet del §9.354 vale anche qui (il pezzo
+aperto si prolunga fino all'angolo e finito si fonde con lui). Nessun
+tasto: H resta quello dei suggerimenti, come deciso nel §9.346 (nella
+prima prova gli avevo messo H per sbaglio). Niente porte per ora: la porta
+di legno aspetta i disegni; il pulsante della porta mettera' le porte in
+tutte e due.
+
+*Editor:* lo strumento "Mura" col materiale legno disegna la palizzata
+(prima l'avviso "prossimamente"): una catena a clic come la pietra, i
+tratti di un numero intero di pali; nella mappa `{ side, mat: "legno",
+nodes }` senza facce ne' porte (mapfile.js la convalida: tratti da 55 px).
+Col legno niente modo porta (Q e il pulsante spenti) e niente F; la
+simmetria fa la gemella di legno; le strade non aprono porte nella
+palizzata. Minimappa: la linea dritta (§9.349) anche per i pezzi in
+partita. La CPU ripara e rifa' le sue palizzate come le mura (§9.355, col
+costo in legno); nella schermaglia tira ancora la cinta di pietra.
+
+*Prove:* `npm test` (223, nuova la convalida della palizzata nelle mappe);
+`game/test/browser/palizzata.mjs`, nuova (anche in CI): i pali di un "^" e
+di un pezzo da una torretta, la linea tirata (tratti interi di pali, costo
+pagato, due cantieri finiti dai civili, di legno), l'aggancio al capo, il
+fillet (il prolungamento fuso col pezzo: la prima prova ha trovato che
+partiva dal capo sbagliato quando anche l'altro era aperto; ora il piu'
+vicino all'angolo), il fuoco (brucia un pezzo solo; la riparazione lo
+spegne), la nemica persa e da rifare in legno, l'editor (catena di legno,
+niente porta, scelta e cancellata). Rifatte cinta, fillet, enemycinta,
+editor, monastery, rams e `node tools/24_dvmap.mjs --all --check`.
+Schermate all'autore.

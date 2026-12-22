@@ -24,7 +24,8 @@ import { dhypot } from "./dmath.js";
 import { polyMaskName } from "./polymask.js";
 import { CINTA_GEO as G } from "./cintageo.js";
 import { SQ3, K, T, HALF, gdir, gnorm, footprint, turretFoot, overExtruded, asRecord, buildNet, drawItems, shadowItems,
-         drawClipped, turretOffset, wallName as wallNameOf, nodeKey, turretLook, pieceLook } from "./cintadraw.js";
+         drawClipped, turretOffset, wallName as wallNameOf, nodeKey, turretLook, pieceLook, isPaliz, PALIZ_THICK } from "./cintadraw.js";
+import { fireLineStep, fireStop, burnTick } from "./effects.js"; // §9.356: la palizzata brucia
 import { packColor } from "./gl.js";
 import { lostBuilding } from "./economy.js"; // §9.355: le mura nemiche perse, da rifare
 
@@ -36,12 +37,24 @@ export const COST_PER_PX = 0.1; // pietra per px a terra
 export const TURRET_COST = 20;  // pietra per torretta
 export const GATE_COST = 100;   // oro per porta
 const PILLAR = 0.27;            // ogni pilastro della porta: questa parte della lunghezza
+// [STUDIO.md §9.356, decisioni dell'autore] la palizzata di legno: meno cara
+// e piu' veloce da costruire della pietra, ma piu' debole; brucia, ogni pezzo
+// per conto suo (il fuoco non passa al pezzo accanto); niente torrette
+export const PAL_COST_PER_PX = 0.05; // legno per px a terra
+const PAL_LIFE = (len) => Math.round(200 + len * 0.4);     // (pietra: 500 + len)
+const PAL_SLIFE = (len) => Math.round(60 + len * 0.35);    // il cantiere (pietra: 150 + 0,9 len)
+const PAL_BURN = 10;            // un punto di vita ogni 10 passi, finche' brucia (la casa: 70)
+export const palizCost = (len) => Math.ceil(len * PAL_COST_PER_PX);
+export const PAL_MIN = 60; // il tratto di palizzata piu' corto (px a terra; ~5 pali)
+// il nome del disegno di un pezzo di palizzata: solo la direzione (p8, m30...)
+export const palizName = (ax, ay, bx, by) => wallNameOf(ax, ay, bx, by, "est").split("_")[0];
 
 // i nomi degli oggetti per tipo (k: t torretta, m pezzo, g porta)
 export const KIND_OF = {
   cinta_torre: "t", cinta_torre_fond: "t", enemy_cinta_torre: "t", enemy_cinta_torre_fond: "t",
   cinta_muro: "m", cinta_muro_fond: "m", enemy_cinta_muro: "m", enemy_cinta_muro_fond: "m",
   cinta_porta: "g", cinta_porta_fond: "g", enemy_cinta_porta: "g", enemy_cinta_porta_fond: "g",
+  cinta_paliz: "m", cinta_paliz_fond: "m", enemy_cinta_paliz: "m", enemy_cinta_paliz_fond: "m", // §9.356
 };
 const kindOf = (i) => KIND_OF[i.object] || KIND_OF[i.object.replace(/^p2_/, "")];
 export const pieceCost = (len) => Math.ceil(len * COST_PER_PX);
@@ -61,7 +74,8 @@ function maskOfShape(i, k, part = "all") {
   let polys;
   if (k === "t") polys = [turretFoot(0, 0)];
   else {
-    const P = (a, b) => footprint(i.ax - i.x, i.ay - i.y, i.bx - i.x, i.by - i.y, a, b);
+    const th = isPaliz(i.object) ? PALIZ_THICK : T; // (§9.356: la palizzata e' sottile)
+    const P = (a, b) => footprint(i.ax - i.x, i.ay - i.y, i.bx - i.x, i.by - i.y, a, b, th);
     polys = k === "m" || part === "all" ? [P(0, 1)] : [P(0, PILLAR), P(1 - PILLAR, 1)];
   }
   return polyMaskName(polys);
@@ -155,11 +169,12 @@ export function drawShadowsOf(r, net, assets, cam, shown = null) {
 // il puntatore sul disegno (non solo sulla pianta): la pianta alzata
 function pointOver(i, w, mx, my) {
   if (i.ck === "t") return overExtruded(turretFoot(i.x, i.y), mx, my, 165);
+  if (isPaliz(i.object)) return overExtruded(footprint(i.ax, i.ay, i.bx, i.by, 0, 1, PALIZ_THICK), mx, my, 90);
   return overExtruded(footprint(i.ax, i.ay, i.bx, i.by), mx, my, i.ck === "g" ? 130 : 100);
 }
 
 // la barra della vita sopra il disegno
-const barY = (i) => (i.ck === "t" ? i.y - 197 : Math.min(i.ay, i.by) - 115);
+const barY = (i) => (i.ck === "t" ? i.y - 197 : Math.min(i.ay, i.by) - (isPaliz(i.object) ? 105 : 115));
 function bar(dr, i, col) { dr.lifeBar(i.x - 25, barY(i), i.life / i.slife, col); }
 
 // ------------------------------------------------------------ pulsanti
@@ -286,6 +301,40 @@ export function cintaMuro(p) {
   };
 }
 
+// [STUDIO.md §9.356] il pezzo di palizzata finito (cinta_paliz): di legno
+// (si ripara col legno, che spegne anche il fuoco), brucia per conto suo:
+// la freccia incendiaria (siege.js) lo accende, poi perde un punto ogni
+// PAL_BURN passi; niente porte ne' torrette (i pulsanti Q, W no)
+export function cintaPaliz(p) {
+  const base = common(p, "ico_palizzata");
+  return {
+    ...base,
+    create(i, w) {
+      if (!i.ck) shapeInit(i), w.moved(i);
+      i.mask_index = maskOfShape(i, "m");
+      w.moved(i);
+      p.markInstance(i, 1000);
+      const life = PAL_LIFE(pieceLen(i));
+      const now = i.lifeFrac !== undefined ? Math.max(1, Math.round(i.lifeFrac * life)) : i.life || life;
+      delete i.lifeFrac;
+      Object.assign(i, { life: now, slife: life, selected: 0, hover: 0, arm: 1, fondazione: 0, legno: 1, pietra: 0, hit: 0,
+                         onfire: i.onfire || 0, firestarted: 0 });
+      i.alarm.set(3, PAL_BURN);
+      bump(w);
+    },
+    destroy(i, w) { base.destroy(i, w); fireStop(i, w); },
+    alarm0(i) { i.arm = 1; },
+    alarm3(i, w) { i.alarm.set(3, PAL_BURN); burnTick(i, w); },
+    step(i, w) {
+      if (i.life <= 0) { w.destroy(i); return; }
+      repairEnd(i, w);
+      fireLineStep(i, w);
+    },
+    rightReleased(i, w) { if (i.life < i.slife || i.onfire === 1) sendRepair(i, w); },
+    drawEnd(i, w, dr) { if (i.selected === 1 || i.hover === 1 || i.hit === 1 || i.onfire === 1) bar(dr, i); },
+  };
+}
+
 // la torretta finita (cinta_torre): il presidio di un arciere lo aggiunge
 // ranged.js (garrisoned) come per la torre
 export function cintaTorre(p) {
@@ -312,8 +361,9 @@ export function cintaTorre(p) {
 // finita il varco resta chiuso come un muro (la maschera tutta, ostacolo
 // per tutti); finita, la porta vera (gatePathing).
 export const GATE_SLIFE = 350;
+const fondSlife = (i) => (i.ck === "t" ? 400 : i.ck === "g" ? GATE_SLIFE : isPaliz(i.object) ? PAL_SLIFE(pieceLen(i)) : Math.round(150 + pieceLen(i) * 0.9));
 export function cintaFond(p, done) {
-  const ico = done === "cinta_torre" ? "ico_torre" : done === "cinta_porta" ? "ico_gate" : "ico_mura";
+  const ico = done === "cinta_torre" ? "ico_torre" : done === "cinta_porta" ? "ico_gate" : done === "cinta_paliz" ? "ico_palizzata" : "ico_mura";
   return {
     ...common(p, ico),
     create(i, w) {
@@ -321,7 +371,7 @@ export function cintaFond(p, done) {
       if (i.ck !== "t") { i.mask_index = maskOfShape(i, i.ck, "all"); w.moved(i); }
       p.markInstance(i, 1000);
       i.alarm.set(0, 1);
-      const slife = i.ck === "t" ? 400 : i.ck === "g" ? GATE_SLIFE : Math.round(150 + pieceLen(i) * 0.9);
+      const slife = fondSlife(i);
       Object.assign(i, { life: 1, slife, rate: 5, selected: 0, hover: 0, fase: 0, fondazione: 1, pietra: 0, legno: 0 });
       if (i.paid === undefined) i.paid = 0;
       bump(w);
@@ -346,7 +396,7 @@ export function cintaFond(p, done) {
     keyPress46(i, w) {
       if (i.selected !== 1) return;
       if (i.ck === "g") { w.g.gold += i.paidGold || 0; w.destroy(i); refill(w, i); return; }
-      w.g.stone += i.paid || 0;
+      if (isPaliz(i.object)) w.g.wood += i.paid || 0; else w.g.stone += i.paid || 0;
       w.destroy(i);
     },
     drawEnd: (i, w, dr) => { if (i.selected === 1 || i.hover === 1 || i.hit === 1) bar(dr, i); },
@@ -545,22 +595,28 @@ export function enemyCinta(p) {
         if (i.ck === "m") { i.mask_index = maskOfShape(i, "m"); w.moved(i); }
         p.markInstance(i, 1000);
       }
-      const life = i.ck === "t" ? 1500 : i.ck === "g" ? 900 : Math.round(500 + pieceLen(i));
-      Object.assign(i, { life: i.life || life, slife: life, selected: 0, hover: 0, hit: 0, onfire: 0, open: 0, frame: 0, legno: 0, pietra: 1 });
+      const wood = isPaliz(i.object); // (§9.356: la palizzata nemica)
+      const life = i.ck === "t" ? 1500 : i.ck === "g" ? 900 : wood ? PAL_LIFE(pieceLen(i)) : Math.round(500 + pieceLen(i));
+      Object.assign(i, { life: i.life || life, slife: life, selected: 0, hover: 0, hit: 0, onfire: 0, firestarted: 0, open: 0, frame: 0,
+                         legno: wood ? 1 : 0, pietra: wood ? 0 : 1 });
+      if (wood) i.alarm.set(3, PAL_BURN);
       i.visible = false;
       if (i.ck === "t") { i.arm = 1; i.flagged = 0; garrisonCreate(i, w); } // §9.348: il presidio
       bump(w);
     },
     alarm0(i) { i.arm = 1; },
+    alarm3(i, w) { if (i.legno === 1) { i.alarm.set(3, PAL_BURN); burnTick(i, w); } },
     destroy(i, w) {
       if (i.ck === "g") gateUnpath(i, w, p); else unmark(i, w, p);
       if (i.flagged === 1) dropFlag(i, w);
+      if (i.legno === 1) fireStop(i, w);
       bump(w);
     },
     step(i, w) {
       revealBuilding(i, w);
       if (i.life <= 0) { lostBuilding(w, shapeOf(i)); w.destroy(i); return; } // (§9.355: la CPU lo rifa')
       if (i.ck === "g") gateStep(i, w, "enemy_unit");
+      if (i.legno === 1) fireLineStep(i, w);
       if (i.ck === "t") { // [§9.348] una freccia ogni 50 passi con l'arciere dentro, l'AI del presidio, la bandiera
         garrisonShoot(i, w, 50, 0);
         garrisonAI(i, w);
@@ -576,7 +632,8 @@ export function enemyCinta(p) {
 export function shapeOf(i) {
   const k = kindOf(i);
   return k === "t" ? { object: i.object, k, x: i.x, y: i.y, pietra: 1 }
-    : { object: i.object, k, x: (i.ax + i.bx) / 2, y: (i.ay + i.by) / 2, ax: i.ax, ay: i.ay, bx: i.bx, by: i.by, mname: i.mname, pietra: 1 };
+    : { object: i.object, k, x: (i.ax + i.bx) / 2, y: (i.ay + i.by) / 2, ax: i.ax, ay: i.ay, bx: i.bx, by: i.by, mname: i.mname,
+        ...(isPaliz(i.object) ? { legno: 1 } : { pietra: 1 }) };
 }
 // un'istanza finta con la maschera di una forma (tutta: anche la porta), per
 // le prove di collisione
@@ -597,6 +654,7 @@ export function enemyCintaSite(w, s) {
 export function shapeCost(s) {
   if (s.k === "t") return { stone: TURRET_COST };
   if (s.k === "g") return { gold: GATE_COST };
+  if (isPaliz(s.object)) return { wood: palizCost(gdir(s.ax, s.ay, s.bx, s.by)[2]) };
   return { stone: pieceCost(gdir(s.ax, s.ay, s.bx, s.by)[2]) };
 }
 
@@ -611,7 +669,7 @@ export function enemyCintaFond(p, done) {
       if (!i.ck) shapeInit(i), w.moved(i);
       if (i.ck !== "t") { i.mask_index = maskOfShape(i, i.ck, "all"); w.moved(i); }
       p.markInstance(i, 1000);
-      const slife = i.ck === "t" ? 400 : i.ck === "g" ? GATE_SLIFE : Math.round(150 + pieceLen(i) * 0.9);
+      const slife = fondSlife(i);
       Object.assign(i, { life: 1, slife, rate: 5, selected: 0, hover: 0, hit: 0, fase: 0, fondazione: 1, pietra: 0, legno: 0, onfire: 0 });
       i.visible = false;
       bump(w);
@@ -640,7 +698,12 @@ export function enemyCintaFond(p, done) {
 // una torretta nuova a ogni nodo senza torretta (anche alle estremita'
 // agganciate a una torretta che c'e' gia' non se ne fa un'altra); paga
 // pietra secondo la lunghezza e le torrette
-export function chainCost(w, chain) {
+export function chainCost(w, chain, wood = false) {
+  if (wood) { // (§9.356: la palizzata, legno e niente torrette)
+    let c = 0;
+    for (let k = 0; k + 1 < chain.length; k++) c += palizCost(gdir(chain[k][0], chain[k][1], chain[k + 1][0], chain[k + 1][1])[2]);
+    return c;
+  }
   let stone = 0;
   for (let k = 0; k + 1 < chain.length; k++) stone += pieceCost(gdir(chain[k][0], chain[k][1], chain[k + 1][0], chain[k + 1][1])[2]);
   const net = worldNet(w);
@@ -652,6 +715,7 @@ const nodeKeyOf = nodeKey;
 export function cintaAction(w, c) {
   const chain = c.chain;
   if (!chain || chain.length < 2) return;
+  if (c.wood) { palizAction(w, c); return; } // §9.356
   // [§9.354] il fillet: la torretta in fondo al muro aperto si toglie e il
   // pezzo si prolunga fino all'ultimo nodo della catena (un cantiere che
   // finito si fonde con lui)
@@ -692,6 +756,35 @@ export function cintaAction(w, c) {
       Object.assign(f, { ax, ay, bx, by, mname: wallNameOf(ax, ay, bx, by, c.faces[k] || "est"), paid: pieceCost(len) });
       shapeInit(f);
     } });
+  }
+}
+
+// [STUDIO.md §9.356] la palizzata ({ chain, wood: 1, ids, mx, my, fillet: {
+// p, x, y} }): un cantiere per tratto, niente torrette; paga legno. Il
+// fillet: il pezzo aperto si prolunga fino all'angolo (un cantiere che finito
+// si fonde con lui, come per la pietra; qui non c'e' torretta da togliere)
+function palizAction(w, c) {
+  const chain = c.chain;
+  let fil = null;
+  if (c.fillet) {
+    const P = w.byIds([c.fillet.p], "cinta_paliz")[0];
+    const X = chain[chain.length - 1];
+    if (!P || nodeKey(X[0], X[1]) !== nodeKey(c.fillet.x, c.fillet.y)) return;
+    // il capo aperto piu' vicino all'angolo (anche l'altro capo puo' essere aperto)
+    const end = [[P.ax, P.ay], [P.bx, P.by]].filter((e) => piecesAt(w, e[0], e[1]).length === 1 && gdir(e[0], e[1], X[0], X[1])[2] > 1)
+      .sort((a, b) => gdir(a[0], a[1], X[0], X[1])[2] - gdir(b[0], b[1], X[0], X[1])[2])[0];
+    if (!end) return;
+    fil = { P, E: end, X, len: gdir(end[0], end[1], X[0], X[1])[2] };
+  }
+  const cost = chainCost(w, chain, true) + (fil ? palizCost(fil.len) : 0);
+  if (w.g.wood < cost) return;
+  w.g.wood -= cost;
+  if (fil) mkPiece(w, "cinta_paliz_fond", fil.E, fil.X, fil.P.mname, { paid: palizCost(fil.len), merge: 1 });
+  const ids = c.ids || [];
+  for (let k = 0; k + 1 < chain.length; k++) {
+    const A = chain[k], B = chain[k + 1], len = gdir(A[0], A[1], B[0], B[1])[2];
+    mkPiece(w, "cinta_paliz_fond", A, B, palizName(A[0], A[1], B[0], B[1]), { paid: palizCost(len),
+      ...(k === 0 && ids.length ? { builders: ids, mx: c.mx, my: c.my } : {}) });
   }
 }
 
@@ -767,6 +860,15 @@ export function featureShapes(feat, have = null) {
   const out = [], seen = new Set();
   for (const ch of feat || []) {
     const side = ch.side === "blue" ? "blue" : "red", nodes = ch.nodes || [];
+    if (ch.mat === "legno") { // [§9.356] la palizzata: solo pezzi, niente torrette (ne' porte, per ora)
+      for (let k = 0; k + 1 < nodes.length; k++) {
+        let [ax, ay] = nodes[k], [bx, by] = nodes[k + 1];
+        if (by > ay) [ax, ay, bx, by] = [bx, by, ax, ay];
+        if (ax === bx && ay === by) continue;
+        out.push({ k: "m", side, ax, ay, bx, by, mname: palizName(ax, ay, bx, by), wood: true });
+      }
+      continue;
+    }
     for (const [x, y] of nodes) {
       const key = nodeKey(x, y);
       if (seen.has(key) || (have && have.has(key))) continue;
@@ -793,7 +895,7 @@ const SHAPE_OBJ = { t: "cinta_torre", m: "cinta_muro", g: "cinta_porta" };
 export function spawnCintaFeature(w, feat) {
   if (!feat || !feat.length) return;
   for (const f of featureShapes(feat, worldNet(w).turrets)) {
-    let obj = (f.side === "blue" ? "enemy_" : "") + SHAPE_OBJ[f.k];
+    let obj = (f.side === "blue" ? "enemy_" : "") + (f.wood ? "cinta_paliz" : SHAPE_OBJ[f.k]);
     if (w.mp && w.mp.m1 && w.mp.m1[obj] && w.objects[w.mp.m1[obj]]) obj = w.mp.m1[obj]; // (la partita a due: le mura blu sono del secondo giocatore, come app.js per le mappe dell'editor)
     if (f.k === "t") { w.create(obj, f.x, f.y, { init: (i) => shapeInit(i) }); continue; }
     mkPiece(w, obj, [f.ax, f.ay], [f.bx, f.by], f.mname);

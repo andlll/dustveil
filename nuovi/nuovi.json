@@ -1678,6 +1678,294 @@
       "gruppo": "ambiente",
       "nota": "[§9.298] una particella degli effetti della fine (endfx.js): anello bianco sottile (128 px, raggio 54; tools/25_glifo.py --forme): l'onda di luce"
     },
+    "paliz_m30_rosso": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_m30_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre"
+    },
+    "paliz_m30_rosso_c1": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_m30_c1_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre"
+    },
+    "paliz_m30_rosso_c2": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_m30_c2_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre"
+    },
+    "paliz_m30_rosso_c3": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_m30_c3_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre"
+    },
+    "paliz_m30_blu": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_m30_blu_c1": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_m30_blu_c2": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_m30_blu_c3": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_m65_rosso": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_m65_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre"
+    },
+    "paliz_m65_rosso_c1": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_m65_c1_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre"
+    },
+    "paliz_m65_rosso_c2": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_m65_c2_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre"
+    },
+    "paliz_m65_rosso_c3": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_m65_c3_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre"
+    },
+    "paliz_m65_blu": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_m65_blu_c1": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_m65_blu_c2": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_m65_blu_c3": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_m8_rosso": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_m8_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre"
+    },
+    "paliz_m8_rosso_c1": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_m8_c1_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre"
+    },
+    "paliz_m8_rosso_c2": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_m8_c2_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre"
+    },
+    "paliz_m8_rosso_c3": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_m8_c3_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre"
+    },
+    "paliz_m8_blu": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_m8_blu_c1": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_m8_blu_c2": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_m8_blu_c3": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_p30_rosso": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_p30_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre"
+    },
+    "paliz_p30_rosso_c1": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_p30_c1_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre"
+    },
+    "paliz_p30_rosso_c2": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_p30_c2_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre"
+    },
+    "paliz_p30_rosso_c3": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_p30_c3_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre"
+    },
+    "paliz_p30_blu": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_p30_blu_c1": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_p30_blu_c2": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_p30_blu_c3": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_p65_rosso": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_p65_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre"
+    },
+    "paliz_p65_rosso_c1": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_p65_c1_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre"
+    },
+    "paliz_p65_rosso_c2": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_p65_c2_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre"
+    },
+    "paliz_p65_rosso_c3": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_p65_c3_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre"
+    },
+    "paliz_p65_blu": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_p65_blu_c1": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_p65_blu_c2": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_p65_blu_c3": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_p8_rosso": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_p8_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre"
+    },
+    "paliz_p8_rosso_c1": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_p8_c1_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre"
+    },
+    "paliz_p8_rosso_c2": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_p8_c2_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre"
+    },
+    "paliz_p8_rosso_c3": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_p8_c3_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre"
+    },
+    "paliz_p8_blu": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_p8_blu_c1": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_p8_blu_c2": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_p8_blu_c3": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
     "cinta_torre": {
       "origin": [60, 164],
       "gruppo": "edifici"
@@ -5632,6 +5920,38 @@
       "kit": false,
       "nota": "cantiere nemico di una porta delle mura nuove (§9.355): lo costruiscono i lavoratori nemici"
     },
+    "cinta_paliz": {
+      "sprite": null,
+      "parents": ["ally_build", "ally_wooden", "ally", "cinta"],
+      "solid": true,
+      "depth": {"y": 0},
+      "kit": false,
+      "nota": "pezzo di palizzata di legno (§9.356, cinta.js): come un pezzo delle mura nuove, a moduli; brucia"
+    },
+    "cinta_paliz_fond": {
+      "sprite": null,
+      "parents": ["ally_fondamenta", "ally_build", "ally", "cinta"],
+      "solid": true,
+      "depth": {"y": 0},
+      "kit": false,
+      "nota": "cantiere di un pezzo di palizzata (§9.356)"
+    },
+    "enemy_cinta_paliz": {
+      "sprite": null,
+      "parents": ["enemy_build", "enemy_wooden", "enemy", "cinta"],
+      "solid": true,
+      "depth": {"y": 0},
+      "kit": false,
+      "nota": "pezzo di palizzata nemica (§9.356): brucia"
+    },
+    "enemy_cinta_paliz_fond": {
+      "sprite": null,
+      "parents": ["enemy_fondamenta", "enemy_build", "enemy", "cinta"],
+      "solid": true,
+      "depth": {"y": 0},
+      "kit": false,
+      "nota": "cantiere nemico di un pezzo di palizzata (§9.356): lo costruiscono i lavoratori nemici"
+    },
     "cinta_slider": {
       "sprite": null,
       "parents": ["clicker_parent"],
@@ -5656,7 +5976,7 @@
       "mask": "puls_mask",
       "depth": 0,
       "kit": false,
-      "nota": "il pulsante della palizzata di legno fra quelli di costruzione (§9.346, cintaplace.js): per ora un segnaposto (Prossimamente)"
+      "nota": "il pulsante della palizzata di legno fra quelli di costruzione (§9.346, cintaplace.js; §9.356: la linea di palizzata; nessun tasto)"
     }
   },
   "derivati": {

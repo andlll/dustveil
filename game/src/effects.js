@@ -490,6 +490,34 @@ export function fireStep(i, w, kind) {
   }
 }
 
+// [STUDIO.md §9.356] la palizzata (cinta.js): le fiamme lungo il pezzo, un
+// emettitore ogni PAL_FIRE_STEP px (le regioni piccole, come le case
+// piccole spezzate), davanti a tutto il pezzo; la loro vita cresce coi
+// danni come quella delle case (dalla vita piena del pezzo)
+const PAL_FIRE_STEP = 80, PAL_FIRE_N = 3, PAL_FIRE_LIFE = [70, 80];
+export function fireLineStep(i, w) {
+  if (i.onfire === 1 && i.firestarted === 0) {
+    const ps = P(w).systemCreate(-Math.max(i.ay, i.by) - 2, "fire");
+    const t = fireType();
+    const k = Math.max(1, Math.round(dhypot(i.bx - i.ax, (i.by - i.ay) * Math.sqrt(3)) / PAL_FIRE_STEP));
+    for (let j = 0; j < k; j++) {
+      const f = (j + 0.5) / k, x = i.ax + (i.bx - i.ax) * f, y = i.ay + (i.by - i.ay) * f;
+      const em = P(w).emitterCreate(ps);
+      P(w).region(em, x - 14, x + 14, y - 60, y - 50, "rectangle", "gaussian");
+      P(w).stream(em, t, 0);
+    }
+    i.fire_ps = ps; i.fire_part = t; i.firestarted = 1;
+  }
+  if (i.firestarted === 1 && i.fire_ps) {
+    const n = damped(w, PAL_FIRE_N * (i.visible === false ? 0 : 1));
+    for (const em of i.fire_ps.emitters) em.n = n;
+  }
+  if (i.onfire === 1 && i.firestarted === 1 && i.fire_part) {
+    const k = rainK(w, RAIN_FIRE_LIFE), b = i.slife;
+    i.fire_part.life = [Math.max(10, (b + PAL_FIRE_LIFE[0] - i.life) / 4) * k, Math.max(12, (b + PAL_FIRE_LIFE[1] - i.life) / 4) * k];
+  }
+}
+
 // [Correzione decisa dall'autore, §3.17 n.56] la pioggia (manager Alarm_2)
 // spegneva gli edifici (onfire=0) ma lasciava le fiamme accese.
 // [§9.116, richiesta dell'autore] la pioggia non spegne piu' i fuochi: il

@@ -6,9 +6,16 @@
 // qui la geometria dello strumento "Mura" (editor.js): i nodi agganciati
 // alle 6 direzioni come nel gioco (cintaplace.js), i tratti lunghi divisi,
 // la faccia di partenza dal centro della parte, i tratti sotto il puntatore.
+// [STUDIO.md §9.356] La palizzata di legno: { side, mat: "legno", nodes }
+// (niente facce ne' porte; ai nodi niente torrette): i tratti lunghi un
+// numero intero di pali (PALIZ_GEO.S), dal piu' corto PAL_MIN.
 import { dhypot } from "./dmath.js";
 import { SQ3, K, gdir, buildNet, nodeKey } from "./cintadraw.js";
-import { featureShapes, SEG_MAX, SEG_MIN, gatePlan } from "./cinta.js";
+import { featureShapes, SEG_MAX, SEG_MIN, gatePlan, PAL_MIN } from "./cinta.js";
+import { PALIZ_GEO } from "./palizgeo.js";
+import { PALIZ_THICK } from "./cintadraw.js";
+const PAL_S = PALIZ_GEO.S;
+export const isWoodChain = (e) => !!e && e.mat === "legno";
 import { wallName } from "./cintadraw.js";
 import { isStart } from "./mapfile.js";
 import { polyMaskName } from "./polymask.js";
@@ -41,7 +48,8 @@ export function nodeNear(list, x, y, tol) {
 // delle 6 direzioni (in pianta), lungo quanto la proiezione; su un nodo che
 // c'e' (entro tol, e allineato) finisce li'; diviso in tratti uguali di al
 // massimo SEG_MAX. I nodi nuovi, o null se troppo corto.
-export function nextNodes(list, sx, sy, mx, my, tol) {
+export function nextNodes(list, sx, sy, mx, my, tol, wood = false) {
+  const MIN = wood ? PAL_MIN : SEG_MIN;
   const vx = mx - sx, vy = (my - sy) * SQ3;
   let best = null, bp = 0;
   for (const d of DIRS) for (const s of [1, -1]) {
@@ -54,10 +62,20 @@ export function nextNodes(list, sx, sy, mx, my, tol) {
   if (t && (t[0] !== sx || t[1] !== sy)) {
     const [ex, ey, el] = gdir(sx, sy, t[0], t[1]);
     for (const d of DIRS) for (const s of [1, -1]) {
-      if (Math.abs(ex * d[0] * s + ey * d[1] * s - 1) < 1e-4 && el >= SEG_MIN) { best = [d[0] * s, d[1] * s]; L = el; end = t; }
+      if (Math.abs(ex * d[0] * s + ey * d[1] * s - 1) < 1e-4 && el >= MIN) { best = [d[0] * s, d[1] * s]; L = el; end = t; }
     }
   }
-  if (L < SEG_MIN) return null;
+  if (L < MIN) return null;
+  if (wood) { // (§9.356: un numero intero di pali, divisi fra i tratti; sul nodo la lunghezza vera)
+    const m = end ? L / PAL_S : Math.round(L / PAL_S), n = Math.max(1, Math.ceil(m * PAL_S / SEG_MAX - 1e-9));
+    const whole = Math.floor(m), base = Math.floor(whole / n), extra = whole - base * n, out = [];
+    let s = 0;
+    for (let k = 1; k <= n; k++) {
+      s += (base + (k <= extra ? 1 : 0)) * PAL_S;
+      out.push(k === n && end ? [end[0], end[1]] : [Math.round(sx + best[0] * s), Math.round(sy + best[1] * s * K)]);
+    }
+    return out;
+  }
   const n = Math.max(1, Math.ceil(L / SEG_MAX - 1e-9)), out = [];
   for (let k = 1; k <= n; k++) out.push(k === n && end ? [end[0], end[1]] : [Math.round(sx + best[0] * L * k / n), Math.round(sy + best[1] * L * k / n * K)]);
   // (arrotondati al pixel: le mappe hanno coordinate intere; la direzione
@@ -147,9 +165,9 @@ function probe(polys, x, y) {
            mask_index: polyMaskName(polys.map((P) => P.map(([px, py]) => [px - x, py - y]))),
            sprite_index: null, image_xscale: 1, image_yscale: 1, image_angle: 0, image_index: 0 };
 }
-export function underChain(w, list, chain, blocked) {
+export function underChain(w, list, chain, blocked, wood = false) {
   const have = new Set(cintaNodes(list).map(([x, y]) => nodeKey(x, y)));
-  const res = { terrain: chainOnTerrain(blocked, chain, have, nodeKey), trees: new Set(), others: new Set() };
+  const res = { terrain: wood ? chainOnTerrain(blocked, chain, null, null, true) : chainOnTerrain(blocked, chain, have, nodeKey), trees: new Set(), others: new Set() };
   const look = (pr) => {
     const bb = w.bbox(pr, pr.x, pr.y);
     if (!bb) return;
@@ -160,9 +178,10 @@ export function underChain(w, list, chain, blocked) {
   };
   for (let k = 0; k + 1 < chain.length; k++) {
     const [ax, ay] = chain[k], [bx, by] = chain[k + 1];
-    const len = gdir(ax, ay, bx, by)[2], cut = Math.min(0.45, NODE_CUT / len);
-    look(probe([footprint(ax, ay, bx, by, cut, 1 - cut)], (ax + bx) / 2, (ay + by) / 2));
+    const len = gdir(ax, ay, bx, by)[2], cut = Math.min(0.45, (wood ? 4 : NODE_CUT) / len);
+    look(probe([wood ? footprint(ax, ay, bx, by, cut, 1 - cut, PALIZ_THICK) : footprint(ax, ay, bx, by, cut, 1 - cut)], (ax + bx) / 2, (ay + by) / 2));
   }
+  if (wood) return res; // (la palizzata: niente torrette ai nodi)
   for (const [x, y] of chain) if (!have.has(nodeKey(x, y))) look(probe([turretFoot(x, y)], x, y));
   return res;
 }
@@ -188,6 +207,7 @@ export function roadGates(list, roads) {
   const gates = new Map();
   let n = 0;
   for (const e of list || []) {
+    if (isWoodChain(e)) continue; // (§9.356: la palizzata, per ora senza porte)
     let cur = (e.gates || []).map((g) => g.slice()), changed = false;
     for (let k = 0; k + 1 < e.nodes.length; k++) {
       if (cur.some((g) => g[0] === k)) continue;
@@ -228,6 +248,7 @@ export function mirrorChain(e, mode, W, H) {
   const m = (p) => mirrorPoint(mode, W, H, p[0], p[1]);
   const nodes = e.nodes.map(m);
   if (sameNodes(nodes, e.nodes, 1)) return null;
+  if (isWoodChain(e)) return { side: otherSide(e.side), mat: "legno", nodes }; // (§9.356)
   const flip = mode !== "horizontal";
   const faces = e.nodes.slice(1).map((_, k) => { const f = (e.faces && e.faces[k]) || "est"; return flip ? (f === "est" ? "int" : "est") : f; });
   const gates = (e.gates || []).map(([k, t]) => {

@@ -83,7 +83,7 @@ import { saveMap, listMaps, loadMap, deleteMap, openMapFile, makeCover, saveMapA
 import { ISO, riverGeometry, riverCells, riverIn } from "./rivers.js";
 import { MOD_ITEMS, MOD_PIECES, MOD_RAILS, modLayoutBest, expandModItems, bridgeGroups, bridgeCenter, restyleBridge, roadBridge, crossings,
          waterOnly, styleOf, itemOfStyle } from "./modbridge.js"; // §9.245, §9.247, §9.253, §9.255 (§9.258: le ringhiere)
-import { CINTA_SIDES, cintaNet, nextNodes, nodeNear, segmentAt, defaultFaces, placeGate, gateAt, gateEnds, underChain, wallBlocked, roadGates, mirrorChain, twinChain } from "./editcinta.js"; // §9.337
+import { CINTA_SIDES, cintaNet, nextNodes, nodeNear, segmentAt, defaultFaces, placeGate, gateAt, gateEnds, underChain, wallBlocked, roadGates, mirrorChain, twinChain, isWoodChain } from "./editcinta.js"; // §9.337; §9.356: la palizzata
 import { drawShadowsOf } from "./cinta.js"; // §9.337: le ombre delle mura
 import { MOUNTAIN_STEPS, MOUNTAIN_LIMITS, MOUNTAIN_SKINS, crestProblem, baseProblem } from "./mountains.js"; // §9.214, §9.215 (§9.237: le pelli; §9.263: i limiti)
 import { MEADOW_KEYS, MEADOW_LABEL, MEADOW_MAX, MEADOW_DEFAULT, MEADOW_LIMITS, meadowTotal } from "./meadows.js"; // §9.216
@@ -162,7 +162,9 @@ export const CINTA_HINTS = "Click: start, then the next turrets; right click or 
   + "Q: gate. F: face. Click a wall or a gate: select, Del: delete."; // (§9.343: il pulsante della porta)
 // [§9.338] perche' un tratto non va (cWhyNot)
 const CINTA_NO_TERRAIN = "Walls can't go on rivers, mountains or bridges.";
-const CINTA_WOOD_SOON = "Wooden palisade: coming soon."; // §9.346
+// [§9.356] la palizzata: le righe d'aiuto dello strumento in modo legno
+const CINTA_WOOD_HINTS = { draw: "Click: next corner. Right click or Enter: finish. Esc: cancel.", sel: "Del: delete the palisade.",
+                           idle: "Click: new palisade. Click on a wall: select it." };
 const CINTA_NO_OBJECT = "Something is in the way of the walls.";
 // [§9.195, richiesta dell'autore] il secondo gruppo, fra gli strumenti e le
 // azioni: annulla, taglia, copia, incolla (oltre ai tasti)
@@ -303,7 +305,7 @@ export const EDITOR_TEXTS = ["Map editor", "Coming soon", "Open map", "This map 
                              ...MTN_TEXTS, // §9.214
                              CINTA_HINTS, // §9.337
                              CINTA_NO_TERRAIN, CINTA_NO_OBJECT, // §9.338
-                             CINTA_WOOD_SOON, "Stone wall", "Palisade", // §9.346
+                             ...Object.values(CINTA_WOOD_HINTS), "Stone wall", "Palisade", // §9.346, §9.356
                              "Speed", "Range", "Duration", "Clouds", "Every", // §9.206: la nebbia
                              "Move the pointer: straight or around the corner. Click: place. Right click: cancel.", "Wall",
                              "The changes to this map will be lost.", "Continue", "Cancel",
@@ -1500,10 +1502,10 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     const d = ed.cdraw;
     ed.cdraw = null;
     if (!d || d.nodes.length < 2) return;
-    const e = { side: d.side, nodes: d.nodes, faces: defaultFaces(scene.map, d.side, d.nodes), gates: [] };
+    const e = cEntry(d.side, d.mat, d.nodes);
     const t = cMirror(e), list = t ? [e, t] : [e];
     const under = new Set();
-    for (const q of list) for (const i of underChain(scene.world, [...cList(), ...list.filter((o) => o !== q)], q.nodes, cBlocked(d)).trees) under.add(i);
+    for (const q of list) for (const i of underChain(scene.world, [...cList(), ...list.filter((o) => o !== q)], q.nodes, cBlocked(d), isWoodChain(q)).trees) under.add(i);
     const trees = [...scene.byEntry].filter(([, i]) => under.has(i)).map(([en]) => en);
     scene.begin();
     scene.addFeatures("cinte", list);
@@ -1516,8 +1518,12 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
   // dal centro della sua parte), o null; quella gia' nella mappa (twinChain)
   const cMirror = (e) => {
     const t = symOn() ? mirrorChain(e, symMode(), scene.map.width, scene.map.height) : null;
-    return t ? { ...t, faces: defaultFaces(scene.map, t.side, t.nodes) } : null;
+    return t ? (isWoodChain(t) ? t : { ...t, faces: defaultFaces(scene.map, t.side, t.nodes) }) : null;
   };
+  // [§9.356] una catena nuova: di pietra (facce dal centro, niente porte) o
+  // la palizzata (solo i nodi)
+  const cEntry = (side, mat, nodes) => (mat === "legno" ? { side, mat: "legno", nodes }
+    : { side, nodes, faces: defaultFaces(scene.map, side, nodes), gates: [] });
   const cTwin = (e) => (symOn() ? twinChain(cList(), e, symMode(), scene.map.width, scene.map.height) : null);
   const cMirrorNodes = (nodes) => (symOn() ? nodes.map(([x, y]) => mirrorPoint(symMode(), scene.map.width, scene.map.height, x, y)) : null);
   // il terreno vietato alle mura (cintaterra.js), una volta per catena
@@ -1525,7 +1531,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
   // i nodi che il prossimo clic aggiungerebbe (verso il puntatore)
   const cNext = (rx, ry) => {
     const d = ed.cdraw, last = d && d.nodes[d.nodes.length - 1];
-    return last ? nextNodes([...cList(), { nodes: d.nodes.slice(0, -1) }], last[0], last[1], rx, ry, cTol()) : null;
+    return last ? nextNodes([...cList(), { nodes: d.nodes.slice(0, -1) }], last[0], last[1], rx, ry, cTol(), d.mat === "legno") : null;
   };
   // [§9.338] perche' i nodi `add` non vanno (dopo l'ultimo della catena che
   // si disegna): sull'acqua, le montagne o un ponte, o sopra un oggetto
@@ -1536,7 +1542,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     const piece = [d.nodes[d.nodes.length - 1], ...add], tw = cMirrorNodes(d.nodes);
     const have = [...cList(), { nodes: d.nodes }, ...(tw ? [{ nodes: tw }] : [])];
     for (const q of tw ? [piece, cMirrorNodes(piece)] : [piece]) { // ([§9.340] e il pezzo gemello)
-      const u = underChain(scene.world, have, q, cBlocked(d));
+      const u = underChain(scene.world, have, q, cBlocked(d), d.mat === "legno");
       if (u.terrain) return CINTA_NO_TERRAIN;
       if (u.others.size) return CINTA_NO_OBJECT;
     }
@@ -1550,7 +1556,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
   // il tratto ne ha gia' una); { h, now: Map catena -> porte nuove } (now
   // null se il tratto e' troppo corto), o null fuori dai tratti
   const cGatePlan = (rx, ry) => {
-    const h = segmentAt(cList(), rx, ry, cTol());
+    const h = segmentAt(cList().filter((e) => !isWoodChain(e)), rx, ry, cTol()); // (§9.356: la palizzata, per ora senza porte)
     if (!h) return null;
     const gates = placeGate(h.e, h.seg, h.t);
     if (!gates) return { h, now: null };
@@ -1592,7 +1598,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
   };
   const cFlip = (rx, ry) => {
     const h = segmentAt(cList(), rx, ry, cTol());
-    if (!h) return;
+    if (!h || isWoodChain(h.e)) return; // (§9.356: la palizzata e' uguale dalle due parti)
     const flip = (e, k) => {
       const faces = e.nodes.slice(1).map((_, j) => (e.faces && e.faces[j]) || "est");
       faces[k] = faces[k] === "est" ? "int" : "est";
@@ -2507,7 +2513,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
         const tw = cTwin(ed.csel);
         scene.removeFeatures("cinte", tw ? [ed.csel, tw.e] : [ed.csel]); ed.csel = null; return;
       }
-      if (K(81) && !ctrl) { ed.cgate = !ed.cgate; ed.cgsel = null; return; } // Q: il modo porta (§9.343: come il pulsante)
+      if (K(81) && !ctrl && ed.cinta.mat !== "legno") { ed.cgate = !ed.cgate; ed.cgsel = null; return; } // Q: il modo porta (§9.343: come il pulsante)
       if (K(70) && !ctrl) { cFlip(rx, ry); return; } // F: la faccia del tratto
     }
     // Esc: prima si lascia l'oggetto o la scelta, poi si esce
@@ -2703,19 +2709,20 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
       const CB = cintaLayout(L.panel), sd = cintaSideAt(CB, mx, my), tab = sd && { side: sd }; // (§9.341: i pallini)
       const mt = cintaMatAt(CB, mx, my); // (§9.346: il materiale)
       ed.palHover = sd ? "cside" : mt ? "cmat:" + mt : inRect(mx, my, CB.gate) ? "cgate" : null;
-      if (input.mouseReleased[0] && mt) { // ([§9.346] la palizzata e' ancora un segnaposto: si sceglie, ma non si disegna)
+      if (input.mouseReleased[0] && mt) { // ([§9.346] il materiale; §9.356: la palizzata si disegna, senza porte)
         ed.cinta.mat = mt;
-        if (mt === "legno") { ed.cdraw = null; ed.cgate = false; toast(tr(CINTA_WOOD_SOON)); }
+        if (ed.cdraw && ed.cdraw.mat !== mt) ed.cdraw = null;
+        if (mt === "legno") ed.cgate = false;
         return;
       }
-      if (input.mouseReleased[0] && ed.palHover === "cgate" && !ed.cdraw) { ed.cgate = !ed.cgate; ed.cgsel = null; return; } // §9.343: il pulsante della porta
+      if (input.mouseReleased[0] && ed.palHover === "cgate" && !ed.cdraw && ed.cinta.mat !== "legno") { ed.cgate = !ed.cgate; ed.cgsel = null; return; } // §9.343: il pulsante della porta
       if (input.mouseReleased[0] && tab) {
         ed.cinta.side = tab.side;
         if (ed.cdraw) ed.cdraw.side = tab.side;
         if (ed.csel && ed.csel.side !== tab.side) {
           const e = ed.csel, tw = cTwin(e), other = tab.side === "red" ? "blue" : "red"; // ([§9.340] la gemella: l'altra parte)
           const side = new Map([[e, tab.side], ...(tw ? [[tw.e, other]] : [])]);
-          scene.modifyFeatures("cinte", [...side.keys()], (q) => ({ side: side.get(q), faces: defaultFaces(scene.map, side.get(q), q.nodes) }));
+          scene.modifyFeatures("cinte", [...side.keys()], (q) => (isWoodChain(q) ? { side: side.get(q) } : { side: side.get(q), faces: defaultFaces(scene.map, side.get(q), q.nodes) }));
         }
       }
       return;
@@ -2831,8 +2838,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
         const n = nodeNear(cList(), rx, ry, cTol()), h = !n && segmentAt(cList(), rx, ry, cTol());
         if (h) { ed.csel = h.e; return; }
         ed.csel = null;
-        if (ed.cinta.mat === "legno") { toast(tr(CINTA_WOOD_SOON), "warning"); return; } // (§9.346: la palizzata, non ancora)
-        ed.cdraw = { side: ed.cinta.side, nodes: [n ? [n[0], n[1]] : [px0, py0]] };
+        ed.cdraw = { side: ed.cinta.side, mat: ed.cinta.mat, nodes: [n ? [n[0], n[1]] : [px0, py0]] }; // (§9.356: col materiale)
       }
       return;
     }
@@ -3021,7 +3027,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
       const [gx, gy] = view.toRoom(input.x, input.y), add = cNext(gx, gy) || [];
       const nodes = [...ed.cdraw.nodes, ...add];
       if (nodes.length > 1) {
-        const e = { side: ed.cdraw.side, nodes, faces: defaultFaces(scene.map, ed.cdraw.side, nodes), gates: [] }, t = cMirror(e); // (§9.340: e la gemella)
+        const e = cEntry(ed.cdraw.side, ed.cdraw.mat, nodes), t = cMirror(e); // (§9.340: e la gemella)
         scene.cintaPreview = cintaNet(t ? [e, t] : [e]);
       }
       scene.cintaPreviewColour = cWhyNot(add) ? 0x0000ff : 0xffffff; // §9.338: rossa dove non va
@@ -3572,10 +3578,10 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
       : ed.tool === "line" ? tr(ed.drawing ? "Click: add a point. Right click or Enter: finish. Esc: cancel."
         : ed.lsel ? "Drag the points. Double click: new point. Del: delete the line. Backspace: delete the point."
         : "Click: new line. Click on a line: select it.")
-      : ed.tool === "cinta" ? tr(ed.cdraw ? "Click: next turret. Right click or Enter: finish. Esc: cancel."
+      : ed.tool === "cinta" ? tr(ed.cdraw ? (ed.cdraw.mat === "legno" ? CINTA_WOOD_HINTS.draw : "Click: next turret. Right click or Enter: finish. Esc: cancel.")
         : ed.cgate ? "Click on a stretch: place the gate there (or move it). Right click or Esc: done." // (§9.343)
         : ed.cgsel ? "Del: delete the gate (the stretch goes back to a wall)."
-        : ed.csel ? "Del: delete the wall. Q: gate. F: flip the face." : ed.cinta.mat === "legno" ? CINTA_WOOD_SOON // (§9.346)
+        : ed.csel ? (isWoodChain(ed.csel) ? CINTA_WOOD_HINTS.sel : "Del: delete the wall. Q: gate. F: flip the face.") : ed.cinta.mat === "legno" ? CINTA_WOOD_HINTS.idle // (§9.346, §9.356)
         : "Click: new wall. Click on a wall: select it.") // §9.337
       : ed.tool === "mountain" ? tr(ed.mdraw ? MTN_HINTS[ed.mdraw.step] : ed.msel && ed.msel.peak != null ? MTN_HINTS.peak : ed.msel ? MTN_HINTS.sel : MTN_HINTS.idle, // §9.214, §9.215
                                    ed.msel && ed.msel.peak != null ? { n: ed.msel.peak + 1 } : undefined)
@@ -3959,7 +3965,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
       draw.setAlpha(1);
     }
     { // ([§9.343] il pulsante della porta; [§9.344] come il dado: scuro col modo porta acceso)
-      const G = B.gate, on = ed.cgate, hov = ed.palHover === "cgate", ok = !ed.cdraw;
+      const G = B.gate, on = ed.cgate, hov = ed.palHover === "cgate", ok = !ed.cdraw && ed.cinta.mat !== "legno"; // (§9.356: non per la palizzata)
       draw.setAlpha(!ok ? 0.2 : on ? 0.85 : hov ? 0.9 : 0.45);
       draw.roundrectColourExt(G[0], G[1], G[2], G[3], 26, 26, on ? DARK : c.white, on ? DARK : c.white, false);
       draw.setAlpha(ok ? 1 : 0.5);

@@ -48,12 +48,13 @@ export function turretSamples(x, y, f) {
 
 // una catena di nodi tocca il terreno vietato? (le torrette che ci sono
 // gia', `have`: Set di nodeKey, non si riprovano)
-export function chainOnTerrain(blocked, chain, have = null, keyOf = null) {
+export function chainOnTerrain(blocked, chain, have = null, keyOf = null, noNodes = false) { // (§9.356 noNodes: la palizzata, senza torrette)
   for (let k = 0; k + 1 < chain.length; k++) {
     const [ax, ay] = chain[k], [bx, by] = chain[k + 1];
     if (pieceSamples(ax, ay, bx, by, 0, 1, blocked)) return true;
   }
   for (const [x, y] of chain) {
+    if (noNodes) break;
     if (have && keyOf && have.has(keyOf(x, y))) continue;
     if (turretSamples(x, y, blocked)) return true;
   }

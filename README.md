@@ -45,6 +45,7 @@ python3 tools/18_audio.py       # effetti sonori -> game/assets/audio/ (serve ff
 python3 tools/25_glifo.py <gif> <nome>   # un glifo animato (GIF) -> nuovi/sprites/<nome>/ (§9.297)
 python3 tools/28_mura.py                 # mura nuove: disegni nuovi/mura/ -> nuovi/sprites/cinta_*, game/src/cintageo.js (§9.337; solo se cambiano i disegni)
 python3 tools/29_varianti.py             # mura nuove: stendardi, danni, cantieri (nuovi/mura/varianti/) -> nuovi/sprites/cinta_*_<variante> (§9.353; dopo ogni 28_mura.py, che le toglie)
+python3 tools/30_palizzata.py            # palizzata: disegni nuovi/mura/palizzata/ -> nuovi/sprites/paliz_*, game/src/palizgeo.js (§9.356; solo se cambiano i disegni)
 cd game && npm install && npm run build   # bundle -> game/dist/
 python3 -m http.server 8000 --directory game
 ```
@@ -133,6 +134,7 @@ node game/test/browser/enemygarrison.mjs                # presidio nemico in tor
 node game/test/browser/cinta.mjs                        # mura nuove inclinate (§9.337): linea, cantieri, porta che si apre (§9.345: in anticipo per il cavaliere), torretta a meta' tratto, presidio (§9.348: con la bandiera, anche nella torretta nemica), salvataggio
 node game/test/browser/fillet.mjs                       # mura nuove (§9.354): il fillet che chiude il giro (fuso o tratto in piu'), i tratti da una torretta in tutte le direzioni
 node game/test/browser/enemycinta.mjs                   # la CPU con le mura nuove (§9.355): cinta della schermaglia, ricostruzione, riparazione, vittoria senza contare le mura
+node game/test/browser/palizzata.mjs                    # la palizzata di legno (§9.356): pali a moduli e giunti, linea tirata, capo, fillet, fuoco, nemica, editor
 node game/test/browser/hintgap.mjs                      # suggerimenti del tutorial a 20 px dalle finestre dell'interfaccia
 node game/test/browser/hover.mjs                        # pulsanti col puntatore evidenziati anche sotto i pannelli di vetro
 node game/test/browser/editor.mjs                       # editor di mappe: vista, modelli, Inserisci, Sposta, stili, simmetria, salva e apri (file collegati), pennello, copertina, polilinea, Prova mappa, schieramenti, mura, gomma

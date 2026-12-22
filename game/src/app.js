@@ -25,7 +25,7 @@ import { enemyManager, enemyManagerLv2, enemyManagerLv3, enemyManagerLv4, enemyM
 import { sliced, neutral, splitGroups, createNeutral } from "./scenario.js";
 import { cloudBlobs, drawCloudShadows, shadeAt, ambienceStep, treeSway, SWAY_DRAW, leafType } from "./ambience.js";
 import { allyRam, allyCatapult, catapultBullet, debris, bloodSplat, fireBullet, smoke, enemyRam, enemyCatapult, settleSiege } from "./siege.js";
-import { cintaMuro, cintaTorre, cintaPorta, cintaFond, enemyCinta, enemyCintaFond, cintaAction, cintaGateAction, cintaTurretAction,
+import { cintaMuro, cintaTorre, cintaPorta, cintaPaliz, cintaFond, enemyCinta, enemyCintaFond, cintaAction, cintaGateAction, cintaTurretAction,
          cintaDrawExtras, drawCintaShadows, spawnCintaFeature, worldNet, instLook } from "./cinta.js"; // §9.337
 import { cintaPlacer, cintaSlider, cintaGateClicker, palizzataClicker, chainFree, filletPlan } from "./cintaplace.js"; // §9.337; §9.346: la palizzata (segnaposto)
 import { allyArrow, enemyArrow, allyArcher, garrisoned, centroArrows, enemyTower, flag } from "./ranged.js";
@@ -512,8 +512,10 @@ async function main() {
   world.register("cinta_muro_fond", cintaFond(path, "cinta_muro"));
   world.register("cinta_torre_fond", cintaFond(path, "cinta_torre"));
   world.register("cinta_porta_fond", cintaFond(path, "cinta_porta")); // §9.353
-  for (const n of ["enemy_cinta_muro", "enemy_cinta_torre", "enemy_cinta_porta"]) world.register(n, enemyCinta(path));
-  for (const n of ["enemy_cinta_muro", "enemy_cinta_torre", "enemy_cinta_porta"]) world.register(n + "_fond", enemyCintaFond(path, n)); // §9.355
+  world.register("cinta_paliz", cintaPaliz(path)); // §9.356: la palizzata di legno
+  world.register("cinta_paliz_fond", cintaFond(path, "cinta_paliz"));
+  for (const n of ["enemy_cinta_muro", "enemy_cinta_torre", "enemy_cinta_porta", "enemy_cinta_paliz"]) world.register(n, enemyCinta(path));
+  for (const n of ["enemy_cinta_muro", "enemy_cinta_torre", "enemy_cinta_porta", "enemy_cinta_paliz"]) world.register(n + "_fond", enemyCintaFond(path, n)); // §9.355
   world.register("mura_placer", cintaPlacer());
   world.register("cinta_slider", cintaSlider());
   world.register("cinta_porta_clicker", cintaGateClicker());
