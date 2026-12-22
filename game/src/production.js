@@ -274,6 +274,16 @@ export function producer(name, base, p) {
 // passo da ogni pulsante (vinceva l'ultimo creato, e Ctrl/Alt non
 // funzionavano finche' l'edificio era selezionato): qui un pulsante rimette
 // 0 solo se l'1 l'aveva messo lui.
+// [§9.335, segnalazione dell'autore: "oggetti alleati che, se distrutti
+// mentre selezionati, non rilasciano il click del mouse"] i pulsanti li
+// toglie il clic fuori (globalLeftPressed) dell'edificio: distrutto mentre
+// era selezionato (bruciato, abbattuto) il suo evento non arriva piu', e
+// senza un altro edificio dello stesso tipo i pulsanti restavano per
+// sempre, invisibili. Erano "clicchero": nessun edificio si sceglieva piu'
+// (leftReleased vuole w.number("clicchero") === 0). Ora un pulsante senza
+// un edificio selezionato del suo tipo se ne va da solo.
+const ownerSelected = (w, prod) => { for (const b of w.all(prod)) if (b.selected === 1) return true; return false; };
+
 function buttonSele(i, w) {
   const mx = w.mouse.x, my = w.mouse.y;
   if (mx > i.x - 30 && mx < i.x + 30 && my > i.y - 30 && my < i.y + 30) { w.g.sele = 1; i.ownSele = true; }
@@ -333,6 +343,7 @@ export function unitClicker(prod, type) {
     create(i) { i.active = 0; i.hover = 0; },
     step(i, w) {
       const g = w.g, c = w.cam;
+      if (!ownerSelected(w, prod)) { w.destroy(i); return; } // §9.335
       // azione 1: clic; exit dentro with salta anche mouse_clear [C]
       if (i.hover === 1 && w.input.mouseReleased[0]) {
         if (enqueue(w, prod, type, u) !== "exit") w.mouseClear(0);
@@ -434,6 +445,7 @@ export function cancelClicker(prod) {
     create(i) { i.active = 0; i.hover = 0; },
     step(i, w) {
       const g = w.g, c = w.cam;
+      if (!ownerSelected(w, prod)) { w.destroy(i); return; } // §9.335
       if (i.hover === 1 && w.input.mouseReleased[0]) { w.mouseClear(0); cancelLast(w, prod); }
       w.setPos(i, c.x + P.cancelX * g.scaleview, c.y + 50 * g.scaleview);
       i.depth = -i.y - 999;

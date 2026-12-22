@@ -79,6 +79,10 @@ GROUPS = {  # nome: (tier, scala)
     "ambiente": ("gioco", 1.0), "edifici": ("gioco", 1.0), "alleati": ("gioco", 1.0),
     "nemici": ("gioco", 1.0), "citta": ("citta", 1.0),
     "nitide": ("core", 1.0),  # [§9.319] le icone ad alta risoluzione, con mipmap
+    # [§9.353] le ombre delle mura nuove (cinta_*_ombra): macchie d'un colore
+    # solo, a meta' risoluzione non cambiano e costano un quarto (le varianti
+    # dei cantieri ne hanno portate altre 36 grandi)
+    "ombre": ("gioco", 0.5),
 }
 # [§9.319] gruppi le cui pagine il gioco carica con le mipmap (assets.js):
 # fra uno sprite e l'altro 2 x PAD_OF px, perche' i livelli piccoli (fino a
@@ -548,7 +552,8 @@ MM_ICONS = ["ico_casa", "ico_caserma", "ico_stalla", "ico_castello", "ico_chiesa
             "ico_torre", "ico_centro", "ico_corn", "ico_omino", "ico_guerriero", "ico_picchiere", "ico_arciere",
             "ico_cavaliere", "ico_catapulta", "ico_ariete",
             "ico_battle",  # [§9.110] l'allarme di battaglia, colorato di arancione dalla minimappa
-            "ico_miniera", "ico_stone", "ico_ruin"]  # [§9.110] le risorse
+            "ico_miniera", "ico_stone", "ico_ruin",  # [§9.110] le risorse
+            "ico_gate"]  # [§9.349] le porte delle mura nuove (la saracinesca dell'autore, §9.346: nuovi.replaced)
 MM_SIDE = 32
 
 
@@ -655,6 +660,14 @@ def main():
 
     # frame -> immagine ritagliata e scalata
     items = {g: [] for g in GROUPS}
+
+    def at_scale(crop, g):
+        """[§9.353] anche gli sprite nuovi alla scala del gruppo (le ombre)"""
+        k = GROUPS[g][1]
+        if k == 1.0:
+            return crop
+        return crop.resize((max(1, round(crop.width * k)), max(1, round(crop.height * k))), Image.LANCZOS)
+
     manifest = {"version": 1, "groups": {}, "sprites": {}, "excluded": []}
     replaced = set(nuovi.replaced())  # [§9.229] li fa il derivato dell'autore
     for s in sprites:
@@ -700,9 +713,9 @@ def main():
             for k, f in enumerate(d["frames"]):
                 bb = f.getchannel("A").getbbox()
                 fr.append({"trim": [bb[0], bb[1], bb[2] - bb[0], bb[3] - bb[1]]})
-                items[g].append((name, k, f.crop(bb)))
+                items[g].append((name, k, at_scale(f.crop(bb), g)))
             manifest["sprites"][name] = {"group": g, "width": im.width, "height": im.height,
-                                         "origin": list(d["origin"]), "scale": 1.0, "frames": fr}
+                                         "origin": list(d["origin"]), "scale": GROUPS[g][1], "frames": fr}
         else:
             extra.append((name, g, im, tuple(d["origin"])))
         for k, (x0, x1, _) in enumerate(d["fette"]):
@@ -724,8 +737,8 @@ def main():
                                          "scale": 1.0, "frames": [None]}
             continue
         manifest["sprites"][name] = {"group": g, "width": im.width, "height": im.height, "origin": [ox, oy],
-                                     "scale": 1.0, "frames": [{"trim": [bb[0], bb[1], bb[2] - bb[0], bb[3] - bb[1]]}]}
-        items[g].append((name, 0, im.crop(bb)))
+                                     "scale": GROUPS[g][1], "frames": [{"trim": [bb[0], bb[1], bb[2] - bb[0], bb[3] - bb[1]]}]}
+        items[g].append((name, 0, at_scale(im.crop(bb), g)))
         if nraw.get(name, {}).get("griglia"):  # [§9.86] l'alpha delle ombre delle nuvole, per shadeAt
             manifest["sprites"][name]["alpha"] = nuovi.alpha_grid(im, nraw[name]["griglia"])
 

@@ -21,6 +21,8 @@ import { GroundCache, GROUND } from "./ground.js";
 import { mountainGeometry, mountainCells, mountainIn, rasterize, traceGrid, simplifyLine, insidePoly as pointInPoly, MOUNTAIN_CELL } from "./mountains.js"; // §9.214
 import { meadowFlat } from "./meadows.js"; // §9.224
 import { bgrToRGB } from "./gl.js";
+import { cintaNet } from "./editcinta.js"; // §9.337: le mura nuove
+import { drawItems } from "./cintadraw.js";
 import { dcos, dsin, dhypot, datan2 } from "./dmath.js";
 import { makeColourRgb } from "./colours.js";
 import { spriteBounds } from "./sprites.js";
@@ -71,14 +73,19 @@ export const CATALOG = [
   { key: "start", label: "Setup", objects: ["centro", ...FOG_OBJECTS] },
   // [§9.193] unita' ed edifici delle due parti: una casella rossa e una blu
   { key: "units", label: "Units", objects: UNITS },
-  // [§9.194] in fondo le mura: S le gira di 90 gradi (orizzontali, verticali)
+  // [§9.194] in fondo le mura: S le gira di 90 gradi (orizzontali, verticali) (§9.358: tolte)
   // [§9.203, richieste dell'autore] in testa il municipio (il centro con
   // `hall`: non una partenza); la casa coi suoi sei stili (S li cambia, come
   // per le mura; lo schieramento con l'interruttore)
   { key: "buildings", label: "Buildings",
     objects: [{ family: "hall", objects: [START], sided: true, extra: { hall: true } },
-              ...BUILDINGS.map((b) => (b === "casa" ? { family: "home", objects: ["casa"], sided: true, sprites: HOME_STYLES } : b)),
-              { family: "wall", objects: ["mura_ori", "mura_vert"], sided: true }] },
+              ...BUILDINGS.map((b) => (b === "casa" ? { family: "home", objects: ["casa"], sided: true, sprites: HOME_STYLES } : b))] },
+  // ([§9.358, richiesta dell'autore: "le vecchie toglile dall'editor come
+  // possibilita' di essere inserite, rimangono solo come oggetti legacy
+  // finche' non le tolgo fisicamente dalle rooms"] le mura vecchie, mura_ori
+  // e mura_vert, non sono piu' in fondo a Edifici: nelle mappe che le hanno
+  // restano (WALLS in allowedObjects: si aprono, si spostano, si cancellano);
+  // le mura nuove sono la scheda "Mura" di Inserisci, editor.js WALLS_TAB)
   // [§9.270, richiesta dell'autore] la miniera e le due rovine di pietra coi
   // loro stili (gli sprite dell'autore, mapfile.js RES_STYLES): S li cambia,
   // come per gli alberi; nella voce lo stile e' `sprite`
@@ -288,7 +295,7 @@ export function sideLook(objects, e) {
 export const SYSTEM = new Set(["manager"]);
 // [§9.185] le liste di forme della mappa, che il suolo disegna
 // ([§9.216] le chiazze d'erba per ultime: non nascono sull'acqua ne' sulle montagne)
-export const FEATURES = ["patches", "rivers", "roads", "bridges", "mountains", "meadows"]; // §9.214: le montagne del generatore
+export const FEATURES = ["patches", "rivers", "roads", "bridges", "mountains", "meadows", "cinte"]; // §9.214: le montagne del generatore; §9.337: le mura nuove
 // cuociono nel suolo (ground.js): se cambiano, il suolo si rifa'
 export const baked = (name) => GROUND.test(name) || BAKED_BRIDGES.includes(name);
 
@@ -385,6 +392,15 @@ export class EditScene {
     for (const [name, rail] of Object.entries(BRIDGE_RAILS)) {
       world.register(name, { create(i, w) { w.create(rail, i.x, i.y, { sx: i.image_xscale, sy: i.image_yscale, rot: i.image_angle }); } });
     }
+    // [§9.337] le mura nuove (la voce "cinte"): le strisce fra le istanze,
+    // come in partita (cinta.js cintaDrawExtras); in piu' l'anteprima dello
+    // strumento "Mura" (editor.js, cintaPreview)
+    world.drawExtras = (cam) => {
+      const view = [cam.x - 50, cam.y - 50, cam.x + cam.w + 50, cam.y + cam.h + 50], out = [];
+      if (this.cintaSwap || this.cintaNet) drawItems(this.cintaSwap || this.cintaNet, ctx.assets, view, out); // ([§9.343] cintaSwap: con la porta del modo porta)
+      if (this.cintaPreview) drawItems(this.cintaPreview, ctx.assets, view, out, this.cintaPreviewColour ?? 0xffffff, 0.55); // (§9.338: rossa dove non va)
+      return out;
+    };
     this.byEntry = new Map();
     this.skipped = new Set();
     for (const e of map.instances) this.spawn(e);
@@ -405,6 +421,7 @@ export class EditScene {
     const A = ctx.assets, names = new Set(map.instances.map((e) => e.object));
     const groups = new Set(A.groupsOfTier("core", ...(names.size ? ["gioco"] : [])));
     for (const g of groupsFor(A, ctx.objects, names)) groups.add(g);
+    if ((map.cinte || []).length && A.sprites.cinta_torre) groups.add(A.sprites.cinta_torre.group); // §9.337: le mura nuove
     const bgs = [map.background, "fiume_acqua", "fiume_sassi", "fiume_carta", "monte_roccia", "green1", "sabbia", ...(map.patches || []).map((p) => p.bg || "city2")]; // (§9.237: colline e dune)
     await A.load([...groups], bgs.filter(Boolean), progress);
     return new EditScene(ctx, map);
@@ -459,6 +476,7 @@ export class EditScene {
     if (key === "bridges") w.bridges = map.bridges.map((b) => bridgeGeometry(b));
     if (key === "mountains") { w.mountains = map.mountains.map((m) => this.mountainGeo(m)); w._mountainCells = undefined; } // §9.214
     if (key === "meadows") this._meadows(); // §9.216
+    if (key === "cinte") this.cintaNet = map.cinte.length ? cintaNet(map.cinte) : null; // §9.337
   }
 
   // ------------------------------------------------------------ modifiche
@@ -525,7 +543,7 @@ export class EditScene {
       if (k === "meadows!") this._meadows(true); else this._features(k);
     }
     if (keys.has("rivers") || keys.has("mountains")) this._clipDecors(); // §9.217
-    if (keys.size || changes.some((c) => !c.key && (baked((c.from || c.to).object) || (c.to && baked(c.to.object))))) this.ground.reset();
+    if ([...keys].some((k) => k !== "cinte") || changes.some((c) => !c.key && (baked((c.from || c.to).object) || (c.to && baked(c.to.object))))) this.ground.reset();
     this.version++;
   }
 

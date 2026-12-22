@@ -44,7 +44,8 @@ export const poolOf = (w, i) => (i.object === "enemy_omino" ? w.g.en : w.g);
 // [§9.118] la schermaglia "truccata": la CPU riceve mult volte quello che porta
 const carriedValue = (pool, v) => (pool.mult && pool.mult !== 1 ? Math.round(v * pool.mult) : v);
 const CLICKERS = ["casa_clicker", "magazzino_clicker", "barn_clicker", "campo_clicker", "chiesa_clicker",
-                  "torre_clicker", "caserma_clicker", "stalla_clicker", "castello_clicker", "mura_clicker"];
+                  "torre_clicker", "caserma_clicker", "stalla_clicker", "castello_clicker", "mura_clicker",
+                  "cinta_porta_clicker", "palizzata_clicker"]; // §9.337, §9.346
 
 function inView(w, i) {
   const c = w.cam;
@@ -228,6 +229,19 @@ export function omino(p) {
     drawEnd: ominoDrawEnd,
     drawGUI: ominoPanel,
   };
+}
+
+// [§9.347] un pulsante di costruzione sotto il punto (gx, gy) dell'interfaccia,
+// per geometria (cerchio di raggio 30 attorno al centro): serve dove l'hover
+// delle istanze non si aggiorna, come sopra il riquadro degli obiettivi
+export function clickerAt(w, gx, gy) {
+  const c = w.cam, k = w.g.scaleview || 1;
+  for (const n of CLICKERS) for (const b of w.all(n)) {
+    if (!b.alive) continue;
+    const dx = (b.x - c.x) / k - gx, dy = (b.y - c.y) / k - gy;
+    if (dx * dx + dy * dy <= 30 * 30) return true;
+  }
+  return false;
 }
 
 function clickerHovered(w) {

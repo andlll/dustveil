@@ -33,7 +33,7 @@ const W380 = 380;
 
 // [titolo, testo]
 const T = {
-  hint_iniziale: ["Hints", "Windows like this one will appear to help you. Click on a hint window for the next step. Press H to disable or enable all hint windows."],
+  hint_iniziale: ["Hints", "Windows like this one will appear to help you. Click on a hint window for the next step. Press P to disable or enable all hint windows."],
   hint_vista: ["Visualization", "Move your mouse close to the borders to navigate the map. You can also use arrow keys. Zoom in and out with the mouse wheel or the Z and X keys. Press F10 (Cmd+F on Mac) to switch to fullscreen mode."],
   hint_resource_tree: ["Resources", "On top of the screen you will find the resource tree. Gather resources with your workers to expand your city and build a powerful army."],
   // [§9.26, richiesta dell'autore] il pannello delle risorse col puntatore sopra (§9.25)

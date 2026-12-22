@@ -377,6 +377,7 @@ export function mplus(name) {
     keyboard27(i, w) { w.destroy(i); },
     mouseEnter(i, w) { i.hover = 1; w.g.sele = 2; },
     mouseLeave(i, w) { i.hover = 0; w.g.sele = 0; },
+    destroy(i, w) { if (i.hover === 1) w.g.sele = 0; }, // §9.335: tolto sotto il puntatore (tratto distrutto, Esc)
     drawGUI(i, w, dr) {
       if (i.hover !== 1) return;
       const H = w.cam.cssH;
@@ -571,6 +572,7 @@ export function gateClicker() {
     keyPress81(i, w) { makeGate(w); },
     mouseEnter(i, w) { i.hover = 1; w.g.sele = 2; },
     mouseLeave(i, w) { i.hover = 0; w.g.sele = 0; },
+    destroy(i, w) { if (i.hover === 1) w.g.sele = 0; }, // §9.335: tolto sotto il puntatore (tratto distrutto, porta fatta)
     // Draw_GUI [C]. [Correzione §3.8 n.29] l'originale usa quasi sempre
     // view_hview (altezza della view nella room): con lo zoom la scheda
     // scendeva sotto lo schermo. Qui tutto in view_hport.

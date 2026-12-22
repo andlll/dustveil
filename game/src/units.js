@@ -628,6 +628,10 @@ export function behaviourClicker(kind) {
     [attack ? "keyPress81" : "keyPress65"](i, w) { apply(w); },
     mouseEnter(i, w) { i.hover = 1; w.g.sele = 2; },
     mouseLeave(i, w) { i.hover = 0; w.g.sele = 0; },
+    // [§9.335] distrutto sotto il puntatore (l'ultimo soldato selezionato
+    // muore) non riceve MouseLeave: sele restava 2 e il clic sul terreno non
+    // deselezionava piu', ne' partiva il rettangolo (come §6.1 n.81)
+    destroy(i, w) { if (i.hover === 1) w.g.sele = 0; },
     drawGUITop(i, w, d) {
       if (i.hover !== 1) return;
       const H = w.cam.cssH, white = 0xffffff, y = attack ? 50 : 120;

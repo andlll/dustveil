@@ -31,6 +31,8 @@ import { stealthOn, inFog, ST } from "./stealth.js"; // §9.148
 
 export const ENEMY_GARRISON = {
   enemy_torre: { max: 2, start: 0, campaign: 2, pos: [[20, -60], [20, -77]], exitDy: 60 }, // §9.242: vuota (era 2), non nella campagna
+  // [§9.348] la torretta delle mura nuove: un arciere, come quella del giocatore (vuota all'inizio)
+  enemy_cinta_torre: { max: 1, start: 0, pos: [[15, -110]], exitDy: 50 },
   enemy_castello: { max: 4, start: 0, campaign: 2, pos: [[20, -150], [20, -170], [30, -30], [30, -40]], exitDy: 140 },
 };
 const CHECK = 30, THREAT = 700, RECRUIT = 600, LOW = 0.25, CALM = 1800, WALK_MAX = 900;

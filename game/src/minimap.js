@@ -15,6 +15,8 @@
 //   MM.build px; i cantieri piu' trasparenti, le torri chiuse del livello 6
 //   grigie; mura e porte linee. Le unita' puntini (§9.110: le icone in
 //   gruppo facevano una macchia);
+// - [§9.349] le mura nuove (cinta.js, drawCinta): la pietra un'onda quadra,
+//   la palizzata una linea dritta, le torrette rombi, le porte la saracinesca;
 // - [§9.110] acqua e parte scoperta coi bordi sfumati; col puntatore sopra
 //   piu' opaca solo la parte scoperta (la nebbia di guerra).
 
@@ -23,6 +25,7 @@ import { triangulate } from "./mountains.js"; // §9.237
 import { makeColourRgb } from "./colours.js";
 import { packColor } from "./gl.js"; // §9.241
 import { dhypot, dsin } from "./dmath.js"; // §9.152
+import { CINTA_GEO } from "./cintageo.js"; // §9.349: la base delle torrette
 
 export const MM = {
   // [§9.110, richiesta dell'autore] i tuoi marroni (in §9.109 rosso caldo
@@ -35,6 +38,11 @@ export const MM = {
   tree: makeColourRgb(112, 146, 104), treeAlpha: 0.6,
   unit: 1.7,                            // [§9.110] raggio minimo dei puntini delle unita' (px; 50/sz come l'originale)
   build: [7, 22],                       // px, le icone degli edifici (min, max)
+  // [§9.351, richiesta dell'autore: "le torri (non quelle delle mura) sarebbero
+  // da disegnare piu' grandi"] per icona, quanto piu' grande della sua misura
+  // (l'impronta in scala fra MM.build): la torre ha un'impronta piccola e
+  // un'icona alta e stretta, e veniva meno della meta' di una casa
+  buildK: { mm_torre: 1.6 },
   site: 0.45,                           // alpha dei cantieri
   // [§9.109] le montagne: spente in attesa dello sprite dell'autore (la
   // catena di cime provata non lo convinceva); [§9.115] ora col suo simbolo
@@ -78,6 +86,10 @@ export const MM = {
   // la scala disegnata insegue quella scelta di szEase della distanza a passo
   szRange: [12, 60],
   szEase: 0.25,
+  // [§9.349] le mura nuove: lo spessore della linea, il dente dell'onda
+  // (alto e, [§9.350], lungo lungo il muro, px della minimappa) e la mezza
+  // larghezza minima del rombo delle torrette
+  wallW: 1, wallTooth: 3, wallStep: 6, turretMin: 2,
 };
 // [§9.156, richiesta dell'autore] i colori delle due parti dalla parte di
 // chi guarda: i tuoi marroni e gli altri blu; nella partita a due, per chi
@@ -94,6 +106,7 @@ const ICONS = [
   [/casa|house/, "casa"], [/caserma/, "caserma"], [/stalla/, "stalla"], [/castello/, "castello"],
   [/chiesa|monastero/, "chiesa"], [/magazzino/, "magazzino"], [/barn|mulino/, "barn"], [/torre/, "torre"],
   [/centro/, "centro"], [/campo/, "corn"],
+  [/cinta_porta|paliz_porta/, "gate"], // [§9.349] le porte delle mura nuove (le vecchie sono linee: isWall); §9.360: anche quella di legno
 ];
 const iconCache = new Map();
 export function mmIcon(obj) {
@@ -355,6 +368,93 @@ export function clipWallRR(x0, y0, x1, y1, L, T, R, B) {
   const a = Math.max(Math.min(x0, x1), lo), b = Math.min(Math.max(x0, x1), hi);
   return a < b ? [a, y0, b, y0] : null;
 }
+// [§9.349] Le mura nuove (cinta.js) vanno in ogni direzione: il punto e'
+// dentro il rettangolo arrotondato [L, T, R, B] (raggi come clipWallRR)?
+export function insideRR(x, y, L, T, R, B) {
+  if (x < L || x > R || y < T || y > B) return false;
+  const rx = Math.min(40, (R - L) / 2), ry = Math.min(40, (B - T) / 2);
+  const cx = x < L + rx ? L + rx : x > R - rx ? R - rx : x, cy = y < T + ry ? T + ry : y > B - ry ? B - ry : y;
+  const dx = (x - cx) / rx, dy = (y - cy) / ry;
+  return dx * dx + dy * dy <= 1 + 1e-9;
+}
+// un segmento qualsiasi ritagliato al rettangolo arrotondato: la figura e'
+// convessa, quindi la parte dentro e' un tratto solo (cercato a campioni, poi
+// i due estremi per bisezione). [x0, y0, x1, y1] o null
+export function clipSegRR(x0, y0, x1, y1, L, T, R, B) {
+  const inA = insideRR(x0, y0, L, T, R, B), inB = insideRR(x1, y1, L, T, R, B);
+  if (inA && inB) return [x0, y0, x1, y1];
+  const at = (t) => [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t];
+  const ins = (t) => insideRR(...at(t), L, T, R, B);
+  let mid = inA ? 0 : inB ? 1 : -1;
+  for (let k = 1; mid < 0 && k < 32; k++) if (ins(k / 32)) mid = k / 32;
+  if (mid < 0) return null;
+  const edge = (out, inn) => { for (let k = 0; k < 20; k++) { const m = (out + inn) / 2; if (ins(m)) inn = m; else out = m; } return inn; };
+  const t0 = inA ? 0 : edge(0, mid), t1 = inB ? 1 : edge(1, mid);
+  return [...at(t0), ...at(t1)];
+}
+// [§9.349, richiesta dell'autore: "una linea tipo grecata per le mura in
+// pietra e dritta per quelle in legno ... l'onda simmetrica con i denti
+// uguali da entrambe le parti come il passo dei merli"] la linea di un tratto
+// di muro da (ax, ay) a (bx, by), px della minimappa: dritta (la palizzata) o
+// un'onda quadra centrata sull'asse, denti larghi quanto i vuoti, alti
+// MM.wallTooth e lunghi lungo il muro MM.wallStep ([§9.350] prima quanto
+// alti, 3 px: l'autore "il passo della greca in direzione parallela al muro
+// e' molto fitto e il disegno si intuisce poco"), il loro numero arrotondato
+// perche' il tratto cominci e finisca sull'asse. Una lista di segmenti
+// [x0, y0, x1, y1].
+export function wallWave(ax, ay, bx, by, wavy, tooth = MM.wallTooth, step = MM.wallStep) {
+  const len = dhypot(bx - ax, by - ay);
+  if (!wavy || len < step) return [[ax, ay, bx, by]];
+  const n = Math.max(1, Math.round(len / step)), t = len / n, ux = (bx - ax) / len, uy = (by - ay) / len;
+  const h = tooth / 2, nx = -uy * h, ny = ux * h;
+  const P = [[ax, ay]];
+  for (let k = 0, s = 1; k < n; k++, s = -s) {
+    P.push([ax + ux * k * t + nx * s, ay + uy * k * t + ny * s], [ax + ux * (k + 1) * t + nx * s, ay + uy * (k + 1) * t + ny * s]);
+  }
+  P.push([bx, by]);
+  const out = [];
+  for (let k = 1; k < P.length; k++) out.push([P[k - 1][0], P[k - 1][1], P[k][0], P[k][1]]);
+  return out;
+}
+// [§9.349] la palizzata di legno: una linea dritta (§9.356: i pezzi in
+// partita, cinta_paliz e il suo cantiere, e le catene "legno" dell'editor)
+export const isWoodWall = (i) => i.mat === "legno" || /paliz/.test(i.object || "");
+// [§9.349] Le mura nuove nella minimappa (prima non c'erano: i pezzi non
+// hanno sprite e la minimappa li saltava): i tratti con wallWave, le torrette
+// col rombo della loro base (turretFoot, almeno MM.turretMin px di mezza
+// larghezza), le porte con la loro icona (mm_gate) come gli altri edifici.
+// Prima i tratti, poi torrette e porte sopra. Colori come gli altri edifici:
+// la parte, bianchi i tuoi selezionati, piu' trasparenti i cantieri, i
+// nemici solo se visti (world.shown). clip: [L, T, R, B] della minimappa.
+export function drawCinta(d, w, ox, oy, sz, clip, mine, theirs) {
+  const late = [];
+  const seg = (s, col) => {
+    const q = clipSegRR(s[0], s[1], s[2], s[3], ...clip);
+    if (!q) return;
+    const dx = q[2] - q[0], dy = q[3] - q[1], l = dhypot(dx, dy) || 1, e = MM.wallW / 2; // i capi quadri: niente buchi agli angoli
+    d.lineWidthColour(q[0] - (dx / l) * e, q[1] - (dy / l) * e, q[2] + (dx / l) * e, q[3] + (dy / l) * e, MM.wallW, col, col);
+  };
+  for (const [who, col, needVisible] of [["ally_build", mine, false], ["enemy_build", theirs, true]]) {
+    for (const i of w.all(who)) {
+      if (!i.ck || (needVisible && !w.shown(i))) continue;
+      const tint = who === "ally_build" && i.selected === 1 ? MM.selected : col, alpha = isSite(i.object) ? MM.site : 1;
+      if (i.ck !== "m") { late.push([i, tint, alpha]); continue; }
+      d.setAlpha(alpha);
+      for (const s of wallWave(ox + i.ax / sz, oy + i.ay / sz, ox + i.bx / sz, oy + i.by / sz, !isWoodWall(i))) seg(s, tint);
+    }
+  }
+  for (const [i, tint, alpha] of late) {
+    const x = ox + i.x / sz, y = oy + i.y / sz;
+    if (!insideRR(x, y, ...clip)) continue;
+    if (i.ck === "g") { drawIcon(d, w, i, x, y, sz, tint); continue; }
+    const a = Math.max(MM.turretMin, (CINTA_GEO.HALF * Math.SQRT2) / sz), b = a / Math.sqrt(3);
+    d.setAlpha(alpha);
+    d.triangleColour(x - a, y, x, y - b, x + a, y, tint, tint, tint, false);
+    d.triangleColour(x - a, y, x + a, y, x, y + b, tint, tint, tint, false);
+  }
+  d.setAlpha(1);
+}
+
 // (i raggi come draw.js roundrectColourExt con 80: 40, al piu' meta' lato,
 // in orizzontale e in verticale ciascuno)
 function roundRectPath(cx, dx, dy, w, h) {
@@ -428,7 +528,7 @@ export function drawIcon(d, w, i, x, y, sz, colour) {
   const spr = mmIcon(i.object);
   if (!spr) return false;
   const b = w.bbox(i);
-  const px = Math.max(MM.build[0], Math.min(MM.build[1], b ? (b[2] - b[0]) / sz : MM.build[0]));
+  const px = (MM.buildK[spr] ?? 1) * Math.max(MM.build[0], Math.min(MM.build[1], b ? (b[2] - b[0]) / sz : MM.build[0]));
   const s = px / 32; // MM_SIDE in tools/05_atlas.py
   d.setAlpha(1);
   d.spriteExt(spr, 0, x, y, s, s, 0, colour, isSite(i.object) ? MM.site : 1);

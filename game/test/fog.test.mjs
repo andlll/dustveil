@@ -144,6 +144,24 @@ test("fuochi: bracieri, edifici in fiamme, freccia e fante che la accende", () =
   assert.deepEqual(l[3], [700, 633, 1]);
 });
 
+// [§9.333, segnalazione dell'autore] il centro e il campo in fiamme (e gli
+// edifici del blu nella partita a due) rischiarano la notte come le case
+test("fuochi: centro, campo e gli edifici del blu", () => {
+  const w = world([
+    inst("centro", 100, 100, { onfire: 1, life: 400, slife: 400 }),
+    inst("campo", 300, 300, { onfire: 1, life: 50, slife: 100 }),
+    inst("campo", 500, 500, { onfire: 0, life: 50, slife: 100 }),
+    inst("p2_centro", 700, 700, { onfire: 1, life: 200, slife: 400 }),
+  ]);
+  assert.deepEqual(nightLights(w).map(([x, y]) => [x, y]), [[100, 100], [300, 300]]);
+  w.mp = { twins: new Set(["centro"]) };
+  const l = nightLights(w);
+  assert.deepEqual(l.map(([x, y]) => [x, y]), [[100, 100], [700, 700], [300, 300]]);
+  assert.ok(Math.abs(l[0][2] - (4 + 0.15 * Math.sin(100))) < 1e-9);
+  assert.ok(Math.abs(l[1][2] - (4.5 + 0.15 * Math.sin(700))) < 1e-9);
+  assert.ok(Math.abs(l[2][2] - (3.5 + 0.15 * Math.sin(300))) < 1e-9);
+});
+
 // [§9.103] Le luci tolgono solo la notte: dentro la luce resta skyTint (il
 // rosa del tramonto, il grigio del cielo coperto), mai piu' del colore di
 // fuori; a notte piena e di giorno sereno nulla (come prima: la luce toglie

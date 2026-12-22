@@ -473,7 +473,7 @@ export function allyArcher(p) {
   // freccia in piu'
   const garrison = (i, w, g) => {
     // fullt e fullc si calcolano prima di entrambi i controlli
-    const blds = [["torre", 1], ["castello", 3]].map(([n, max]) => {
+    const blds = [["torre", 1], ["castello", 3], ["cinta_torre", 0]].map(([n, max]) => { // §9.337: la torretta, 1 posto
       const b = w.nearest(i.dirox, i.diroy, n);
       return [b, b ? b.npresidio > max : false];
     });
@@ -550,7 +550,7 @@ export function allyArcher(p) {
       i.action = 1;
       i.warwork = 4;
       if (w.positionMeeting(i.flaggox, i.flaggoy, "enemy_unit")) i.warwork = 1;
-      if (!w.positionMeeting(i.dirox, i.diroy, "torre") && !w.positionMeeting(i.dirox, i.diroy, "castello")) i.presidiowork = 0;
+      if (!w.positionMeeting(i.dirox, i.diroy, "torre") && !w.positionMeeting(i.dirox, i.diroy, "castello") && !onTurret(w, i.dirox, i.diroy)) i.presidiowork = 0;
       rallyGo(p, i); // §9.30 (era scrMove)
     },
     stepBegin(i, w) { if (w.number("torre_placer") > 0) w.g.sele = 1; },
@@ -630,7 +630,7 @@ export function allyArcher(p) {
       const e = i.hunter ? huntPick(w, w.mouse.x, w.mouse.y) : w.instancePosition(w.mouse.x, w.mouse.y, "enemy_unit"); // §9.257
       if (e) { i.warwork = 1; i.atkorder = 1; i.atktarget = e; }
       else { i.atkorder = 0; i.atktarget = null; }
-      if (!w.positionMeeting(i.dirox, i.diroy, "torre") && !w.positionMeeting(i.dirox, i.diroy, "castello")) i.presidiowork = 0;
+      if (!w.positionMeeting(i.dirox, i.diroy, "torre") && !w.positionMeeting(i.dirox, i.diroy, "castello") && !onTurret(w, i.dirox, i.diroy)) i.presidiowork = 0;
     },
     mouseEnter(i) { i.hover = 1; },
     mouseLeave(i) { i.hover = 0; },
@@ -653,6 +653,13 @@ const GARRISON = {
     flags: [[1, "flag_r", 0, -170]],
     textY: -200, barY: -205,
   },
+  // [§9.337] la torretta delle mura nuove: un arciere
+  cinta_torre: {
+    max: 1,
+    right: [[15, -110]], left: [[-15, -110]],
+    flags: [[1, "flag_r", 0, -140]],
+    textY: -175, barY: null,
+  },
   castello: {
     max: 4,
     right: [[80, -170], [80, -180], [30, -30], [30, -40]], left: [[-200, -60], [-200, -77], [-30, -250], [-30, -260]],
@@ -669,8 +676,11 @@ const GARRISON = {
 // clic fa uscire un arciere accanto all'edificio (findFreeSpawn, nel suo
 // Create), con la vita che aveva entrando; le frecce e le bandiere seguono
 // il numero di arcieri rimasti. Coordinate in pixel CSS, come il Draw GUI.
-const EXIT_ROW = 50, EXIT_X = { torre: 450, castello: 660 }, EXIT_DX = 70, EXIT_R = 30;
-const EXIT_TIP = { torre: "Click to send this archer out of the tower.", castello: "Click to send this archer out of the fortress." };
+const EXIT_ROW = 50, EXIT_X = { torre: 450, castello: 660, cinta_torre: 600 }, EXIT_DX = 70, EXIT_R = 30; // (§9.337: la torretta dopo porta e torretta del pezzo)
+const EXIT_TIP = { torre: "Click to send this archer out of the tower.", castello: "Click to send this archer out of the fortress.",
+                   cinta_torre: "Click to send this archer out of the turret." };
+// [§9.337] il punto e' su una torretta delle mura nuove (la maschera e' la pianta)
+const onTurret = (w, x, y) => !!w.instancePosition(x, y, "cinta_torre");
 
 // il pulsante (indice) sotto il puntatore, o -1
 function exitHover(name, i, w) {
@@ -685,7 +695,7 @@ function exitHover(name, i, w) {
 function sendOut(name, i, w) {
   if (i.npresidio <= 0) return;
   i.npresidio -= 1;
-  const a = w.create("ally_arciere", i.x, i.y + (name === "torre" ? 60 : 140)); // il Create cerca un posto libero
+  const a = w.create("ally_arciere", i.x, i.y + (name === "torre" ? 60 : name === "cinta_torre" ? 50 : 140)); // il Create cerca un posto libero
   const life = i.garrisonLives && i.garrisonLives.length ? i.garrisonLives.pop() : null;
   if (life !== null) a.life = Math.min(a.slife, life);
   // le bandiere degli arcieri che non ci sono piu'
@@ -785,6 +795,8 @@ export function garrisoned(name, base) {
     // nulla. Nel castello startflagger non e' mai assegnata.
     destroy(i, w) {
       if (base.destroy) base.destroy(i, w);
+      // [§9.335] distrutto col puntatore su un pulsante d'uscita: sele restava 1
+      if (i.exitSele) { w.g.sele = 0; i.exitSele = false; }
       if (name === "torre") {
         if (i.flagged === 1) { const f = w.nearest(i.x, i.y - 170, "flag_r"); if (f) w.destroy(f); }
         return;

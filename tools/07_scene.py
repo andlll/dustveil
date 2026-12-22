@@ -167,7 +167,7 @@ def main():
                  "instances": [editor_instance(i) if sc.get("version") == 2 else
                                [i["object"], i["x"], i["y"], i["scale_x"], i["scale_y"], i["rotation"], 4294967295]
                                + ([i["group"]] if i.get("group") else []) for i in sc["instances"]]}
-        for key in ("patches", "roads", "rivers", "bridges", "paths", "mountains", "meadows"):  # [§9.97, §9.99, §9.101] macchie, strade, fiumi, ponti; percorsi della regia; [§9.214] montagne del generatore
+        for key in ("patches", "roads", "rivers", "bridges", "paths", "mountains", "meadows", "cinte"):  # [§9.97, §9.99, §9.101] macchie, strade, fiumi, ponti; percorsi della regia; [§9.214] montagne del generatore; [§9.337] mura nuove
             if sc.get(key):
                 scene[key] = sc[key]
         with open(os.path.join(OUT, sc["name"] + ".json"), "w", encoding="utf-8", newline="\n") as f:

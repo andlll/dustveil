@@ -72,10 +72,11 @@ export const FAM = {
   // mura [C, mura_clicker, mura_placer]: C ruota (posiz 0 orizzontale, 1
   // verticale); anche da tastiera c'e' il controllo "un solo placer".
   // Cantieri, muri, porte e prolungamenti in walls.js.
-  mura: { key: 83, bx: 520, by: 120, cost: { stone: 50 }, ico: "ico_mura", keyCheckOne: true,
-          ghostOf: (p) => (p.posiz === 0 ? "m_ori" : "m_vert"),
-          panel: { w: 630, title: "Wall", desc: "Structure that can be built in both directions. Press C to rotate while placing.",
-                   costs: [["50", 40, "ico_stone", 90]], shortcut: ["Shortcut: S", 620] } },
+  // [§9.337] il pulsante costruisce le mura nuove (cintaplace.js: la linea
+  // tirata, niente fantasma qui); il costo minimo e' una torretta
+  mura: { key: 83, bx: 520, by: 120, cost: { stone: 20 }, ico: "ico_mura", keyCheckOne: true, noGhost: true,
+          panel: { w: 630, title: "Wall", desc: "Drag a line: a turret at every corner, the cost grows with the length.",
+                   costs: [["20+", 40, "ico_stone", 105]], shortcut: ["Shortcut: S", 620] } },
 };
 FAM.casa.ghostOf = (p) => "c" + p.tipo + "s";
 
@@ -160,11 +161,15 @@ export function clicker(fam) {
     leftReleased(i, w) { activate(i, w, true); },
     // KeyPress del tasto [C]: lo stesso senza il controllo "un solo placer"
     // (solo la casa lo controlla anche da tastiera)
-    ["keyPress" + d.key](i, w) { activate(i, w, fam === "casa" || !!d.keyCheckOne); },
+    ["keyPress" + d.key](i, w) {
+      // ([§9.342] mentre si tira un muro F gira la faccia: la stalla no)
+      if (d.key === 70 && [...w.all("mura_placer")].some((p) => p.sx !== null && p.sx !== undefined)) return;
+      activate(i, w, fam === "casa" || !!d.keyCheckOne);
+    },
     // Draw [C]: il fantasma dell'edificio sotto il puntatore, rosso se il
     // posto non e' libero.
     draw(i, w, dr) {
-      if (i.active !== 1) return;
+      if (i.active !== 1 || d.noGhost) return;
       for (const p of w.all(placer)) {
         const spr = d.ghostOf ? d.ghostOf(p) : d.ghost;
         dr.spriteExt(spr, 0, w.mouse.x, w.mouse.y, 1, 1, 0, p.place === 1 ? WHITE : RED, 0.5);
@@ -173,8 +178,12 @@ export function clicker(fam) {
     drawGUITop(i, w, dr) {
       if (i.hover !== 1 && i.active !== 1) return;
       const H = w.cam.cssH, P = d.panel;
+      // ([§9.342] le mura: mentre si tira la linea il riquadro e' quello della
+      // linea, cintaplace.js, col costo che cresce e il tasto F; questo lo copriva)
+      const own = !(d.noGhost && [...w.all(placer)].some((p) => p.sx !== null && p.sx !== undefined));
       const title = tr(P.title), desc = tr(P.desc), sc = tr("Shortcut: {key}", { key: P.shortcut[0].slice(-1) });
-      const ex = dr.panelExtra(P.w, title, desc, sc);
+      const ex = own ? dr.panelExtra(P.w, title, desc, sc) : 0;
+      if (own) {
       dr.setAlpha(0.69);
       dr.tooltipBegin(w); // §6.1 n.85
       dr.roundrectColourExt(20, H - 150, P.w + ex, H - 20, P.r || 60, P.r || 60, WHITE, WHITE, false);
@@ -191,6 +200,7 @@ export function clicker(fam) {
       dr.setHalign("right");
       dr.text(P.shortcut[1] + ex, H - 120, sc);
       dr.tooltipEnd(w);
+      }
       const k = buttonAlpha(w.g, d.cost); // §9.93
       dr.setAlpha(0.99 * k);
       dr.circleColour(d.bx, d.by, 30, WHITE, WHITE, false);
@@ -202,7 +212,8 @@ export function clicker(fam) {
 
 // manager Step, "pulsanti di costruzione" [C]: con civili selezionati e
 // nessun soldato, un pulsante per famiglia (nell'ordine dell'originale).
-const BUTTON_ORDER = ["torre", "magazzino", "barn", "campo", "casa", "caserma", "stalla", "castello", "chiesa", "mura"];
+const BUTTON_ORDER = ["torre", "magazzino", "barn", "campo", "casa", "caserma", "stalla", "castello", "chiesa", "mura",
+                      "cinta_porta", "palizzata"]; // §9.337: la porta delle mura nuove (cintaplace.js); §9.346: la palizzata (segnaposto)
 // [§9.101, regia del livello 6] gli edifici che in una room non si possono
 // costruire: niente pulsante (ne' tasto). Nella citta' in rovina si
 // addestrano solo arcieri (production.js, ONLY_UNITS): niente caserme
@@ -977,11 +988,15 @@ export function workerAction(w, c) {
   }
 }
 
+// [§9.335] come i pulsanti di produzione (production.js ownerSelected): senza
+// un centro selezionato (distrutto mentre lo era) i pulsanti se ne vanno
+const centroSelected = (w) => { for (const c of w.all("centro")) if (c.selected === 1) return true; return false; };
 export function ominoClicker() {
   return {
     create(i) { i.active = 0; i.hover = 0; },
     step(i, w) {
       const g = w.g, c = w.cam;
+      if (!centroSelected(w)) { w.destroy(i); return; } // §9.335
       w.setPos(i, c.x + 450 * g.scaleview, c.y + 50 * g.scaleview);
       i.depth = -i.y - 999;
       i.image_xscale = g.scaleview;
@@ -1044,6 +1059,7 @@ export function centroCancel() {
     create(i) { i.active = 0; i.hover = 0; },
     step(i, w) {
       const g = w.g, c = w.cam;
+      if (!centroSelected(w)) { w.destroy(i); return; } // §9.335
       if (i.hover === 1 && w.input.mouseReleased[0]) { cancelWorker(w); w.mouseClear(0); }
       w.setPos(i, c.x + 520 * g.scaleview, c.y + 50 * g.scaleview);
       i.depth = -i.y - 999;

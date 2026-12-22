@@ -14,7 +14,7 @@ const SPEC = Object.entries(NUOVI.nitide).filter(([k]) => k !== "nota");
 const ATLAS = new URL("../assets/atlas.json", import.meta.url);
 
 test("§9.319: l'elenco delle icone nitide e i loro file", () => {
-  assert.equal(SPEC.length, 68);
+  assert.equal(SPEC.length, 73); // (§9.344: la porta dello strumento Mura; §9.346: muro e palizzata dell'editor, ico_mura e ico_palizzata)
   for (const [name, d] of SPEC) {
     assert.ok(name.startsWith("ico"), name);
     assert.ok(d.scala > 0.5 && d.scala <= 1.3, name);

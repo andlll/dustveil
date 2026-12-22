@@ -67,3 +67,66 @@ test("§9.266 le mura tagliate al rettangolo arrotondato", async () => {
   assert.ok(h[0] > 20 && h[2] === 60);
   assert.equal(clipWallRR(-30, 0, 2, 0, ...R), null); // tutto nell'angolo tagliato
 });
+
+// [§9.349] le mura nuove nella minimappa: onda quadra simmetrica la pietra,
+// dritta la palizzata, il taglio al bordo arrotondato in ogni direzione, le
+// torrette rombi e le porte con la saracinesca
+test("mura nuove: onda quadra, taglio obliquo, torrette e porte", async () => {
+  const { wallWave, clipSegRR, clipWallRR, insideRR, drawCinta, MM, mmIcon } = await import("../src/minimap.js");
+  assert.deepEqual(wallWave(0, 0, 30, 0, false), [[0, 0, 30, 0]]); // la palizzata: dritta
+  const W = wallWave(0, 0, 30, 0, true, 3, 3); // 10 denti da 3 px, alternati sopra e sotto
+  assert.deepEqual(W[0].slice(0, 2), [0, 0]); assert.deepEqual(W.at(-1).slice(2), [30, 0]); // dall'asse all'asse
+  const ys = new Set(W.flatMap((s) => [s[1], s[3]]));
+  assert.deepEqual([...ys].sort((a, b) => a - b), [-1.5, 0, 1.5]); // simmetrica
+  const flat = W.filter((s) => s[1] === s[3] && s[1] !== 0);
+  assert.equal(flat.length, 10);
+  for (const s of flat) assert.ok(Math.abs(Math.abs(s[2] - s[0]) - 3) < 1e-9); // denti larghi quanto i vuoti
+  assert.equal(flat.filter((s) => s[1] > 0).length, 5);
+  const D = wallWave(0, 0, 20, 20, true, 3, 3); // in diagonale: tutto a 1,5 px dall'asse al piu'
+  for (const s of D) for (const [x, y] of [[s[0], s[1]], [s[2], s[3]]]) assert.ok(Math.abs(x - y) / Math.SQRT2 <= 1.5 + 1e-9);
+  assert.deepEqual(wallWave(0, 0, 2, 0, true, 3, 3), [[0, 0, 2, 0]]); // piu' corto di un dente: dritto
+  // [§9.350] il passo lungo il muro separato dall'altezza: 5 denti da 6 px, alti 3
+  const S = wallWave(0, 0, 30, 0, true, 3, 6).filter((s) => s[1] === s[3] && s[1] !== 0);
+  assert.equal(S.length, 5); for (const s of S) assert.ok(Math.abs(Math.abs(s[2] - s[0]) - 6) < 1e-9 && Math.abs(s[1]) === 1.5);
+  const R = [0, 0, 200, 400];
+  for (const s of [[100, -20, 100, 30], [5, -20, 5, 100], [-30, 2, 60, 2]]) { // come clipWallRR sulle dritte
+    const a = clipSegRR(...s, ...R), b = clipWallRR(...s, ...R);
+    for (let k = 0; k < 4; k++) assert.ok(Math.abs(a[k] - b[k]) < 1e-4);
+  }
+  const o = clipSegRR(-20, 60, 60, -20, ...R); // obliqua sull'angolo: i due capi sulla curva
+  assert.ok(o && insideRR(o[0], o[1], ...R) && insideRR(o[2], o[3], ...R) && !insideRR(o[0] - 0.01, o[1] + 0.01, ...R));
+  assert.equal(clipSegRR(-20, 10, 10, -20, ...R), null); // tutta nell'angolo tagliato
+  assert.equal(mmIcon("cinta_porta"), "mm_gate"); assert.equal(mmIcon("enemy_cinta_porta"), "mm_gate");
+  // il disegno: una draw finta e un mondo con un tratto di pietra, una
+  // palizzata, un cantiere, una torretta selezionata, una porta e un tratto
+  // nemico non ancora visto
+  const ops = [];
+  const d = { alpha: 1, setAlpha(a) { this.alpha = a; }, lineWidthColour: (x0, y0, x1, y1, w, c) => ops.push(["l", c, d.alpha, y0, y1]),
+    triangleColour: (...a) => ops.push(["t", a[6], d.alpha]), spriteExt: (s, f, x, y, sx, sy, r, c, a) => ops.push(["s", s, c, a]) };
+  const wall = (o, y, extra = {}) => ({ object: o, ck: "m", ax: 0, ay: y, bx: 1200, by: y, x: 600, y, ...extra });
+  const A = [wall("cinta_muro", 600), wall("cinta_muro", 1200, { mat: "legno" }), wall("cinta_muro_fond", 1800),
+             { object: "cinta_torre", ck: "t", x: 600, y: 2400, selected: 1 }, { object: "cinta_porta", ck: "g", ax: 0, ay: 3000, bx: 240, by: 3000, x: 120, y: 3000 }];
+  const E = [wall("enemy_cinta_muro", 3600, { visible: false })];
+  const w = { all: (n) => (n === "ally_build" ? A : E), shown: (i) => i.visible !== false, bbox: () => [0, 0, 240, 100] };
+  drawCinta(d, w, 0, 0, 12, [0, 0, 400, 400], 1, 2);
+  const lines = (y) => ops.filter((p) => p[0] === "l" && Math.min(p[3], p[4]) > y / 12 - 3 && Math.max(p[3], p[4]) < y / 12 + 3);
+  assert.ok(lines(600).length > 20 && lines(600).every((p) => p[1] === 1 && p[2] === 1)); // pietra: l'onda, del colore tuo
+  assert.equal(lines(1200).length, 1); // legno: una linea
+  assert.ok(lines(1800).length > 20 && lines(1800).every((p) => p[2] === MM.site)); // il cantiere piu' trasparente
+  assert.equal(lines(3600).length, 0); // il nemico non visto no
+  const t = ops.filter((p) => p[0] === "t");
+  assert.equal(t.length, 2); assert.ok(t.every((p) => p[1] === MM.selected)); // la torretta selezionata, bianca
+  assert.deepEqual(ops.filter((p) => p[0] === "s").map((p) => p.slice(1, 3)), [["mm_gate", 1]]);
+  const iT = ops.findIndex((p) => p[0] === "t"), lastL = ops.findLastIndex((p) => p[0] === "l");
+  assert.ok(iT > lastL); // torrette e porte sopra i tratti
+});
+
+// [§9.351] le torri (non quelle delle mura) piu' grandi della loro impronta
+test("le torri piu' grandi nella minimappa", async () => {
+  const { drawIcon, MM } = await import("../src/minimap.js");
+  const d = { setAlpha() {}, spriteExt() {} };
+  const w = { bbox: () => [0, 0, 107, 61] }; // l'impronta della torre
+  const casa = drawIcon(d, w, { object: "casa" }, 0, 0, 12, 1), torre = drawIcon(d, w, { object: "enemy_torre" }, 0, 0, 12, 1);
+  assert.ok(Math.abs(torre / casa - MM.buildK.mm_torre) < 1e-9 && MM.buildK.mm_torre > 1);
+  assert.equal(drawIcon(d, w, { object: "torreruin" }, 0, 0, 12, 1), casa); // le rovine no
+});

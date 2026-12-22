@@ -66,6 +66,70 @@ export const TEXTS = {
     pt: "Pode ser construída nas duas direções.", de: "Kann in beide Richtungen gebaut werden.",
     fr: "Se construit dans les deux sens." },
   "Gate": { it: "Porta", es: "Puerta", pt: "Portão", de: "Tor", fr: "Porte" },
+  "Wooden gate": { it: "Porta di legno", es: "Puerta de madera", pt: "Portão de madeira", de: "Holztor", fr: "Porte en bois" }, // §9.360
+  // §9.346: la palizzata di legno (per ora un segnaposto) e l'interruttore pietra/legno dell'editor
+  "Palisade": { it: "Palizzata", es: "Empalizada", pt: "Paliçada", de: "Palisade", fr: "Palissade" },
+  "Wooden wall: cheaper and quicker to build, but weaker, and it burns.": { it: "Muro di legno: costa meno e si costruisce prima, ma e' piu' debole e brucia.", es: "Muro de madera: cuesta menos y se construye antes, pero es más débil y arde.", pt: "Muro de madeira: custa menos e se constrói mais rápido, mas é mais fraco e queima.", de: "Holzwall: billiger und schneller gebaut, aber schwächer, und er brennt.", fr: "Mur de bois : moins cher et plus rapide à construire, mais plus faible, et il brûle." },
+  "Stone wall": { it: "Muro di pietra", es: "Muro de piedra", pt: "Muro de pedra", de: "Steinmauer", fr: "Mur de pierre" },
+  // §9.356: la palizzata nell'editor
+  "Click: next corner. Right click or Enter: finish. Esc: cancel.": { it: "Clic: angolo successivo. Destro o Invio: fine. Esc: annulla.", es: "Clic: siguiente esquina. Clic derecho o Intro: terminar. Esc: cancelar.", pt: "Clique: próximo canto. Botão direito ou Enter: terminar. Esc: cancelar.", de: "Klick: nächste Ecke. Rechtsklick oder Enter: fertig. Esc: abbrechen.", fr: "Clic : coin suivant. Clic droit ou Entrée : fin. Échap : annuler." },
+  "Del: delete the palisade. Q: gate.": { it: "Canc: elimina la palizzata. Q: porta.", es: "Supr: borrar la empalizada. Q: puerta.", pt: "Del: apagar a paliçada. Q: portão.", de: "Entf: Palisade löschen. Q: Tor.", fr: "Suppr : supprimer la palissade. Q : porte." }, // §9.360
+  "Click: new palisade. Q: gate. Click a wall or a gate: select it.": { it: "Clic: palizzata nuova. Q: porta. Clic su un muro o una porta: lo sceglie.", es: "Clic: empalizada nueva. Q: puerta. Clic en un muro o una puerta: elegirlo.", pt: "Clique: paliçada nova. Q: portão. Clique numa muralha ou num portão: escolhê-lo.", de: "Klick: neue Palisade. Q: Tor. Klick auf eine Mauer oder ein Tor: wählen.", fr: "Clic : nouvelle palissade. Q : porte. Clic sur un rempart ou une porte : le choisir." }, // §9.360
+  // §9.337: le mura nuove (cinta.js, cintaplace.js)
+  "Drag a line: a turret at every corner, the cost grows with the length.": {
+    it: "Trascina una linea: una torretta a ogni angolo, il costo cresce con la lunghezza.",
+    es: "Arrastra una línea: una torreta en cada esquina, el coste crece con la longitud.",
+    pt: "Arraste uma linha: uma torre em cada canto, o custo cresce com o comprimento.",
+    de: "Ziehe eine Linie: an jeder Ecke ein Türmchen, die Kosten wachsen mit der Länge.",
+    fr: "Trace une ligne : une tourelle à chaque angle, le coût augmente avec la longueur." },
+  "Press where the wall starts and drag: a turret at every corner.": {
+    it: "Premi dove comincia il muro e trascina: una torretta a ogni angolo.",
+    es: "Pulsa donde empieza la muralla y arrastra: una torreta en cada esquina.",
+    pt: "Pressione onde a muralha começa e arraste: uma torre em cada canto.",
+    de: "Drücke dort, wo die Mauer beginnt, und ziehe: an jeder Ecke ein Türmchen.",
+    fr: "Appuie là où commence le rempart et fais glisser : une tourelle à chaque angle." },
+  "Release to build. Hold Shift to continue from the last turret.": {
+    it: "Rilascia per costruire. Tieni Maiusc per continuare dall'ultima torretta.",
+    es: "Suelta para construir. Mantén Mayús para seguir desde la última torreta.",
+    pt: "Solte para construir. Segure Shift para continuar da última torre.",
+    de: "Loslassen zum Bauen. Halte Umschalt, um vom letzten Türmchen weiterzubauen.",
+    fr: "Relâche pour construire. Maintiens Maj pour continuer depuis la dernière tourelle." },
+  // [§9.356] la palizzata
+  "Press where the palisade starts and drag.": {
+    it: "Premi dove comincia la palizzata e trascina.",
+    es: "Pulsa donde empieza la empalizada y arrastra.",
+    pt: "Pressione onde começa a paliçada e arraste.",
+    de: "Drücke dort, wo die Palisade beginnt, und ziehe.",
+    fr: "Appuie là où commence la palissade et fais glisser." },
+  "Release to build. Hold Shift to continue from the last corner.": {
+    it: "Rilascia per costruire. Tieni Maiusc per continuare dall'ultimo angolo.",
+    es: "Suelta para construir. Mantén Mayús para seguir desde la última esquina.",
+    pt: "Solte para construir. Segure Shift para continuar do último canto.",
+    de: "Loslassen zum Bauen. Halte Umschalt, um von der letzten Ecke weiterzubauen.",
+    fr: "Relâche pour construire. Maintiens Maj pour continuer depuis le dernier angle." },
+  "Turret": { it: "Torretta", es: "Torreta", pt: "Torre", de: "Türmchen", fr: "Tourelle" },
+  "Slide the gate along the wall and click to place it.": {
+    it: "Fai scorrere la porta lungo il muro e clicca per metterla.",
+    es: "Desliza la puerta por la muralla y haz clic para colocarla.",
+    pt: "Deslize o portão pela muralha e clique para colocá-lo.",
+    de: "Schiebe das Tor an der Mauer entlang und klicke, um es zu setzen.",
+    fr: "Fais glisser la porte le long du rempart et clique pour la placer." },
+  "Slide the gate along a wall and click to place it.": {
+    it: "Fai scorrere la porta lungo un muro e clicca per metterla.",
+    es: "Desliza la puerta por una muralla y haz clic para colocarla.",
+    pt: "Deslize o portão por uma muralha e clique para colocá-lo.",
+    de: "Schiebe das Tor an einer Mauer entlang und klicke, um es zu setzen.",
+    fr: "Fais glisser la porte le long d'un rempart et clique pour la placer." },
+  "Slide the turret along the wall and click to place it.": {
+    it: "Fai scorrere la torretta lungo il muro e clicca per metterla.",
+    es: "Desliza la torreta por la muralla y haz clic para colocarla.",
+    pt: "Deslize a torre pela muralha e clique para colocá-la.",
+    de: "Schiebe das Türmchen an der Mauer entlang und klicke, um es zu setzen.",
+    fr: "Fais glisser la tourelle le long du rempart et clique pour la placer." },
+  "Click to send this archer out of the turret.": {
+    it: "Clicca per far uscire l'arciere dalla torretta.", es: "Haz clic para sacar al arquero de la torreta.",
+    pt: "Clique para tirar o arqueiro da torre.", de: "Klicke, um den Bogenschützen aus dem Türmchen zu holen.",
+    fr: "Clique pour faire sortir l'archer de la tourelle." },
   "Creates a self-opening gate in the wall.": {
     it: "Apre nelle mura una porta automatica.", es: "Crea en la muralla una puerta automática.",
     pt: "Cria na muralha um portão automático.", de: "Setzt ein selbstöffnendes Tor in die Mauer.",
@@ -221,12 +285,12 @@ export const TEXTS = {
 
   // ----------------------------------------------------------- suggerimenti
   "Hints": { it: "Suggerimenti", es: "Consejos", pt: "Dicas", de: "Tipps", fr: "Conseils" },
-  "Windows like this one will appear to help you. Click on a hint window for the next step. Press H to disable or enable all hint windows.": {
-    it: "Finestre come questa compariranno per aiutarti. Clicca su un suggerimento per passare al successivo. Premi H per nascondere o mostrare i suggerimenti.",
-    es: "Ventanas como esta aparecerán para ayudarte. Haz clic en un consejo para pasar al siguiente. Pulsa H para ocultar o mostrar los consejos.",
-    pt: "Janelas como esta aparecerão para ajudar você. Clique numa dica para passar à próxima. Pressione H para ocultar ou mostrar as dicas.",
-    de: "Fenster wie dieses erscheinen, um dir zu helfen. Klicke auf einen Tipp für den nächsten Schritt. Drücke H, um die Tipps aus- oder einzublenden.",
-    fr: "Des fenêtres comme celle-ci apparaîtront pour t'aider. Clique sur un conseil pour passer au suivant. Appuie sur H pour masquer ou afficher les conseils." },
+  "Windows like this one will appear to help you. Click on a hint window for the next step. Press P to disable or enable all hint windows.": {
+    it: "Finestre come questa compariranno per aiutarti. Clicca su un suggerimento per passare al successivo. Premi P per nascondere o mostrare i suggerimenti.",
+    es: "Ventanas como esta aparecerán para ayudarte. Haz clic en un consejo para pasar al siguiente. Pulsa P para ocultar o mostrar los consejos.",
+    pt: "Janelas como esta aparecerão para ajudar você. Clique numa dica para passar à próxima. Pressione P para ocultar ou mostrar as dicas.",
+    de: "Fenster wie dieses erscheinen, um dir zu helfen. Klicke auf einen Tipp für den nächsten Schritt. Drücke P, um die Tipps aus- oder einzublenden.",
+    fr: "Des fenêtres comme celle-ci apparaîtront pour t'aider. Clique sur un conseil pour passer au suivant. Appuie sur P pour masquer ou afficher les conseils." },
   "Visualization": { it: "Visuale", es: "Vista", pt: "Visão", de: "Ansicht", fr: "Vue" },
   "Move your mouse close to the borders to navigate the map. You can also use arrow keys. Zoom in and out with the mouse wheel or the Z and X keys. Press F10 (Cmd+F on Mac) to switch to fullscreen mode.": {
     it: "Avvicina il mouse ai bordi per spostarti sulla mappa, o usa le frecce. Usa la rotella del mouse o Z e X per lo zoom. Premi F10 (Cmd+F su Mac) per lo schermo intero.",
@@ -1598,6 +1662,32 @@ export const TEXTS = {
   "Area brush": { it: "Pennello area", es: "Pincel de área", pt: "Pincel de área", de: "Flächenpinsel", fr: "Pinceau de zone" },
   "Insert object": { it: "Inserisci oggetto", es: "Insertar objeto", pt: "Inserir objeto", de: "Objekt einfügen", fr: "Insérer un objet" },
   "Area eraser": { it: "Gomma ad area", es: "Goma de área", pt: "Borracha de área", de: "Flächenradierer", fr: "Gomme de zone" },
+  // §9.337: lo strumento "Mura" dell'editor (editcinta.js)
+  "Walls": { it: "Mura", es: "Murallas", pt: "Muralhas", de: "Mauern", fr: "Remparts" },
+  "Walls: turrets and gates": { it: "Mura: torrette e porte", es: "Murallas: torretas y puertas", pt: "Muralhas: torres e portões", de: "Mauern: Türmchen und Tore", fr: "Remparts : tourelles et portes" },
+  "Draw stone walls point by point in the six directions, with a turret at every corner; put gates on the stretches and choose the side.": {
+    it: "Disegna le mura di pietra punto per punto nelle sei direzioni, con una torretta a ogni angolo; metti le porte sui tratti e scegli la parte.",
+    es: "Dibuja murallas de piedra punto por punto en las seis direcciones, con una torreta en cada esquina; pon puertas en los tramos y elige el bando.",
+    pt: "Desenhe muralhas de pedra ponto a ponto nas seis direções, com uma torre em cada canto; coloque portões nos trechos e escolha o lado.",
+    de: "Zeichne Steinmauern Punkt für Punkt in den sechs Richtungen, mit einem Türmchen an jeder Ecke; setze Tore auf die Abschnitte und wähle die Seite.",
+    fr: "Trace des remparts de pierre point par point dans les six directions, avec une tourelle à chaque angle ; place des portes sur les tronçons et choisis le camp." },
+  "Click: start, then the next turrets; right click or Enter: finish. Q: gate. F: face. Click a wall or a gate: select, Del: delete.": {
+    it: "Clic: inizio, poi le torrette successive; destro o Invio: fine. Q: porta. F: faccia. Clic su un muro o una porta: sceglie, Canc: cancella.",
+    es: "Clic: inicio, luego las torretas siguientes; clic derecho o Intro: terminar. Q: puerta. F: cara. Clic en un muro o una puerta: elegir, Supr: borrar.",
+    pt: "Clique: início, depois as torres seguintes; botão direito ou Enter: terminar. Q: portão. F: face. Clique num muro ou num portão: escolher, Del: apagar.",
+    de: "Klick: Anfang, dann die nächsten Türmchen; Rechtsklick oder Enter: fertig. Q: Tor. F: Seite. Klick auf Mauer oder Tor: wählen, Entf: löschen.",
+    fr: "Clic : début, puis les tourelles suivantes ; clic droit ou Entrée : fin. Q : porte. F : face. Clic sur un mur ou une porte : choisir, Suppr : effacer." },
+  "Click on a stretch: place the gate there (or move it). Right click or Esc: done.": { it: "Clic su un tratto: la porta va li' (o si sposta). Destro o Esc: fine.", es: "Clic en un tramo: la puerta va allí (o se mueve). Clic derecho o Esc: terminar.", pt: "Clique num trecho: o portão vai para lá (ou muda de lugar). Botão direito ou Esc: terminar.", de: "Klick auf einen Abschnitt: das Tor kommt dorthin (oder wird verschoben). Rechtsklick oder Esc: fertig.", fr: "Clic sur un tronçon : la porte va là (ou se déplace). Clic droit ou Échap : fin." },
+  "Del: delete the gate (the stretch goes back to a wall).": { it: "Canc: togli la porta (il tratto torna muro).", es: "Supr: borra la puerta (el tramo vuelve a ser muro).", pt: "Del: apaga o portão (o trecho volta a ser muro).", de: "Entf: Tor löschen (der Abschnitt wird wieder Mauer).", fr: "Suppr : supprime la porte (le tronçon redevient un mur)." },
+  "Walls can't go on rivers, mountains or bridges.": { it: "Le mura non vanno su fiumi, montagne o ponti.", es: "Las murallas no pueden ir sobre ríos, montañas o puentes.", pt: "As muralhas não podem ficar sobre rios, montanhas ou pontes.", de: "Mauern gehen nicht auf Flüsse, Berge oder Brücken.", fr: "Les remparts ne vont pas sur les rivières, les montagnes ou les ponts." },
+  "Something is in the way of the walls.": { it: "C'e' qualcosa sulla strada delle mura.", es: "Hay algo en el camino de las murallas.", pt: "Há algo no caminho das muralhas.", de: "Etwas steht den Mauern im Weg.", fr: "Quelque chose gêne les remparts." },
+  "F: other face": { it: "F: l'altra faccia", es: "F: la otra cara", pt: "F: a outra face", de: "F: andere Seite", fr: "F : l'autre face" },
+  "Gates added: {n}": { it: "Porte aggiunte: {n}", es: "Puertas añadidas: {n}", pt: "Portões adicionados: {n}", de: "Tore hinzugefügt: {n}", fr: "Portes ajoutées : {n}" },
+  "Trees removed under the walls: {n}": { it: "Alberi tolti sotto le mura: {n}", es: "Árboles quitados bajo las murallas: {n}", pt: "Árvores removidas sob as muralhas: {n}", de: "Bäume unter den Mauern entfernt: {n}", fr: "Arbres retirés sous les remparts : {n}" },
+  "This stretch is too short for a gate.": { it: "Questo tratto e' troppo corto per una porta.", es: "Este tramo es demasiado corto para una puerta.", pt: "Este trecho é curto demais para um portão.", de: "Dieser Abschnitt ist zu kurz für ein Tor.", fr: "Ce tronçon est trop court pour une porte." },
+  "Click: next turret. Right click or Enter: finish. Esc: cancel.": { it: "Clic: torretta successiva. Destro o Invio: fine. Esc: annulla.", es: "Clic: siguiente torreta. Clic derecho o Intro: terminar. Esc: cancelar.", pt: "Clique: próxima torre. Botão direito ou Enter: terminar. Esc: cancelar.", de: "Klick: nächstes Türmchen. Rechtsklick oder Enter: fertig. Esc: abbrechen.", fr: "Clic : tourelle suivante. Clic droit ou Entrée : fin. Échap : annuler." },
+  "Del: delete the wall. Q: gate. F: flip the face.": { it: "Canc: togli il muro. Q: porta. F: gira la faccia.", es: "Supr: borra el muro. Q: puerta. F: gira la cara.", pt: "Del: apaga a muralha. Q: portão. F: vira a face.", de: "Entf: Mauer löschen. Q: Tor. F: Seite drehen.", fr: "Suppr : supprime le rempart. Q : porte. F : retourne la face." },
+  "Click: new wall. Click on a wall: select it.": { it: "Clic: muro nuovo. Clic su un muro: lo sceglie.", es: "Clic: muro nuevo. Clic en un muro: elegirlo.", pt: "Clique: muralha nova. Clique numa muralha: escolhê-la.", de: "Klick: neue Mauer. Klick auf eine Mauer: wählen.", fr: "Clic : nouveau rempart. Clic sur un rempart : le choisir." },
   "Mountain: crest and base": { it: "Montagna: cresta e base", es: "Montaña: cresta y base", pt: "Montanha: crista e base", de: "Berg: Grat und Fuß", fr: "Montagne : crête et base" },
   "Draw a mountain in two steps: the crest, peak by peak, then its base on the ground (or the automatic one). Objects underneath are removed, rivers and roads go around it.": { it: "Disegna una montagna in due passi: la cresta, cima per cima, poi la sua base sul terreno (o quella automatica). Gli oggetti sotto vengono tolti, fiumi e strade le girano attorno.", es: "Dibuja una montaña en dos pasos: la cresta, cima a cima, y luego su base en el suelo (o la automática). Los objetos de debajo se quitan, ríos y caminos la rodean.", pt: "Desenhe uma montanha em dois passos: a crista, pico a pico, depois a sua base no terreno (ou a automática). Os objetos por baixo são removidos, rios e estradas a contornam.", de: "Zeichne einen Berg in zwei Schritten: den Grat, Gipfel für Gipfel, dann seinen Fuß auf dem Boden (oder den automatischen). Objekte darunter werden entfernt, Flüsse und Straßen führen um ihn herum.", fr: "Dessine une montagne en deux étapes : la crête, sommet par sommet, puis sa base au sol (ou l'automatique). Les objets dessous sont retirés, rivières et routes la contournent." },
   "Roughness": { it: "Asperità", es: "Aspereza", pt: "Aspereza", de: "Rauheit", fr: "Rugosité" },

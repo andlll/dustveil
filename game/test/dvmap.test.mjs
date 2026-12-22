@@ -7,7 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
-import { validateMap, isStart, startsOf, MAP_FEATURES } from "../src/mapfile.js";
+import { validateMap, isStart, startsOf, MAP_FEATURES, newMap, cleanCinta } from "../src/mapfile.js";
 import { allowedObjects, CATALOG, SPECIAL_OBJECTS, HIDDEN_OBJECTS, catalogObjects } from "../src/editmap.js";
 
 const objects = JSON.parse(readFileSync(new URL("../assets/objects.json", import.meta.url), "utf8"));
@@ -76,4 +76,125 @@ test("§9.271 la scheda Speciali, i gruppi e i percorsi della regia", () => {
   assert.ok(bad({ paths: [{ name: "pattuglia", pts: [[0, 0], [10, 10]], props: { velocita: "veloce" } }] }));
   assert.ok(bad({ paths: [{ name: "pattuglia", pts: [[0, 0], [10, 10]], loop: 1 }] }));
   assert.ok(!bad({ paths: [{ name: "pattuglia", pts: [[0, 0], [10, 10]], loop: true, props: { velocita: 0.5 } }] }));
+});
+
+// [§9.337] le mura nuove nella mappa: le catene dell'editor passano la
+// convalida (e tornano uguali), quelle fuori dalle 6 direzioni o dalle
+// lunghezze, con le facce sbagliate o due porte su un tratto no
+test("§9.337 la convalida delle mura nuove (cinte)", () => {
+  const ins = () => true;
+  const ok = { side: "red", nodes: [[2400, 2850], [2980, 2760], [3333, 2964], [2754, 3054]], faces: ["int", "est", "est"], gates: [[0, 0.5]] };
+  assert.deepEqual(cleanCinta(ok, ins), ok);
+  assert.equal(cleanCinta({ ...ok, nodes: [[0, 0], [500, 0]], faces: ["est"] }, ins), null); // orizzontale
+  assert.equal(cleanCinta({ ...ok, nodes: [[0, 0], [966, -150]], faces: ["est"] }, ins), null); // oltre SEG_MAX
+  assert.equal(cleanCinta({ ...ok, faces: ["int"] }, ins), null);
+  assert.equal(cleanCinta({ ...ok, gates: [[0, 0.3], [0, 0.6]] }, ins), null);
+  assert.equal(cleanCinta({ ...ok, side: "green" }, ins), null);
+  const v = validateMap(JSON.parse(JSON.stringify({ ...newMap(), cinte: [ok] })), allowedObjects(), {});
+  assert.ok(!v.errors, String(v.errors));
+  assert.deepEqual(v.map.cinte, [ok]);
+  assert.ok(validateMap({ ...newMap(), cinte: [{ ...ok, faces: [] }] }, allowedObjects(), {}).errors);
+});
+
+// [§9.356] la palizzata di legno nelle mappe: solo i nodi, tratti piu' corti
+test("§9.356 la convalida della palizzata (cinte di legno)", () => {
+  const ins = () => true;
+  const wood = { side: "blue", mat: "legno", nodes: [[1000, 1000], [1042, 976], [1351, 928]] };
+  assert.deepEqual(cleanCinta(wood, ins), wood);
+  assert.equal(cleanCinta({ ...wood, faces: ["est", "est"] }, ins), null); // niente facce
+  // ([§9.360] le porte di legno: come quelle di pietra; senza porte niente voce)
+  assert.deepEqual(cleanCinta({ ...wood, gates: [] }, ins), wood);
+  assert.deepEqual(cleanCinta({ ...wood, gates: [[1, 0.5]] }, ins).gates, [[1, 0.5]]);
+  assert.equal(cleanCinta({ ...wood, gates: [[2, 0.5]] }, ins), null); // (non c'e' il tratto 2)
+  assert.equal(cleanCinta({ ...wood, mat: "ferro" }, ins), null);
+  assert.equal(cleanCinta({ ...wood, nodes: [[1000, 1000], [1030, 983]] }, ins), null); // sotto il piu' corto
+  assert.equal(cleanCinta({ side: "red", nodes: wood.nodes.slice(0, 2), faces: ["est"], gates: [] }, ins), null); // corto per la pietra
+  const v = validateMap(JSON.parse(JSON.stringify({ ...newMap(), cinte: [wood] })), allowedObjects(), {});
+  assert.ok(!v.errors, String(v.errors));
+  assert.deepEqual(v.map.cinte, [wood]);
+});
+
+// [§9.339] la strada che attraversa le mura nuove: una porta nel punto
+// d'incrocio (t dal nodo in basso), una per tratto; niente dove la porta
+// c'e' gia' o dove la strada non tocca
+test("§9.339 le porte dove una strada attraversa le mura (roadGates)", async () => {
+  const { roadGates } = await import("../src/editcinta.js");
+  const e = { side: "red", nodes: [[2400, 2850], [2980, 2760], [3333, 2964]], faces: ["int", "est"], gates: [] };
+  const a = roadGates([e], [{ pts: [[2690, 2700], [2690, 3000]] }]);
+  assert.equal(a.n, 1);
+  assert.deepEqual(a.gates.get(e), [[0, 0.5]]);
+  const b = roadGates([e], [{ pts: [[2690, 2700], [2690, 3000]] }, { pts: [[3200, 2700], [3200, 3100]] }]);
+  assert.equal(b.n, 2);
+  assert.equal(b.gates.get(e).length, 2);
+  assert.equal(roadGates([{ ...e, gates: [[0, 0.2]] }], [{ pts: [[2690, 2700], [2690, 3000]] }]).n, 0);
+  assert.equal(roadGates([e], [{ pts: [[100, 100], [200, 200]] }]).n, 0);
+});
+
+// [§9.360] la porta di legno: nella palizzata le strade fanno porte di legno
+// (palizGatePlan: lunga PALIZ_GEO.GATE_LEN), e il gioco le fa dalla mappa
+test("§9.360 la porta di legno (strade e forme)", async () => {
+  const { roadGates, gateEnds } = await import("../src/editcinta.js");
+  const { featureShapes, palizGatePlan } = await import("../src/cinta.js");
+  const { PALIZ_GEO } = await import("../src/palizgeo.js");
+  const e = { side: "red", mat: "legno", nodes: [[2400, 2850], [2980, 2760]] };
+  const a = roadGates([e], [{ pts: [[2690, 2700], [2690, 3000]] }]);
+  assert.equal(a.n, 1);
+  assert.deepEqual(a.gates.get(e), [[0, 0.5]]);
+  const [A, B] = gateEnds({ ...e, gates: a.gates.get(e) }, 0, 0.5);
+  assert.ok(Math.abs(Math.hypot(B[0] - A[0], (B[1] - A[1]) * Math.sqrt(3)) - PALIZ_GEO.GATE_LEN) < 0.01);
+  const sh = featureShapes([{ ...e, gates: a.gates.get(e) }]);
+  assert.deepEqual(sh.map((s) => s.k), ["m", "g", "m"]);
+  assert.ok(sh.every((s) => s.wood));
+  assert.equal(palizGatePlan(0, 0, 150, 0, 0.5, false, false), null); // troppo corto
+  const p = palizGatePlan(0, 0, 280, 0, 0.6, false, false); // un pezzo resterebbe di 31 px: la porta va al capo
+  assert.ok(p && !p.right && p.b[0] === 280);
+});
+
+// [§9.343] la porta nell'editor: placeGate la mette o la sposta (mai la
+// toglie: si sceglie con gateAt e si toglie con Canc); gateEnds i suoi
+// estremi sull'asse; un tratto troppo corto non la prende
+test("§9.343 la porta dell'editor (placeGate, gateAt, gateEnds)", async () => {
+  const { placeGate, gateAt, gateEnds } = await import("../src/editcinta.js");
+  const e = { side: "red", nodes: [[2400, 2850], [2980, 2760], [3333, 2964]], faces: ["int", "est"], gates: [] };
+  assert.deepEqual(placeGate(e, 0, 0.5), [[0, 0.5]]);
+  const f = { ...e, gates: [[0, 0.5]] };
+  assert.deepEqual(placeGate(f, 0, 0.52), [[0, 0.52]]); // (vicino alla sua: si sposta, non si toglie)
+  assert.deepEqual(placeGate(f, 1, 0.5), [[0, 0.5], [1, 0.5]]);
+  const q = gateEnds(f, 0, 0.5);
+  assert.ok(q && Math.abs((q[0][0] + q[1][0]) / 2 - 2690) < 2);
+  assert.deepEqual(gateAt([f], 2690, 2805, 20) && [gateAt([f], 2690, 2805, 20).e, gateAt([f], 2690, 2805, 20).seg], [f, 0]);
+  assert.equal(gateAt([f], 2450, 2842, 20), null); // (sul tratto, lontano dalla porta)
+  const short = { side: "red", nodes: [[2400, 2850], [2510, 2833]], faces: ["est"], gates: [] };
+  assert.equal(placeGate(short, 0, 0.5), null);
+  assert.equal(cleanCinta({ ...f, gates: placeGate(f, 1, 0.5) }, () => true).gates.length, 2);
+});
+
+// [§9.340] la simmetria delle mura: la gemella specchiata, dell'altra parte,
+// sempre nelle 6 direzioni (passa cleanCinta); le facce uguali con lo
+// specchio orizzontale, scambiate col verticale e la diagonale; la porta
+// allo stesso punto specchiato; niente gemella di se stessa; twinChain la
+// trova anche coi nodi al contrario
+test("§9.340 la catena gemella (mirrorChain, twinChain)", async () => {
+  const { mirrorChain, twinChain } = await import("../src/editcinta.js");
+  const W = 6000, H = 6000, ins = () => true;
+  const e = { side: "red", nodes: [[2400, 2850], [2980, 2760], [3333, 2964]], faces: ["int", "est"], gates: [[0, 0.3]] };
+  for (const mode of ["horizontal", "vertical", "diagonal"]) {
+    const t = mirrorChain(e, mode, W, H);
+    assert.equal(t.side, "blue");
+    assert.ok(cleanCinta(t, ins), mode);
+    assert.deepEqual(t.faces, mode === "horizontal" ? ["int", "est"] : ["est", "int"], mode);
+    // il centro della porta specchiato
+    const at = (c, [k, u]) => { let a = c.nodes[k], b = c.nodes[k + 1]; if (b[1] > a[1]) [a, b] = [b, a]; return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]; };
+    const p = at(e, e.gates[0]), q = at(t, t.gates[0]);
+    const want = mode === "horizontal" ? [W - p[0], p[1]] : mode === "vertical" ? [p[0], H - p[1]] : [W - p[0], H - p[1]];
+    assert.ok(Math.abs(q[0] - want[0]) < 1 && Math.abs(q[1] - want[1]) < 1, mode);
+    const rev = { ...t, nodes: [...t.nodes].reverse() };
+    const tw = twinChain([e, rev], e, mode, W, H);
+    assert.equal(tw.e, rev);
+    assert.equal(tw.seg(0), 1);
+  }
+  assert.equal(mirrorChain(e, "none", W, H), null);
+  // sull'asse: gemella di se stessa
+  const axis = { side: "red", nodes: [[3000 - 290, 3000 + 45], [3000, 3000], [3000 + 290, 3000 + 45]], faces: ["est", "est"], gates: [] };
+  assert.equal(mirrorChain(axis, "horizontal", W, H), null);
 });

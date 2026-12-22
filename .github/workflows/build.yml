@@ -94,7 +94,7 @@ jobs:
           npm install --no-save playwright@1.56.1
           npx playwright install --with-deps chromium
 
-      - name: Prove nel browser (soak, salvataggi, mischia, monastero, raccolta, fuoco, arieti, catapulte, attacco, incendi, ponte, edifici nemici, depositi, soldati sovrapposti, presidio, presidio nemico, suggerimenti, zoom, ambiente, fiumi a linee, danni, ostacoli, cantieri vicini, risorse, viaggi lunghi, soldati ammassati, mura nemiche, stealth del livello 7, anelli della pioggia, registro e replay dei comandi, ordini come comandi, partita a due, partita a due in rete, collegamento non riuscito, livello 5, livello 6, zip in un iframe, schermo intero nella cornice, vista del menu)
+      - name: Prove nel browser (soak, salvataggi, mischia, monastero, raccolta, fuoco, arieti, catapulte, attacco, incendi, ponte, edifici nemici, depositi, soldati sovrapposti, presidio, presidio nemico, mura nuove, suggerimenti, zoom, ambiente, fiumi a linee, danni, ostacoli, cantieri vicini, risorse, viaggi lunghi, soldati ammassati, mura nemiche, stealth del livello 7, anelli della pioggia, registro e replay dei comandi, ordini come comandi, partita a due, partita a due in rete, collegamento non riuscito, livello 5, livello 6, zip in un iframe, schermo intero nella cornice, vista del menu)
         run: |
           python3 -m http.server 8123 --directory game > /dev/null 2>&1 &
           for k in $(seq 1 30); do curl -sf http://localhost:8123/index.html > /dev/null && break; sleep 1; done
@@ -126,8 +126,13 @@ jobs:
           node game/test/browser/settle.mjs
           node game/test/browser/garrison.mjs
           node game/test/browser/enemygarrison.mjs
+          node game/test/browser/cinta.mjs
+          node game/test/browser/fillet.mjs
+          node game/test/browser/enemycinta.mjs
+          node game/test/browser/palizzata.mjs
           node game/test/browser/hintgap.mjs
           node game/test/browser/hover.mjs
+          node game/test/browser/selstuck.mjs
           node game/test/browser/editor.mjs
           node game/test/browser/mountains.mjs
           node game/test/browser/meadows.mjs

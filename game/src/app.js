@@ -25,8 +25,11 @@ import { enemyManager, enemyManagerLv2, enemyManagerLv3, enemyManagerLv4, enemyM
 import { sliced, neutral, splitGroups, createNeutral } from "./scenario.js";
 import { cloudBlobs, drawCloudShadows, shadeAt, ambienceStep, treeSway, SWAY_DRAW, leafType } from "./ambience.js";
 import { allyRam, allyCatapult, catapultBullet, debris, bloodSplat, fireBullet, smoke, enemyRam, enemyCatapult, settleSiege } from "./siege.js";
+import { cintaMuro, cintaTorre, cintaPorta, cintaPaliz, cintaFond, enemyCinta, enemyCintaFond, cintaAction, cintaGateAction, cintaTurretAction,
+         cintaDrawExtras, drawCintaShadows, spawnCintaFeature, worldNet, instLook } from "./cinta.js"; // §9.337
+import { cintaPlacer, cintaSlider, cintaGateClicker, palizzataClicker, chainFree, filletPlan } from "./cintaplace.js"; // §9.337; §9.346: la palizzata (segnaposto)
 import { allyArrow, enemyArrow, allyArcher, garrisoned, centroArrows, enemyTower, flag } from "./ranged.js";
-import { omino, resource, dying, recountIdle } from "./civilians.js";
+import { omino, resource, dying, recountIdle, clickerAt } from "./civilians.js";
 import { FAM, clicker, placer, buildAction, fond, built, allyBuild, campoFond, campo, foodBullet, centro, ominoClicker, centroCancel, workerAction, cancelWorkerAction, blink, WOOD_RUINS, woodRuin,
          prizeDrawer, idleClicker, buildButtons, monastery } from "./buildings.js";
 import { wallFond, wall, gate, enemyWall, enemyGate, mplus, wallExtender, wallPreview, gateClicker, extendAction, gateAction } from "./walls.js";
@@ -38,7 +41,7 @@ import { mountainGeometry, mountainCells, mountainIn, SKIN_BG } from "./mountain
 import { Particles } from "./particles.js";
 import { DECOR_OBJECTS, decorCreate, aquila, meadowCreate, clipDecor } from "./effects.js"; // §9.216: meadowCreate; §9.217: clipDecor
 import { hint, dialog, HINT_NAMES, DIALOG_NAMES } from "./hints.js";
-import { victoryManager, gameoverManager, objectiveButton, VICTORY, victoryProgress } from "./endgame.js";
+import { victoryManager, gameoverManager, objectiveButton, objectiveRect, VICTORY, victoryProgress } from "./endgame.js";
 import { loadUnlock, canPlay } from "./progress.js";
 import { FogLayer } from "./fogdraw.js";
 import { Draw } from "./draw.js";
@@ -68,6 +71,7 @@ import { loadDomFont, setDomText } from "./domtext.js";
 import { audio } from "./audio.js"; // §9.137
 import { musicPlan, musicParts } from "./music.js"; // §9.161, §9.290
 import { meadowFlat } from "./meadows.js"; // §9.224
+import { planRing } from "./cintacpu.js"; // §9.355: le prove della cinta della CPU (window.__game.cinta.ring)
 import { MM } from "./minimap.js"; // §9.239: le prove della minimappa (window.__game.mm)
 import { MOD_PIECES, modCells, modWalk, clearWalk, expandModItems, ALL_RAILS as BRIDGE_RAILS } from "./modbridge.js"; // §9.245
 
@@ -499,6 +503,29 @@ async function main() {
   }
   for (const n of ["oodl", "oosl", "ovbl", "oval"]) world.register(n, wallPreview(n));
   world.register("gate_clicker", gateClicker());
+  // [§9.337] le mura nuove (cinta.js): pezzi, torrette, porte, cantieri,
+  // nemiche; la linea tirata al posto del fantasma delle mura vecchie, la
+  // porta e la torretta che scorrono sul tratto (cintaplace.js)
+  world.register("cinta_muro", cintaMuro(path));
+  world.register("cinta_torre", garrisoned("cinta_torre", cintaTorre(path)));
+  world.register("cinta_porta", cintaPorta(path));
+  world.register("cinta_muro_fond", cintaFond(path, "cinta_muro"));
+  world.register("cinta_torre_fond", cintaFond(path, "cinta_torre"));
+  world.register("cinta_porta_fond", cintaFond(path, "cinta_porta")); // §9.353
+  world.register("cinta_paliz", cintaPaliz(path)); // §9.356: la palizzata di legno
+  world.register("cinta_paliz_fond", cintaFond(path, "cinta_paliz"));
+  world.register("cinta_paliz_porta", cintaPorta(path)); // §9.360: la porta di legno
+  world.register("cinta_paliz_porta_fond", cintaFond(path, "cinta_paliz_porta"));
+  for (const n of ["enemy_cinta_muro", "enemy_cinta_torre", "enemy_cinta_porta", "enemy_cinta_paliz", "enemy_cinta_paliz_porta"]) world.register(n, enemyCinta(path));
+  for (const n of ["enemy_cinta_muro", "enemy_cinta_torre", "enemy_cinta_porta", "enemy_cinta_paliz", "enemy_cinta_paliz_porta"]) world.register(n + "_fond", enemyCintaFond(path, n)); // §9.355
+  world.register("mura_placer", cintaPlacer());
+  world.register("cinta_slider", cintaSlider());
+  world.register("cinta_porta_clicker", cintaGateClicker());
+  world.register("palizzata_clicker", palizzataClicker()); // §9.346
+  world.action("cinta", cintaAction);
+  world.action("cinta_porta", cintaGateAction);
+  world.action("cinta_torretta", cintaTurretAction);
+  world.drawExtras = cintaDrawExtras(world);
   world.action("prolunga", extendAction); // §9.154
   // [§9.156] niente trucchi nella partita in rete
   world.action("trucco", (w, c) => { if (!net) manager.cheat(c.res, w.g); });
@@ -626,6 +653,7 @@ async function main() {
     g.unlock = Math.max(g.unlock || 1, loadUnlock()); // lo sblocco non torna indietro
   } else {
     world.loadRoom(instances, () => path.initCost());
+    spawnCintaFeature(world, room.cinte); // §9.337: le mura nuove della mappa
     useMeadows(); // §9.216
     g.heldGroups = held;
     for (const e of neutrals) createNeutral(world, e);
@@ -869,6 +897,18 @@ async function main() {
     manager.keys(input, cam);
     const [mx, my] = cam.toRoom(input.x, input.y);
     manager.hoverMinimap(input, cam, room.width, room.height); // §9.114: col puntatore di adesso
+    // [§9.347] il riquadro degli obiettivi (o il suo pulsante, da chiuso): un
+    // clic lo chiude o lo apre, e non va al mondo sotto (come la minimappa)
+    const obR = objectiveRect(world, cam.cssW);
+    // (i pulsanti di costruzione disegnati sopra, come porta e palizzata, vincono)
+    const onObj = !!obR && input.inside && input.x >= obR[0] && input.x <= obR[2] && input.y >= obR[1] && input.y <= obR[3]
+      && !clickerAt(world, input.x, input.y);
+    world._objHover = onObj;
+    if (onObj) {
+      if (input.mouseReleased[0]) { g.obj = g.obj === 1 ? 0 : 1; audio.ui("clic"); }
+      input.mousePressed = [false, false, false];
+      input.mouseReleased = [false, false, false];
+    }
     guiClick(input);
     manager.mouse(input, mx, my);
     // [§9.109] i clic sulla minimappa non vanno al mondo sotto di lei; il
@@ -882,7 +922,7 @@ async function main() {
     if (victoryAt > 0 && --victoryAt === 0 && !world.exists("victory_manager")) { g.victory = 1; world.create("victory_manager", 0, 0); }
     world.input = input;
     const inside = input.inside;
-    if (mm) input.inside = false; // niente hover ne' clic sulle istanze sotto la minimappa
+    if (mm || onObj) input.inside = false; // niente hover ne' clic sulle istanze sotto la minimappa (§9.347: e sotto gli obiettivi)
     world.step(input, mm && mm.order ? mm.order[0] : mx, mm && mm.order ? mm.order[1] : my);
     input.inside = inside;
     // [§9.155] nella partita a due quello che vale per una parte gira per
@@ -941,6 +981,7 @@ async function main() {
     const blobs = r.software || settings.quality === "low" ? [] : cloudBlobs(world, cam);
     // [§9.105] gli alberi che ondeggiano col vento (non con la qualita' bassa)
     world.sway = settings.quality === "low" ? null : (i) => (SWAY_DRAW.has(i.object) ? treeSway(world, i) : null);
+    drawCintaShadows(r, world, cam); // §9.337: le ombre delle mura nuove, fra il suolo e gli oggetti
     drawCloudShadows(draw, blobs);
     // il Draw End del manager (con nebbia e notte) gira alla sua depth fra
     // quelli delle istanze; il cerchio del puntatore (mouser) dopo tutti
@@ -1216,6 +1257,7 @@ async function main() {
     // §9.153: registro e replay dei comandi (record(), stop(), replay(log))
     commands, record: () => commands.record({ room: roomName, seed: simSeedValue() }),
                     objectives: () => objectiveMarks(world), // §9.114, per le prove
+                    cinta: { spawn: (feat) => spawnCintaFeature(world, feat), net: () => worldNet(world), look: (i) => instLook(world, i), fillet: (sx, sy, mx, my) => { const f = filletPlan(world, sx, sy, mx, my, null); return f && { t: f.T.id, p: f.P.id, x: f.X[0], y: f.X[1], merge: f.merge, len: f.len, v: f.v, dir: f.dir, face: f.face }; }, free: (chain) => chainFree(world, chain), ring: (h) => planRing(world, h) }, // §9.337, per le prove (ring: §9.355)
                     // [§9.97] per le prove: altri fiumi a linee (ricuoce il suolo, rifa' acqua e percorsi)
                     // (se una macchia usa uno sfondo non ancora caricato, lo carica: allora restituisce una promessa)
                     // ([§9.214] anche le montagne del generatore)

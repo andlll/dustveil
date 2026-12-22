@@ -47,7 +47,11 @@ const syncInput = (page) => {
   for (const [obj, names] of [[page.mouse, ["move", "down", "up", "wheel", "click", "dblclick"]], [page.keyboard, ["down", "up", "press"]]]) {
     for (const m of names) {
       const orig = obj[m].bind(obj);
-      obj[m] = async (...a) => { const n0 = await reads(); const r = await orig(...a); await after(n0); return r; };
+      // ([§9.336] il conto riletto anche dopo l'azione: se un passo era
+      // cominciato fra la prima lettura e l'evento, `reads` saliva senza
+      // che l'evento fosse letto, e la prova andava avanti; un Esc letto
+      // cosi' in ritardo, a linea gia' lasciata, apriva "Salvare?")
+      obj[m] = async (...a) => { const n0 = await reads(); const r = await orig(...a); const n1 = await reads(); await after(n1 === null ? n0 : n1); return r; };
     }
   }
 };

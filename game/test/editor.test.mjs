@@ -160,7 +160,7 @@ test("§9.182 la tavolozza di Inserisci", () => {
   const L = editorLayout(1600, 900), [x1, y1, x2, y2] = L.panel;
   CATALOG.forEach((cat, k) => {
     const P = paletteLayout(L.panel, k, 0);
-    assert.equal(P.tabs.length, CATALOG.length);
+    assert.equal(P.tabs.length, CATALOG.length + 1); // (§9.358: e in fondo la scheda Mura)
     for (const q of [...P.tabs, ...P.cells]) assert.ok(q.x1 >= x1 && q.x2 <= x2 && q.y1 >= y1 + 54 && q.y2 <= y2, `${cat.key}`);
     const n = paletteItems(cat, {}).length; // (§9.191: le partenze, una casella per parte)
     assert.equal(P.cells.length, Math.min(P.per, n));
@@ -644,10 +644,9 @@ test("§9.194 mura e porte", () => {
   assert.equal(freePluses([W("albero", 0, 0)]).length, 0);
   assert.equal(GATE_SWAP.mura_vert, "porta_vert");
   assert.equal(GATE_SWAP.porta_ori, "mura_ori");
-  // la tavolozza: il muro rosso e il blu, coi due versi (S)
+  // la tavolozza: ([§9.358] le mura vecchie non si inseriscono piu')
   const items = paletteItems(CATALOG.find((k) => k.key === "buildings"), { mura_ori: {}, mura_vert: {}, casa: {} });
-  const walls = items.filter((q) => q.key.startsWith("wall"));
-  assert.deepEqual(walls.map((q) => [q.side, q.styles.map((st) => st.object).join()]), [["red", "mura_ori,mura_vert"], ["blue", "mura_ori,mura_vert"]]);
+  assert.equal(items.filter((q) => q.key.startsWith("wall")).length, 0);
   // le porte si possono avere in una mappa; il blu e' della CPU
   assert.ok(allowedObjects().has("porta_ori") && allowedObjects().has("porta_vert"));
   const room = testRoom({ ...newMap(), instances: [W("porta_ori", 100, 100, "blue"), W("mura_vert", 200, 200)] });
@@ -679,7 +678,7 @@ test("§9.196 la colonna che scorre", () => {
   assert.equal(big.maxScroll, 0);
   assert.ok(!big.up && !big.down && big.buttons.every((b) => !b.hidden));
   const top = editorLayout(1024, 600, 0);
-  assert.ok(top.k >= 0.75 && top.maxScroll > 0 && top.up && top.down); // (§9.199: 0,8 con Ripeti; §9.214: 0,75)
+  assert.ok(top.k >= 0.7 && top.maxScroll > 0 && top.up && top.down); // (§9.199: 0,8 con Ripeti; §9.214: 0,75; §9.337: 0,7)
   assert.equal(editorLayout(1600, 900).maxScroll, 0, "a 900 px stanno tutti");
   assert.ok(!top.buttons[0].hidden && top.buttons[top.buttons.length - 1].hidden);
   assert.equal(hitTest(top, top.down[0], top.down[1]).kind, "colscroll");
@@ -730,7 +729,7 @@ test("§9.203 municipio, stili della casa, stili nella partita", { skip: !exists
   assert.deepEqual(home.styles.map((s) => s.sprite), HOME_STYLES);
   assert.ok(home.styles.every((s) => s.object === "casa" && s.side === "blue"));
   assert.equal(items.length, paletteCount(CATALOG.find((k) => k.key === "buildings")));
-  assert.equal(items.findIndex((q) => q.key === "wall:red"), 20);
+  assert.equal(items.findIndex((q) => q.key === "wall:red"), -1); // (§9.358: le mura vecchie, non piu' in fondo)
   // ogni stile della casa e' uno sprite del gioco, rosso e blu
   for (const s of HOME_STYLES) {
     assert.ok([...objects.casa.choices, objects.casa.sprite].includes(s), s);

@@ -52,7 +52,11 @@ const syncInput = (page) => {
   for (const [obj, names] of [[page.mouse, ["move", "down", "up", "wheel", "click", "dblclick"]], [page.keyboard, ["down", "up", "press"]]]) {
     for (const m of names) {
       const orig = obj[m].bind(obj);
-      obj[m] = async (...a) => { const n0 = await reads(); const r = await orig(...a); await after(n0); return r; };
+      // ([§9.336] il conto riletto anche dopo l'azione: se un passo era
+      // cominciato fra la prima lettura e l'evento, `reads` saliva senza
+      // che l'evento fosse letto, e la prova andava avanti; un Esc letto
+      // cosi' in ritardo, a linea gia' lasciata, apriva "Salvare?")
+      obj[m] = async (...a) => { const n0 = await reads(); const r = await orig(...a); const n1 = await reads(); await after(n1 === null ? n0 : n1); return r; };
     }
   }
 };
@@ -567,29 +571,24 @@ res.unita = units;
 check("guerriero rosso, gemella blu col suo sprite", units.length === 2 && units[0].side === "red" && units[1].side === "blue" && units[1].sprite === "bww11");
 await page.mouse.move(760, 330); await page.keyboard.press("KeyS"); await page.waitForTimeout(150);
 check("S: la casella del guerriero blu", await page.evaluate(() => { const E = window.__editor, p = E.ed.pick; return p.cat === 1 && /* TAB.units */ p.i === 3 && E.ed.sideFilter === "blue"; }));
-// [§9.194] le mura (senza simmetria): il muro rosso (Edifici, in fondo), un
-// tratto; il "+" di destra e un tratto dritto; il pulsante della porta; la
-// gomma (tasto 5) che li toglie in una passata; annulla li rimette insieme
-await page.evaluate(() => { const E = window.__editor; E.ed.sym.insert = "none"; E.ed.sideFilter = "red"; E.ed.scroll[2] = 99; E.view.zoomAt(1.6, 800, 400); E.view.centre(3000, 1500); });
+// [§9.194] le mura vecchie (senza simmetria): ([§9.358] non piu' nella
+// tavolozza ne' coi "+": restano come oggetti di prima, messe qui a mano)
+// due tratti; la gomma (tasto 5) che li toglie in una passata; annulla li
+// rimette insieme
+await page.evaluate(() => { const E = window.__editor; E.ed.sym.insert = "none"; E.ed.sideFilter = "red"; E.view.zoomAt(1.6, 800, 400); E.view.centre(3000, 1500); });
 P = await page.evaluate(() => window.__editor.palette());
 await click(...mid(P.tabs[TAB.buildings]));
-P = await page.evaluate(() => window.__editor.palette());
-await click(...mid(P.cells.find((q) => q.i === 20))); // (§9.203: dopo il municipio, rosso e blu, in testa)
+check("Edifici: niente piu' mura vecchie", await page.evaluate(() => { const E = window.__editor; return E.ed.cat === 2 && E.items(2).length > 10 && !E.items(2).some((k) => k.startsWith("wall")); }));
 const toScreen = ([x, y]) => page.evaluate(([x, y]) => { const v = window.__editor.view; return [(x - v.x) / v.scale, (y - v.y) / v.scale]; }, [x, y]);
 const wallsNow = () => page.evaluate(() => window.__editor.scene.map.instances.filter((e) => /^(mura|porta)_/.test(e.object)).map((e) => ({ o: e.object, x: e.x, y: e.y, side: e.side })));
-await click(...(await toScreen([2800, 1500])));
+await page.evaluate(() => {
+  const I = (object, x) => ({ object, x, y: 1500, scale_x: 1, scale_y: 1, rotation: 0, side: "red" });
+  window.__editor.scene.add([I("mura_ori", 2800), I("mura_ori", 3224)]);
+});
 const w1 = (await wallsNow())[0];
-check("un tratto di muro rosso", !!w1 && w1.o === "mura_ori" && w1.side === "red");
-await page.mouse.move(...(await toScreen([w1.x + 207, w1.y]))); await page.waitForTimeout(200);
-await click(...(await toScreen([w1.x + 207, w1.y])));
-check("il + di destra: il prolungamento", await page.evaluate(() => !!window.__editor.ed.wall));
-await click(...(await toScreen([w1.x + 650, w1.y])));
 let ws = await wallsNow();
 res.mura = ws;
-check("un tratto dritto, 424 px a destra", ws.length === 2 && ws[1].o === "mura_ori" && ws[1].x === w1.x + 424 && ws[1].y === w1.y);
-await page.mouse.move(...(await toScreen([w1.x - 7, w1.y + 1]))); await page.waitForTimeout(200);
-await click(...(await toScreen([w1.x - 7, w1.y + 1])));
-check("il pulsante: muro -> porta", (await wallsNow())[0].o === "porta_ori");
+check("due tratti di muro vecchio", ws.length === 2 && w1.o === "mura_ori");
 await page.keyboard.press("Digit5"); await page.waitForTimeout(150);
 check("tasto 5: la gomma", (await page.evaluate(() => window.__editor.ed.tool)) === "erase");
 await page.mouse.move(...(await toScreen([w1.x, w1.y]))); await page.waitForTimeout(100);

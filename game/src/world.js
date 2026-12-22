@@ -24,6 +24,7 @@ import { dcos, dhypot, dsin, sq } from "./dmath.js"; // §9.152
 import { simRandom, vrand } from "./rng.js"; // §9.152
 import { unitFam } from "./multiplayer.js"; // §9.155
 import { mountainCells, mountainAt } from "./mountains.js"; // §9.214
+import { polyMask } from "./polymask.js"; // §9.337
 
 // [§9.152] le istanze dell'interfaccia (pulsanti, dialoghi, suggerimenti):
 // seguono la vista o nascono per chi guarda; id a parte (negativi) e fuori
@@ -476,7 +477,11 @@ export class World {
 
   maskOf(inst) {
     const name = inst.mask_index || inst.sprite_index;
-    return name ? this.masks[name] : null;
+    if (!name) return null;
+    // [§9.337] le maschere fatte al volo (le mura nuove, cinta.js): il nome
+    // e' la loro forma ("~p:" e i vertici dei poligoni), cosi' valgono anche
+    // dopo un caricamento
+    return this.masks[name] || (name.charCodeAt(0) === 126 ? (this.masks[name] = polyMask(name)) : undefined);
   }
 
   // bbox in coordinate di room, estremi inclusi come in GMS (bbox_right).
@@ -722,6 +727,15 @@ export class World {
   // rivers.js), che non e' un'istanza; null senza fiumi
   placeFree(inst, x, y) {
     return !this.instancePlace(inst, x, y, null, true) && !(this.terrainBlocks && this.terrainBlocks(inst, x, y));
+  }
+
+  // [§9.354] place_free che non conta le istanze con gli id in `ids` (un Set)
+  placeFreeIgnoring(inst, x, y, ids) {
+    const bb = this.bbox(inst, x, y);
+    if (!bb) return true;
+    if (this.terrainBlocks && this.terrainBlocks(inst, x, y)) return false;
+    return !this._eachNear(bb, (o) => (o !== inst && o.alive && o.solid && !ids.has(o.id) && this._hits(o, null)
+      && this.overlap(inst, x, y, o) ? o : null));
   }
 
   // place_free che non conta i solidi della famiglia `name` (§8.11: chi va
@@ -1080,6 +1094,17 @@ export class World {
     const list = this.sorted();
     const P = this.particles, systems = P ? P.sorted() : [];
     let drawn = 0, si = 0;
+    // [§9.337] i pezzi disegnati da un sistema invece che da un'istanza (le
+    // fette delle mura nuove, cinta.js): { depth, inst, x, y, fn(r) }, fra le
+    // istanze secondo la depth (a pari depth prima le istanze)
+    const extras = this.drawExtras ? this.drawExtras(cam).sort((a, b) => b.depth - a.depth) : [];
+    let ei = 0;
+    const extra = (e) => {
+      if (e.inst && !this.shown(e.inst)) return;
+      setSpriteRemap(null);
+      r.shade = shade ? shade(e.x, e.y) : 1;
+      e.fn(r);
+    };
     const skip = this.skipDraw;
     // [Richiesta dell'autore] "drawBelow": a terra, sopra il suolo e sotto
     // tutte le istanze (la linea verso il punto di raccolta degli edifici)
@@ -1091,6 +1116,7 @@ export class World {
     for (const i of list) if (shown(i)) { tint(i); this.fire(i, "drawBelow", d); }
     for (const i of list) {
       while (si < systems.length && systems[si].depth > i.depth) { setSpriteRemap(null); r.shade = 1; P.draw(systems[si++], r, this.assets, cam); }
+      while (ei < extras.length && extras[ei].depth > i.depth) extra(extras[ei++]);
       if (!shown(i) || (skip && skip.has(i))) continue; // skip: il suolo cotto (ground.js)
       tint(i);
       r.shade = shade ? shade(i.x, i.y) : 1;
@@ -1117,6 +1143,7 @@ export class World {
         : drawSprite(r, this.assets, i.sprite_index, i.image_index, i.x, i.y, i.image_xscale,
                      i.image_yscale, i.image_angle, i.image_blend, i.image_alpha)) drawn++;
     }
+    while (ei < extras.length) extra(extras[ei++]);
     r.shade = 1;
     setSpriteRemap(null);
     while (si < systems.length) P.draw(systems[si++], r, this.assets, cam);

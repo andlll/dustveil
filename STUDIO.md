@@ -19268,3 +19268,1227 @@ correzione: se ricapita, la prova fallisce ancora.
 *Verifiche:* `editorbridge.mjs` in locale: tutto bene; con il guasto
 simulato il messaggio nuovo dice `"pts":null,"busy":["loading"]` a ogni
 clic.
+
+### 9.333 Gli incendi del campo e del centro non rischiaravano la notte
+
+Segnalazione dell'autore: "gli incendi nel campo coltivato e nel centro
+alleato non 'rischiarano' il filtro notte".
+
+*Causa:* le luci della notte (`fog.js` `nightLights`) prendono gli edifici
+in fiamme da una lista, `BUILDING_LIGHTS`, ricopiata dal Draw End del
+manager dell'originale: casa, mulino, magazzino, caserma, stalla, i tre
+edifici nemici dell'originale e le casse. Il centro e il campo non c'erano
+(gia' nell'originale), e nemmeno gli edifici che bruciano aggiunti dopo: il
+monastero (§9.11), gli edifici nemici nuovi (§9.43: centro, magazzino,
+mulino, campo), il cantiere (§9.45), il campo da seminare (§9.237). Le
+fiamme e il suono (§9.167) c'erano, la luce no. Nella partita a due anche
+gli edifici del blu (`p2_casa`, `p2_centro`...) non facevano luce: sono
+oggetti gemelli, non figli di quelli del rosso (§9.155).
+
+*Correzione:* nella lista ogni edificio che puo' prendere fuoco
+(`siege.js` `FIRE_HIT`), con la scala dalla misura delle fiamme
+(`effects.js` `FIRE`): il centro (nostro e nemico) 4 come la caserma, i
+campi, il magazzino e il mulino nemici e il cantiere 3 come la casa, il
+monastero 8. Con la partita a due anche i gemelli del blu (`twinName`).
+La crescita col danno (+1 a vita zero) resta, tenuta fra 0 e 1.
+
+*Verifiche:* un test nuovo in `fog.test.mjs` (centro e campo in fiamme, il
+campo spento no, il centro del blu con la partita a due); 216 test di
+unita'.
+
+### 9.334 Montagna: l'anteprima prima del primo clic
+
+Richiesta dell'autore: "nello strumento montagna dell'editor fai uscire
+l'anteprima gia' prima del primo click, cosi' l'utente si rende conto delle
+dimensioni di partenza prima di iniziare a costruire una montagna, capiamo
+il modo piu' furbo di farlo".
+
+*Cosa si vede.* Con lo strumento montagna, senza una montagna in corso,
+sotto il puntatore c'e' la montagna che nascerebbe col clic: una
+cima sola nel punto, la base automatica (quella che si ha col clic e subito
+Invio), coi parametri del riquadro e la pelle; trasparente come
+l'anteprima della cresta, col bordo della base e il punto della cima. Con
+la simmetria anche la gemella. Non c'e' sopra i riquadri, sopra una
+montagna (li' il clic la sceglie) e sui punti della montagna scelta (li' il
+clic li trascina; la stessa tolleranza di 12 px).
+
+*Il modo furbo, e perche'.* Due cose:
+- *La stessa montagna, non una simile.* Prima il seme si sceglieva al
+  primo clic. Ora si sceglie prima (`ed.mseed`): lo usano l'anteprima e
+  poi il primo clic, e si rinnova quando la montagna nasce. Cosi' quello
+  che si vede e' quello che nasce, anche nella forma. "Nuova variante",
+  che senza una scelta era spento, sceglie un altro seme per l'anteprima:
+  si sceglie la variante prima di costruire.
+- *Non ricalcolarla a ogni fotogramma.* La forma costa: misurata in Node,
+  1,4 ms per una montagna piccola, 5,4 ms con i valori di partenza e 25 ms
+  per una grande e dettagliata. Ricalcolata sotto il puntatore a ogni
+  fotogramma, l'editor scatterebbe. Spostare una forma gia' fatta costa
+  niente (`mGhost` disegna gia' con uno spostamento: Sposta, §9.237), ma
+  non da' proprio la montagna del clic: il rumore della base automatica e'
+  fisso sul terreno (`mountains.js` `autoBase`, per questo c'e' `off`),
+  quindi spostata la montagna ha un altro contorno di base (provato: 186
+  punti contro 172 per lo stesso seme in due posti). Allora: mentre il
+  puntatore si muove si sposta l'ultima forma calcolata (stessa misura,
+  contorno di base un po' diverso); fermo da 120 ms (`MPREV_REST`) si
+  ricalcola li', ed e' quella esatta. Un calcolo solo anche quando cambia
+  un parametro, la pelle, il seme o la simmetria. La gemella si sposta a
+  specchio (`mirrorDelta`, come in Sposta).
+
+*Con una montagna scelta.* La prima versione la nascondeva (i cursori del
+riquadro sono quelli della scelta, l'anteprima coi valori delle nuove
+poteva confondere); ma dopo aver costruito una montagna, che resta scelta,
+per rivederla si doveva togliere la scelta col destro. Richiesta
+dell'autore: "io la mostrerei anche in quel caso". Ora c'e' anche con una
+scelta: il clic fuori dalla montagna ne comincia una nuova (com'era), coi
+valori delle nuove, ed e' quella che si vede.
+
+Versione 0.2626 (la PR nuova).
+
+*Verifiche:* nel browser (Chromium, grafica emulata), lo strumento montagna
+sulla mappa vuota: puntatore fermo, l'anteprima calcolata li'; mosso di
+150 px, subito la forma spostata, dopo 400 ms ricalcolata nel punto nuovo;
+clic e due Invio: la montagna nasce con la cima nel punto e lo stesso seme
+dell'anteprima, e il seme si rinnova; con la nata scelta, l'anteprima
+c'e' lontano e non c'e' sulla sua cima, e il clic fuori fa nascere la
+seconda col seme dell'anteprima; nessun errore. Foto: la montagna in
+anteprima e quella nata coincidono. `mountains.mjs` ed `editor.mjs` in locale: tutto bene.
+
+### 9.335 La selezione bloccata dopo un edificio distrutto mentre era scelto
+
+Segnalazione dell'autore: "ho paura che ci siano oggetti alleati che, se
+distrutti mentre selezionati, non rilasciano il click del mouse rendendo
+impossibile selezionare qualunque altra cosa, mi e' capitato ieri in
+partita e il sospetto e' questo ma potrebbe anche essere altro".
+
+*Cosa ho trovato nel codice.* Due meccanismi diversi, con lo stesso
+sintomo.
+
+1. *I pulsanti orfani.* Caserma, stalla e castello creano i pulsanti di
+   produzione (`warrior_clicker`... e l'annulla) quando li si sceglie, il
+   centro quelli del civile; li toglie il loro "clic fuori"
+   (`globalLeftPressed`). Distrutto l'edificio mentre era scelto (bruciato,
+   abbattuto), quell'evento non arriva piu': se non c'e' un altro edificio
+   dello stesso tipo (il cui clic fuori li toglieva comunque) i pulsanti
+   restano per sempre, invisibili (li disegnava l'edificio). Sono figli di
+   `clicchero`, e ogni edificio si sceglie solo con
+   `w.number("clicchero") === 0`: da li' in poi *nessun edificio* si
+   sceglie piu' (le unita' si'). In piu' il pulsante orfano in alto mette
+   `sele` a 1 quando il puntatore ci passa sopra. Per il centro il caso e'
+   raro: senza un altro centro la partita di solito finisce.
+2. *`global.sele` che resta acceso.* `sele` diverso da 0 vuol dire "il
+   puntatore e' su un pulsante" (o Ctrl/Alt): il clic sul terreno non
+   deseleziona e il rettangolo di selezione non parte. Un pulsante tolto
+   sotto il puntatore non riceve MouseLeave, e se il suo Destroy non rimette
+   0 il valore resta (lo stesso difetto gia' corretto per i pulsanti di
+   costruzione, §6.1 n.81). Restava in: i pulsanti di comportamento
+   (Aggressivo, Difensivo) quando muore l'ultimo soldato scelto; i
+   pulsanti d'uscita del presidio quando la torre o il castello crollano;
+   il pulsante della porta e i "+" delle mura quando il tratto scelto viene
+   distrutto (o con Esc). Lo sblocca premere e lasciare Ctrl o Alt
+   (`manager.js` rimette 0), ma un giocatore non puo' saperlo.
+
+*Correzione:*
+- `production.js`: un pulsante di produzione (e l'annulla) senza un
+  edificio selezionato del suo tipo se ne va da solo (`ownerSelected`);
+  `buildings.js`: lo stesso per i pulsanti del centro (`centroSelected`).
+  Non dipende da come l'edificio sparisce.
+- `units.js` (comportamento), `walls.js` (porta, "+"): il Destroy rimette
+  `sele` a 0 se il pulsante aveva il puntatore sopra; `ranged.js`: la torre
+  e il castello che crollano col puntatore su un pulsante d'uscita lo
+  rimettono a 0.
+
+*Verifiche:* una prova nuova nel browser, `selstuck.mjs` (nella CI), coi
+clic veri: l'unica caserma scelta e distrutta, poi un clic sulla casa la
+sceglie; lo stesso col castello; un soldato scelto, il puntatore su
+"Aggressivo", il soldato muore: `sele` torna 0 e il rettangolo sceglie un
+civile; una torre con un arciere, il puntatore sull'uscita, la torre
+crolla: `sele` torna 0 e la casa si sceglie. Sul codice di prima la stessa
+prova fallisce in 8 controlli: dopo la caserma restano 3 pulsanti
+invisibili e non si scelgono piu' ne' il castello, ne' la torre, ne' la
+casa; `sele` resta 2 dopo il soldato e 1 dopo la torre. 216 test di unita';
+nel browser anche `garrison.mjs`, `enemygarrison.mjs`, `hover.mjs`,
+`burn.mjs`, `rally.mjs`, `fireorder.mjs`.
+
+### 9.336 La CI della PR: editorbridge.mjs, la causa (un Esc letto in ritardo)
+
+La CI della PR e' caduta di nuovo in `editorbridge.mjs` (come in §9.332):
+la terza strada nasce, il fiume dopo no, e tutte le prove a seguire
+falliscono. Il messaggio messo in §9.332 questa volta dice la causa: a
+ogni clic del fiume `"pts":null,"busy":["confirm"]`, cioe' e' aperta la
+conferma "Salvare le modifiche?", che prende tutti i clic.
+
+*Perche'.* Dopo ogni linea la prova preme Esc per lasciare la linea finita
+(se e' scelta). Esc senza nulla di scelto vuol dire "esci dall'editor", e
+con la mappa cambiata chiede di salvare. Quindi l'Esc e' stato letto dopo
+che la linea non era piu' scelta: la riga dopo della prova (il fiume) la
+toglie con `ed.lsel = null` prima dei suoi clic. Come puo' un Esc arrivare
+cosi' tardi? `syncInput` (§9.199) legge `reads` (quanti passi hanno letto
+l'input), manda il tasto e aspetta che `reads` salga. Ma se un passo
+comincia proprio fra quella lettura e l'arrivo del tasto, `reads` sale
+senza che il tasto sia stato letto: la prova va avanti e il tasto lo legge
+il passo dopo. In CI (grafica emulata) un passo puo' arrivare centinaia di
+ms dopo, oltre i 200 ms di attesa della prova: in tempo per trovare la
+linea gia' lasciata. E' raro (la finestra e' di pochi ms), percio' succede
+ogni tanto e in locale no. In §9.332 la firma era la stessa (tutto fallisce
+dopo il primo fiume); il candidato di allora (`ed.loading`) non c'entrava.
+
+*Correzione* (solo le prove): `syncInput` rilegge `reads` anche dopo
+l'azione e aspetta un passo in piu' di quel numero: un passo cominciato
+dopo che il browser ha consegnato l'evento, che quindi lo legge. Lo stesso
+aiuto e' copiato in dieci prove (`editorbridge`, `editor`, `edbridgemove`,
+`edgarrison`, `edinsert`, `meadows`, `modbridge`, `mountains`, `pausevol`,
+`skcustom`): corretto in tutte. Costa una lettura in piu' per azione.
+
+*Verifiche:* il guasto simulato in una copia della prova (un passo
+iniettato fra la lettura di `reads` e l'Esc, e i passi rallentati a 400
+ms per un attimo): col vecchio `syncInput` la firma della CI, identica
+(`"busy":["confirm"]` agli stessi punti, 1206,106 compreso), col nuovo
+tutto bene. Senza simulazione tutte e dieci le prove passano in locale.
+
+### 9.337 Le mura nuove inclinate (pietra): sprite, motore, costruzione, editor
+
+Richiesta dell'autore, dopo la lunga discussione del 18-19 dicembre (i
+disegni arrivati a piu' riprese: i 12 tratti, le 12 porte da 10 passi, la
+torretta, i montaggi di prova fatti a mano in Photoshop): "ti passo i png
+dei muri, poi procedi all'implementazione completa. Per ora lascia nelle
+mappe le mura legacy, provvedo io a sostituirle tramite l'editor in un
+secondo momento". Le mura vecchie (`mura_ori`, `mura_vert`, `porte`,
+walls.js) restano com'erano, nel gioco e nelle mappe; la palizzata di legno
+viene dopo (non ci sono ancora i disegni).
+
+*Le decisioni prese con l'autore.*
+- Solo le 6 direzioni dei ponti modulari: 15, 45 e 75 gradi a terra (8,8,
+  30 e 65 sullo schermo, isometria vera: y a terra = y x sqrt(3)), in
+  salita e in discesa; niente orizzontali e verticali ("troppo piatte").
+- Due facce per direzione: l'esterna (feritoie, zoccolo, merli davanti) e
+  l'interna (arcate cieche, merli dietro). L'esterna guarda dalla parte
+  opposta al centro della sua parte.
+- Un tratto va da un nodo all'altro, al massimo 640 px a terra (il disegno
+  e' lungo ~700), almeno 110; un tratto piu' corto e' una finestra del
+  disegno lungo, ancorata alla testata vera (in salita la destra, in
+  discesa la sinistra), col taglio sotto l'altro nodo.
+- A ogni nodo una torretta (un disegno solo, presidiabile da un arciere),
+  centrata sull'incrocio degli assi, salvo quando un tratto a 8 gradi parte
+  dalla torretta verso il fondo: allora la torretta "scende" (~21 px a
+  terra) perche' i suoi spigoli laterali stiano sotto la base del muro.
+- L'ordine ai nodi: il tratto che dal nodo viene verso chi guarda sta
+  sopra la torretta, quello che si allontana sotto. Negli incastri obliqui
+  (8 e 65 gradi) nessuno spazio fra muro e torretta: lo spigolo davanti del
+  tratto tocca la faccia della torretta e la parte che cadrebbe dentro non
+  si disegna (ritagliata da tools/28 dalla pianta).
+- Le porte (saracinesca animata, 10 passi) a filo col muro, fra due pezzi
+  senza torretta in mezzo; se il pezzo che resta sarebbe troppo corto la
+  porta si attacca alla torretta.
+- Le ombre staccate dai pezzi (nei render l'ombra e' uniforme, colore 69,
+  73, 55 con alpha ~127) e disegnate in uno strato fra il suolo e gli
+  oggetti: le sovrapposte non si sommano (il massimo, poi un'opacita'
+  sola), ridisegnato a ogni fotogramma (segue la saracinesca).
+- La costruzione: la linea tirata come in Age of Mythology, col costo che
+  cresce con la lunghezza e si vede mentre si tira.
+
+*Gli sprite* (`tools/28_mura.py`, da rifare solo se cambiano i disegni):
+dai fogli in `nuovi/mura/` i 12 tratti senza ombra (`cinta_<n>`, per i
+tratti obliqui anche `cinta_<n>_testa`, la parte tolta, che si disegna
+quando la testata si appoggia a una porta), le loro ombre, le 12 porte a 11
+fotogrammi (il primo le parti ferme, poi solo la saracinesca di ogni passo:
+i pezzi che l'autore aveva spostato negli ultimi fotogrammi rimessi al loro
+posto), la torretta; e la geometria misurata in `game/src/cintageo.js`
+(estremi del piede, testate, angoli, lunghezza delle porte).
+
+*Il motore* (`cinta.js`, `cintadraw.js`, `polymask.js`). Ogni istanza tiene
+la sua forma: la torretta il nodo, il pezzo e la porta gli estremi
+dell'asse e il disegno (`mname`, "p8_est"...). Chi tocca chi lo dicono le
+posizioni (gli estremi coincidono coi nodi), niente riferimenti fra
+istanze: un cantiere che diventa muro, un pezzo distrutto, un caricamento
+non lasciano legami da rifare. Le maschere sono poligoni fatti al volo dalla
+pianta, scritti nel nome della maschera (`~p:...`, polymask.js). Il disegno
+passa da `world.drawExtras`: per ogni pezzo fette verticali con la depth
+del bordo davanti nella loro colonna (come il muro del monastero §9.10 e la
+balaustra dei ponti §9.100), ai nodi la depth del nodo piu' o meno un poco
+secondo la regola sopra. Oggetti: `cinta_muro`, `cinta_torre`,
+`cinta_porta`, i cantieri `cinta_muro_fond` e `cinta_torre_fond`, i nemici
+`enemy_cinta_*` (e quelli del secondo giocatore nella partita a due,
+multiplayer.js ENEMY_EQ).
+- Vita: il pezzo 500 + la lunghezza in px (un pezzo nato dividendone un
+  altro tiene la stessa parte di vita), la torretta 1500, la porta 900.
+- Costo: 0,1 pietra per px a terra e 20 per torretta (una linea di due
+  tratti di 560 e 400 px: 158); la porta 100 oro.
+- La porta si apre (fotogramma 9) quando un alleato le e' vicino e si
+  richiude quando se ne va; i nemici non passano.
+- La torretta si presidia come la torre (ranged.js GARRISON: 1 posto, la
+  bandierina, il pulsante d'uscita).
+
+*Nel gioco* (`cintaplace.js`):
+- "Mura" (tasto S, il pulsante di prima): si tira la linea dal primo clic;
+  la linea si aggancia alla direzione piu' vicina fra le 6 e ai nodi
+  allineati, i tratti oltre 640 px si dividono, il costo si legge mentre si
+  tira. Al rilascio i cantieri (torrette comprese) e i civili scelti al
+  lavoro.
+- "Porta" (tasto Y, il pulsante nuovo in alto): la porta si aggancia al
+  tratto piu' vicino e scorre lungo di esso; al clic il tratto si divide.
+- Su un pezzo selezionato: Q apre lo stesso modo limitato a quel tratto,
+  W fa lo stesso con una torretta a meta' tratto (un cantiere), Canc lo
+  demolisce, clic destro lo fa riparare.
+- (Correzioni trovate provando: il rettangolo di selezione compariva
+  mentre si tirava il muro, `g.multi = 0`; la barra della vita della
+  torretta copriva il "1/1" del presidio.)
+
+*Nell'editor* (`editcinta.js`, editor.js, editmap.js): lo strumento "Mura"
+(tasto 7, fra Montagna e Pennello). Clic: il primo nodo (su una torretta
+esistente: si parte da li'); clic: il nodo dopo, agganciato alle 6
+direzioni come nel gioco; clic destro, Invio o doppio clic: fine; Esc
+annulla, Backspace toglie l'ultimo nodo. Fuori dal disegno: clic su un muro
+lo seleziona (Canc lo cancella), Q su un tratto mette la porta (di nuovo:
+la toglie o la sposta), F gira la faccia del tratto. Le schede "Parte
+rossa" / "Parte blu" del pannello scelgono la parte delle catene nuove e di
+quella scelta; la faccia di partenza guarda via dal centro della parte (o
+dal centro della mappa). Tutto si annulla e si ripete. Nella mappa la voce
+`cinte`: catene `{ side, nodes, faces, gates: [[tratto, centro 0-1]] }`
+(mapfile.js MAP_FEATURES; tools/07 la porta nelle room); `validateMap` la
+controlla (`cleanCinta`: direzioni, lunghezze, una faccia per tratto, al
+massimo una porta per tratto) e in partita diventa torrette, pezzi e porte
+(`spawnCintaFeature`, il blu del nemico). Con 17 pulsanti la colonna
+dell'editor scende a 0,7 (`COL_MIN`, la prova dell'editor aggiornata).
+
+*Non ancora:* la CPU non costruisce le mura nuove; la simmetria
+dell'editor non le copia; per chiudere un giro il nodo deve essere allineato
+a una delle 6 direzioni; la minimappa non le disegna ancora; i salvataggi
+di prima non cambiano (le mura vecchie restano mura vecchie).
+
+*Verifiche:*
+- Nel match un poligono di 12 tratti (tutte le direzioni e facce) con
+  torrette, porte, incastri, la torretta che scende e lo strato delle
+  ombre, confrontato coi montaggi dell'autore.
+- `game/test/browser/cinta.mjs` (nuova, in CI): la linea di due tratti
+  paga 158 pietra e lascia 2 cantieri di muro e 3 di torretta, 4 civili li
+  finiscono; la porta divide il tratto e paga 100 oro, si apre a 9 con un
+  alleato e torna a 0; la torretta a meta' tratto; un arciere la presidia;
+  mura rosse e blu salvate e ricaricate con lo stato identico, 500 passi
+  dopo nessun errore e le maschere tutte risolte.
+- Col mouse vero: S e trascinamento, il pulsante Y e il clic, W su un
+  pezzo scelto.
+- Nell'editor: lo strumento col tasto 7, quattro nodi e Invio, Q (porta),
+  F (faccia), Ctrl+Z / Ctrl+Y; "Prova mappa" su sk_padus con una catena e
+  una porta: in partita 3 pezzi, 3 torrette e 1 porta.
+- `npm test` (217, con la convalida di `cinte` in dvmap.test.mjs),
+  `node tools/24_dvmap.mjs --all --check` (scenari invariati), tools/07 e
+  tools/10.
+- Le prove nel browser vicine (in locale, tutte ok): editor, mountains,
+  meadows, edinsert, edgarrison, editorbridge, edbridgemove, skcustom,
+  edstyles, garrison, enemygarrison, hover, selstuck, hintgap, nocentro,
+  startgate, pausevol, minimap; soak su match, lvl01, lvl03; salvataggi su
+  match e lvl02.
+
+### 9.338 Mura nuove: montagne, fiumi e ponti non le fermavano
+
+Segnalazione dell'autore guardando le foto di §9.337: "vedo mura sopra
+montagne boschi e altri oggetti dove non dovrebbero essere costruibili:
+sono solo prove o c'e' ancora questo bug da risolvere?". In parte erano
+prove: il poligono di 12 tratti era messo con l'aiuto di prova
+(`__game.cinta.spawn`, nessun controllo) e la catena di "Prova mappa"
+veniva dall'editor, che non controllava nulla. Ma un difetto vero c'era
+anche nel gioco.
+
+*Nel gioco.* La linea tirata (`cintaplace.js chainFree`) provava la pianta
+dei pezzi e delle torrette con `placeFree`. Per gli oggetti solidi
+funzionava (alberi, rocce, miniere, edifici bloccano). Il terreno invece
+(`terrainBlocks`: l'acqua dei fiumi, le montagne del generatore, i ponti
+modulari) lo guarda solo per le unita' e per i fantasmi degli edifici
+(`stopsAtWater`), e per le unita' solo ai piedi: l'istanza finta della prova
+non e' ne' l'una ne' l'altra cosa, quindi le mura passavano sopra montagne,
+fiumi e ponti. Provato su sk_padus: 30 punti di montagna o di fiume su 30
+dati per costruibili, e cosi' i ponti modulari.
+
+*Correzione.* `cintaterra.js` (nuovo): il terreno vietato alle mura
+(`wallBlocked`: l'acqua dei fiumi anche sotto i ponti, cosi' un muro non
+chiude un ponte; le montagne; la sagoma dei ponti modulari, rampe
+comprese), provato su tutta la pianta di ogni pezzo (file lungo l'asse ogni
+8 px, le celle dell'acqua e delle montagne) e di ogni torretta nuova.
+`chainFree` lo guarda prima degli oggetti; il terreno si calcola una volta
+quando si comincia a tirare la linea. L'anteprima diventa rossa e il
+rilascio non costruisce, come con un albero. Porte e torrette a meta'
+tratto si mettono su mura che ci sono gia': non cambiano.
+
+*Nell'editor.* Lo strumento "Mura" non controllava niente. Ora, con la
+stessa prova del gioco (`editcinta.js underChain`):
+- su fiumi, montagne e ponti l'anteprima del tratto diventa rossa e il clic
+  non aggiunge il nodo ("Le mura non vanno su fiumi, montagne o ponti.");
+- lo stesso sopra un oggetto solido che non sia un albero (edifici, rocce,
+  miniere, le mura vecchie): "C'e' qualcosa sulla strada delle mura.";
+- gli alberi sotto i pezzi e le torrette nuove la catena finita li toglie,
+  come il fiume toglie quelli nell'acqua (§9.204): nello stesso passo da
+  annullare, con l'avviso "Alberi tolti sotto le mura: n".
+Le catene gia' nella mappa non si ricontrollano.
+
+*Verifiche:*
+- sk_padus, nel gioco: prima 30 su 30 punti di montagna o fiume liberi,
+  dopo 0; i ponti modulari prima liberi, dopo no; alberi, rocce, miniere,
+  centri bloccano come prima.
+- `game/test/browser/cinta.mjs`: il controllo nuovo "terreno" (nel match 20
+  punti di montagna o fiume, nessuno costruibile; l'erba libera si').
+- Nell'editor (sk_padus, mouse vero): un tratto dentro un bosco toglie 8
+  alberi, Ctrl+Z rimette alberi e muro insieme; sul fiume col ponte
+  l'anteprima rossa, l'avviso e il clic rifiutato.
+- `npm test` (217); nel browser editor, editorbridge, modbridge.
+
+### 9.339 Editor: la strada che attraversa le mura apre una porta
+
+Richiesta dell'autore: "Aggiungiamo una cosa simpatica nell'editor: quando
+con lo strumento polilinea del sentiero o della strada vengono attraversate
+mura si crea una porta in quel punto". Come i ponti automatici dove una
+strada passa un fiume (§9.255), al momento in cui la strada o il sentiero
+finiti entrano nella mappa, nello stesso passo da annullare.
+
+- *Mura nuove* (`editcinta.js roadGates`): per ogni tratto che una strada
+  nuova incrocia (l'asse del tratto contro i segmenti della polilinea), una
+  porta col centro nel punto d'incrocio; vicino a una torretta va al giunto
+  come con la Q (§9.337: il pezzo accanto non resta troppo corto). Una porta
+  per tratto: un tratto che ne ha gia' una, o troppo corto per averne,
+  resta com'e'.
+- *Mura vecchie*, finche' sono nelle mappe: i pezzi (`mura_ori`,
+  `mura_vert`) che la strada tocca (la polilinea provata ogni 8 px sulle
+  maschere) diventano porte, come con la Q (GATE_SWAP); non quelli che
+  escono dalla mappa (§9.317).
+- Con la simmetria la strada gemella fa le sue porte.
+- L'avviso "Porte aggiunte: n". Il fiume non fa porte; disegnare mura
+  sopra una strada che c'e' gia' non le fa (solo la strada nuova).
+
+*Verifiche:*
+- `dvmap.test.mjs`: la porta a meta' del tratto dove la strada lo taglia a
+  meta' (t = 0,5 dal nodo in basso), due tratti tagliati due porte, niente
+  sul tratto con gia' una porta o con la strada che non tocca.
+- Nell'editor col mouse vero: due tratti di mura nuove e un pezzo di mura
+  vecchie, un sentiero che li attraversa tutti: due porte nei punti
+  d'incrocio (0,554 e 0,783), il pezzo vecchio diventato `porta_ori`,
+  l'avviso "Porte aggiunte: 3"; Ctrl+Z toglie il sentiero e le tre porte
+  insieme.
+- `npm test` (218); nel browser editorbridge ed editor.
+
+### 9.340 Editor: la simmetria dello strumento "Mura"
+
+Richiesta dell'autore ("La simmetria per la creazione di mura funziona gia'
+o ancora e' da implementare?"; poi, sulla mia proposta: "Si tutto
+giusto, implementale pure cosi'"). In §9.337 lo strumento "Mura" non aveva
+la simmetria.
+
+*Come va.* La riga della simmetria (§9.186) anche nel riquadro delle mura,
+con le stesse quattro modalita'. Le tre simmetrie dell'editor (orizzontale,
+verticale, diagonale: mezzo giro) mandano ognuna delle 6 direzioni delle
+mura in un'altra delle 6, quindi la gemella si costruisce sempre (passa
+`cleanCinta`). `editcinta.js mirrorChain` fa la gemella: i nodi
+specchiati, l'altra parte; le facce: con lo specchio orizzontale chi guarda
+vede la stessa faccia, col verticale e la diagonale l'altra (est <-> int);
+le porte allo stesso punto specchiato (t dal nodo in basso, che col
+verticale diventa quello in alto). Una catena gemella di se stessa (sull'asse)
+non ne ha. `twinChain` trova la gemella gia' nella mappa (nodi specchiati
+entro 2 px, nello stesso ordine o al contrario).
+- Disegnando: l'anteprima e i nodi della gemella; un nodo che manderebbe la
+  gemella su fiumi, montagne, ponti o un oggetto solido si rifiuta come per
+  la catena (§9.338).
+- Finita: la catena e la gemella nello stesso passo da annullare; le facce
+  di ognuna dal centro della sua parte (come proposto); gli alberi sotto
+  tutte e due tolti.
+- Con la simmetria accesa, Q (porta), F (faccia), Canc e la scheda della
+  parte valgono anche sulla gemella: la porta specchiata sul tratto gemello
+  (o via), la faccia del tratto gemello girata, la gemella cancellata,
+  l'altra parte alla gemella.
+- La strada che attraversa le mura (§9.339) ha gia' la sua gemella, che fa
+  le sue porte.
+- Le istruzioni del riquadro accorciate a due righe (sotto c'e' la riga
+  della simmetria). E `CINTA_HINTS` torna esportato: in §9.338 l'`export`
+  era finito, staccato, sulla riga dopo.
+
+*Verifiche:*
+- `dvmap.test.mjs`: per le tre simmetrie la gemella blu passa
+  `cleanCinta`, le facce come sopra, il centro della porta specchiato entro
+  1 px; `twinChain` la trova anche coi nodi al contrario (tratto 0 -> 1);
+  niente gemella con la simmetria spenta o per la catena sull'asse.
+- Nell'editor col mouse vero (mappa vuota, simmetria orizzontale scelta col
+  clic sulla riga): tre nodi e Invio, la catena rossa e la gemella blu
+  specchiata; Q sul primo tratto e F sul secondo cambiano anche la
+  gemella; la scheda "Parte blu" sulla scelta la fa blu e la gemella rossa;
+  Canc le toglie tutte e due, Ctrl+Z le rimette.
+- `npm test` (219); nel browser editor, mountains, edinsert.
+
+### 9.341 Editor, "Mura": la parte coi pallini, come in Inserisci
+
+Richiesta dell'autore: "Invece che le scritte Red side e l'equivalente blu
+usa i pallini come facciamo per lo strumento inserisci oggetto". Le due
+schede "Parte rossa" / "Parte blu" del riquadro delle mura (§9.337) sono
+diventate l'interruttore di Inserisci (§9.195): il riquadrino bianco a
+sinistra coi due pallini uno sopra l'altro, la parte scelta piena, l'altra
+attenuata, stesse misure (`cintaLayout` come `paletteLayout side`); i
+comandi accanto. Il clic su un pallino fa quello che facevano le schede
+(la parte delle catene nuove e di quella scelta, con la gemella, §9.340).
+I nodi delle catene sulla mappa prendono gli stessi colori dei pallini
+(`SIDE_COLOUR`). Tolti i testi "Red side" / "Blue side", che non servono
+piu'.
+
+*Verifiche:* nell'editor col mouse vero il pallino blu e poi il rosso
+cambiano la parte (blue, red), nessun errore; la foto del riquadro;
+`npm test` (219, i18n compreso); nel browser editor.
+
+### 9.342 In gioco: F gira la faccia del muro che si tira
+
+Richiesta dell'autore: "In game: anche li' sarebbe figo mettere un tasto
+per far vedere la faccia opposta sul muro che si sta piazzando in quel
+momento". Mentre si tira la linea delle mura (S, §9.337), F passa tutti i
+tratti all'altra faccia (est <-> int); resta cosi' finche' non si ripreme,
+anche continuando col Maiusc. Il riquadro in basso lo dice ("F: l'altra
+faccia").
+- F e' gia' il tasto della stalla: provato, mentre si tirava il muro la
+  stalla prendeva il posto della linea. Ora, solo mentre si tira, il
+  pulsante della stalla non risponde a F (buildings.js); prima di premere
+  il mouse F resta la stalla come per gli altri edifici. Stesso tasto
+  dell'editor (F gira la faccia, §9.337).
+- Trovato provando: mentre si tirava la linea il riquadro del pulsante
+  "Mura" ("20+") copriva quello della linea (cintaplace.js), quindi il
+  costo che cresce con la lunghezza, voluto dall'autore, non si vedeva.
+  Mentre si tira, ora il riquadro e' solo quello della linea.
+
+*Verifiche:* nel match col mouse vero (S, trascinamento, F): le facce da
+est a int, nessun fantasma della stalla, al rilascio due cantieri `p8_int`;
+il riquadro col costo (142) e "F: l'altra faccia". `npm test` (219); nel
+browser cinta, hintgap, hover, selstuck.
+
+### 9.343 Editor, "Mura": il pulsante della porta, con l'anteprima
+
+Richiesta dell'autore: "mettiamo un pulsante fisico porta nella schermata
+delle mura richiamabile con q e mettiamo l'anteprima. Per cancellare la
+porta bisogna selezionarla e premere canc e il tratto diventa un muro come
+prima". Prima (§9.337) Q metteva, spostava o toglieva la porta sul tratto
+sotto il puntatore, senza vedere prima dove cadeva.
+- Nel riquadro delle mura, fra i pallini della parte e i comandi, il
+  pulsante con l'icona della porta (`cintaLayout gate`; suggerimento
+  "Porta (Q)"). Il pulsante o Q accendono il modo porta (il pulsante
+  diventa chiaro); si spegne con Esc, col destro, o col pulsante o Q di
+  nuovo.
+- Col modo porta acceso, sul tratto piu' vicino al puntatore si vedono le
+  mura come saranno: la porta vera col centro sotto il puntatore (dove la
+  mette `gatePlan`: attaccata alla torretta se il pezzo accanto resterebbe
+  troppo corto) e il suo segno bianco sull'asse; con la simmetria anche la
+  gemella (§9.340). Le mura della mappa si ridisegnano con la porta
+  (`scene.cintaSwap`, ombre comprese), rifatte solo quando il punto
+  cambia. Un tratto troppo corto si colora di rosso e il clic lo dice.
+- Il clic mette la porta, o la sposta se il tratto ne ha gia' una (una
+  per tratto); il modo resta acceso per metterne altre.
+- La porta non si toglie piu' con Q: un clic sulla porta la sceglie (il
+  suo tratto d'asse evidenziato), Canc la toglie e il tratto torna muro,
+  con la gemella; Esc lascia la porta scelta. `toggleGate` diventa
+  `placeGate` (mette o sposta, mai toglie: lo usa anche roadGates,
+  §9.339), con `gateEnds` e `gateAt` (editcinta.js).
+- Testo del riquadro accorciato (due righe anche in tedesco), nuovi i
+  testi del modo porta e della porta scelta, nelle sei lingue.
+
+*Verifiche:* nell'editor col mouse vero, simmetria orizzontale, una catena
+di due tratti: il pulsante accende il modo; col puntatore a un terzo del
+primo tratto l'anteprima c'e' e la mappa non cambia; il clic mette la
+porta sui due lati (attaccata alla torretta), un altro clic la sposta;
+Esc e destro spengono, Q riaccende; clic sulla porta: scelta; Canc la
+toglie dalle due catene, che restano; Ctrl+Z la rimette. Nessun errore.
+`npm test` (220, con placeGate/gateAt/gateEnds); nel browser editor,
+cinta, edinsert, hintgap.
+
+### 9.344 Editor: il pulsante della porta nella riga della simmetria, le mura sotto Inserisci
+
+Richiesta dell'autore: "il tasto porta mettilo a fianco a quelli della
+simmetria cosi' ottimizziamo lo spazio, dagli lo stesso stile grafico
+glass (come fatto ad esempio col dado per il randomizer delle case). Metti
+lo strumento mura sotto inserisci oggetto".
+- Il pulsante della porta (§9.343) sta in fondo alla riga della simmetria,
+  dove in Inserisci c'e' il dado (`cintaLayout gate` = `diceLayout`), e ha
+  lo stile del dado: pillola chiara di vetro con l'icona scura, scura con
+  l'icona bianca quando il modo porta e' acceso. Il testo dei comandi
+  torna largo, subito dopo i pallini della parte.
+- L'icona: quella della porta del gioco e' nera (non si schiarisce con la
+  tinta), quindi c'e' `ico_ed_gate`, la stessa bianca piena
+  (`nuovi/sprites/ed_porta.png`, fatta da `nuovi/nitide/ico_gate.png`
+  portando l'alpha al massimo), derivata e nitida come il dado
+  (nuovi.json); l'editor la tinge.
+- Nella colonna degli strumenti "Mura" scende sotto "Inserisci", prima
+  della gomma (`TOOLS`); il tasto resta il 7.
+
+*Verifiche:* atlas rifatto (`tools/05_atlas.py`); nell'editor col mouse
+vero il pulsante accende e spegne il modo porta, foto del pulsante spento
+e acceso e della colonna; la prova del §9.343 di nuovo tutta uguale.
+`npm test` (220; le icone nitide ora 69); nel browser editor, edinsert,
+cinta, mountains, edstyles.
+
+### 9.345 Mura: la saracinesca si apre in anticipo per chi le va incontro
+
+Domanda dell'autore: "animazione di apertura del cancello: se si sta
+chiudendo e altre unita' ci passano sotto si riapre dal punto a cui e'
+giusto? e' fluida in generale?". Provato in partita, passo per passo:
+- Si riapre dal punto giusto: la saracinesca va sempre di un fotogramma
+  alla volta verso aperta o chiusa (scesa a 3, risale 3 -> 4 -> ... -> 9).
+  Fluida: 10 fotogrammi, uno ogni 3 passi (20 al secondo), mezzo secondo
+  per salire. La rete delle mura rifatta a ogni fotogramma della porta
+  costa ~1 ms con 440 pezzi (8 al massimo, su SwiftShader).
+- Il difetto: la porta guardava le unita' a 40 px. Il civile la trovava
+  aperta, il cavaliere (piu' veloce) ci passava sotto a due terzi
+  (fotogramma 6 di 9).
+
+Proposto e approvato ("si va bene proviamo cosi'"): ogni 6 passi la porta
+guarda le unita' della sua parte entro 300 px; vicine (40 px) la aprono
+come prima; le altre la aprono se, col moto degli ultimi 6 passi
+(`i.seen`: dove erano), arrivano a 45 px dalla linea della porta, dentro
+la sua luce, entro 36 passi (27 di salita, 6 di sguardo, 3 di
+fotogramma). Ferme, o lungo il muro, non contano: le guardie accanto non
+la tengono aperta. Vale anche per le porte del nemico (stessa
+`gateStep`). Il primo tentativo (arrivare alla linea entro 33 passi) non
+cambiava niente: il cavaliere era gia' entro 40 px dalla maschera prima.
+
+*Verifiche:* il cavaliere da 300 px trova la porta tutta su (9) a 55 px
+dalla linea, prima a -1 (cioe' gia' sotto); il civile come prima (9 a
+~50 px). La riapertura a meta' chiusura uguale. Nella prova cinta.mjs il
+cavaliere al galoppo: fotogramma 9 a 50 px dalla linea (con il codice di
+prima 3: la prova fallisce). Un video per l'autore (fotogrammi del gioco
+uno ogni 2 passi, 30 al secondo: tempo vero) con civile, cavaliere, 4
+fanti e una porta che si richiude mentre arriva un altro. `npm test`
+(220); nel browser cinta, enemygarrison.
+
+### 9.346 I pulsanti nuovi di mura, porta e palizzata; il segnaposto della palizzata
+
+Richiesta dell'autore (con tre disegni: muro coi merli, saracinesca,
+palizzata a cinque pali): "ti giro i nuovi pulsanti per mura, porta e
+palizzata che prevederemo. Inserisci gia' il placeholder del pulsante
+palizzata in partita, nell'editor invece facciamo un secondo switch
+vicino a quello rosso/blu per muro in pietra/palizzata in legno".
+- I disegni (neri, 1254 px) ritagliati e ridotti a 512 px in
+  `nuovi/sprites/ico_muro_autore.png`, `ico_porta_autore.png`,
+  `ico_palizzata_autore.png`. Come le icone degli edifici dell'autore
+  (§9.229): `ico_mura` e `ico_gate` derivate da questi al posto di quelle
+  del progetto (`sostituisce`: nere al 70%, 56 px nella tela 63 x 65,
+  nitide), quindi cambiano i pulsanti Mura (S) e Porta (Y) e i riquadri di
+  mura e porte, anche quelle vecchie; `ico_palizzata` nuova. Per l'editor
+  le stesse bianche: `ico_ed_gate` (il pulsante della porta, §9.344: ora
+  la saracinesca dell'autore; via `ed_porta.png`), `ico_ed_muro`,
+  `ico_ed_palizzata`. Icone nitide: 73.
+- In partita il pulsante della palizzata sotto quello della porta (la
+  seconda fila torna di sei; nessun tasto, H resta quello dei
+  suggerimenti): un segnaposto,
+  attenuato come i pulsanti che non si possono pagare; col puntatore sopra
+  il riquadro "Palizzata / Muro di legno: costa meno e si costruisce
+  prima, ma e' piu' debole e brucia. / Prossimamente"; il clic non fa
+  niente (`palizzata_clicker`, cintaplace.js).
+- Nell'editor, accanto ai pallini della parte, l'interruttore del
+  materiale: il muro sopra, la palizzata sotto, lo scelto pieno, l'altro
+  attenuato (suggerimento col nome). La palizzata si sceglie ma non si
+  disegna ancora: lo dicono un avviso e la riga in alto ("Palizzata di
+  legno: prossimamente"), e il clic sulla mappa per una catena nuova lo
+  rifiuta; scegliere, porte e facce delle mura di pietra vanno come prima.
+
+*Verifiche:* atlas rifatto (`tools/05_atlas.py`, `tools/07_scene.py`);
+nel match con un civile scelto i pulsanti nuovi (porta, mura) e la
+palizzata attenuata col suo riquadro, il clic non crea niente; nell'editor
+l'interruttore col mouse vero: legno (avviso, niente catena), pietra (la
+catena parte). `npm test` (220; icone nitide 73); nel browser editor,
+cinta, hintgap, hover, selstuck, edinsert, garrison, nocentro. Il rapporto ui.mjs
+(non nella CI) segnala che nel match, a 1280 px, i pulsanti della porta
+(da §9.337) e ora della palizzata coprono il riquadro degli obiettivi in
+alto a destra: detto all'autore.
+
+### 9.347 Il riquadro degli obiettivi si chiude in un pulsante
+
+*Richiesta:* "Facciamo un riquadro obiettivi collassabile in un pulsante,
+on gli obiettivi si vedono estesi, off si vede solo il pulsante che rimane
+in alto a destra. Quando sono estesi ovviamente il pulsante è nascosto ed è
+cliccabile per collassaela tutta la finestra".
+
+*Fatto:*
+- Da chiuso (`g.obj` diverso da 1, come col tasto O) resta in alto a
+  destra, accanto alla pausa, un pulsante bianco arrotondato con la
+  bandiera (`ico_bandiera`); da aperto il pulsante non c'e' e il riquadro
+  intero e' il pulsante: un clic ovunque sopra lo chiude, un clic sul
+  pulsante lo riapre (suono "clic"). Col puntatore sopra, riquadro e
+  pulsante si schiariscono un po'. Quando cambia un obiettivo (il suono
+  dell'obiettivo) il pulsante chiuso pulsa per 5 secondi, cosi' non si
+  perde la notizia (`OBJ_BTN`, `objectiveRect`, endgame.js; `dsin`).
+- Il clic sul riquadro o sul pulsante non va al mondo sotto, come per la
+  minimappa (app.js): non si scelgono unita' ne' si annulla la selezione.
+  I pulsanti di costruzione disegnati sopra il riquadro aperto (porta e
+  palizzata, a 1280 px) vincono: si guarda la geometria dei loro cerchi
+  (`clickerAt`, civilians.js), perche' l'hover delle istanze sotto il
+  riquadro e' spento.
+- Lo stato e' dell'interfaccia di chi guarda (`obj` e' gia' tra
+  `UI_GLOBALS`, snapshot.js), non della partita in passo.
+- Corretto §9.346: la palizzata non ha tasto; H resta quello dei
+  suggerimenti.
+
+*Verifiche:* nel browser (mouse vero, 1280 x 720) con un civile scelto:
+clic sul riquadro aperto -> chiuso, il civile resta scelto; clic sul
+pulsante -> aperto; clic sul pulsante della porta sopra il riquadro -> parte
+la porta a scorrimento e il riquadro resta aperto; O apre e chiude ancora;
+nessun errore. `npm test` (220); nel browser hintgap, hover, selstuck,
+cinta.
+
+### 9.348 La bandiera sulle torrette presidiate, anche del nemico
+
+*Richiesta:* "Come facciamo a differenziare le mura dei due giocatori? Le
+bandierine pensavo di tenerle per le torrette presidiate, ma magari
+possiamo tenerle sulle mura?" Proposte (bandierine piccole sui merli,
+stendardo sulle torrette presidiate, scudo sopra la porta, drappi sulla
+faccia); l'autore: "No perché ho paura che anche le linee si rimpiccioliscano
+e si perda la coerenza grafica, ora ci ragiono, intanto implementiamo le
+bandiere sulle torrette presidiate".
+
+*Fatto:*
+- La torretta del giocatore aveva gia' la bandiera rossa col suo arciere
+  dentro (§9.337: `GARRISON.cinta_torre`, ranged.js, la rflag a 140 px
+  sopra il nodo, quella della torre); controllata nel gioco: l'asta
+  poggia sul tetto della torretta. Nella partita a due quella del blu
+  diventa azzurra da sola (p2sprites.js, rflag -> bflag).
+- Le torrette nemiche (`enemy_cinta_torre`) non si presidiavano: ora come
+  la torre nemica (§9.80, enemygarrison.js) con un posto, vuote
+  all'inizio; l'AI del presidio chiama un arciere nemico vicino (in pace
+  riempie una torretta vuota, con una minaccia tutti i posti liberi), che
+  tira una freccia ogni 50 passi ed esce sotto il 25% della vita. Con
+  l'arciere dentro la bandiera azzurra (`flag_b`) allo stesso posto della
+  rossa, ma solo a torretta gia' vista: prima direbbe nella nebbia dov'e'.
+  Selezionata, la torretta nemica mostra "n/1" come quella del giocatore.
+- Le mura restano senza segno della parte: l'autore ci pensa.
+
+*Verifiche:* cinta.mjs ora guarda anche la bandiera rossa della torretta
+presidiata e, sulla torretta nemica, che un arciere nemico vicino entri
+(150 passi), che la bandiera non ci sia a torretta non vista e ci sia a
+torretta vista, e che vada giu' quando l'arciere esce; salvataggio e
+caricamento identici. `npm test` (220); nel browser cinta, enemygarrison,
+garrison, selstuck.
+
+### 9.349 Le mura nuove nella minimappa: onda quadra la pietra, dritta la palizzata
+
+*Richiesta:* "Nella minimappa come vengono rappresentate le nuove mura? Solo
+con una linea?" Non c'erano proprio: i pezzi delle mura nuove (cinta.js)
+non hanno sprite (`sprite_index` null, le disegna la rete) e la minimappa
+salta gli edifici senza sprite; disegnava a linee solo le mura vecchie
+(`mura_*`, `porta_*`). Proposta una linea per tratto, un quadratino per le
+torrette, la porta come interruzione; l'autore: "Secondo me possiamo tenere
+una linea tipo grecata per le mura in pietra e dritta per quelle in legno",
+poi "Si farei l'onda simmetrica con i denti uguale da entrambe le parti come
+il passo dei merli. Le porte le rappresenterei col simbolo della porta come
+facciamo con gli altri edifici". (Al "No però aspetta quello è il simbolo
+vecchio della porta": l'icona della minimappa viene dalla saracinesca
+dell'autore, §9.346, perche' 05_atlas.py prende le sagome delle icone
+sostituite dal disegno nuovo, `nuovi.replaced`, §9.229; la porta a battenti
+vecchia era solo l'immagine del progetto aperta per controllo.)
+
+*Fatto:* minimap.js `drawCinta` (manager.js la chiama prima degli altri
+edifici; nel giro degli edifici i pezzi delle mura nuove si saltano):
+- i tratti di pietra un'onda quadra centrata sull'asse (`wallWave`): denti
+  larghi quanto i vuoti e alti quanto larghi, 3 px della minimappa
+  (`MM.wallTooth`) a ogni zoom, alternati sopra e sotto; il loro numero
+  arrotondato perche' ogni tratto cominci e finisca sull'asse, alla
+  torretta. Spessore 1 px coi capi quadri (niente buchi agli angoli);
+- la palizzata di legno una linea dritta: quando ci sara' (ora e' un
+  segnaposto, §9.346), il pezzo dira' il materiale in `mat: "legno"`, come
+  l'interruttore dell'editor (`isWoodWall`);
+- le torrette il rombo della loro base (turretFoot) in scala, almeno 2 px
+  di mezza larghezza (`MM.turretMin`); le porte l'icona `mm_gate` (la
+  saracinesca, in tools/05_atlas.py `MM_ICONS`), grande come le altre
+  icone degli edifici; torrette e porte sopra i tratti;
+- i colori come gli altri edifici: la parte (marroni i tuoi, blu i nemici;
+  nella partita a due dalla parte di chi guarda), bianchi i tuoi
+  selezionati, i cantieri piu' trasparenti, i nemici solo se gia' visti;
+- tagliate lungo il bordo arrotondato della minimappa come le mura vecchie
+  (§9.266), ma in ogni direzione: `clipSegRR` (la figura e' convessa: la
+  parte dentro e' un tratto solo, cercato a campioni e chiuso per
+  bisezione).
+
+*Verifiche:* minimap.test.mjs: l'onda (simmetrica, denti larghi quanto i
+vuoti, dall'asse all'asse, anche in diagonale), la palizzata dritta, il
+taglio obliquo (uguale a clipWallRR sulle dritte, sull'angolo i capi sulla
+curva) e il disegno con una draw finta (pietra a onda, legno una linea,
+cantiere trasparente, nemico non visto assente, torretta selezionata
+bianca, porta `mm_gate`, torrette sopra i tratti). `npm test` (221); nel
+browser minimap e cinta; una schermata con una cinta rossa e una blu, con
+le porte.
+
+### 9.350 La greca delle mura nella minimappa a passo piu' largo
+
+*Richiesta:* "secondo me pero' il passo della greca in direzione parallela al
+muro e' molto fitto e il disegno si intuisce poco, facciamo una prova con
+passo piu' largo, quindi piu' spazio tra un segmento perpendicolare e
+l'altro".
+
+*Fatto:* il passo lungo il muro separato dall'altezza dei denti
+(minimap.js `MM.wallStep`, `wallWave(..., tooth, step)`): denti e vuoti
+lunghi 6 px della minimappa (erano 3, quanto alti), alti sempre 3 px. Un
+confronto nel gioco fra 3, 5, 6 e 8 px (alla scala piu' vicina, 12; il passo
+e' in px della minimappa, uguale a ogni zoom): 6 il primo dove i merli si
+leggono senza che la linea si sfilacci; con 8 i denti si perdono lungo il
+tratto.
+
+*Verifiche:* minimap.test.mjs anche col passo separato (5 denti da 6 px alti
+3 su 30 px); `npm test`.
+
+### 9.351 Le torri piu' grandi nella minimappa
+
+*Richiesta:* "Gia' che stavo guardando la minimappa: le torri (non quelle
+delle mura) sarebbero da disegnare piu' grandi".
+
+*Fatto:* le icone della minimappa sono grandi quanto l'impronta
+dell'edificio in scala, fra 7 e 22 px (`MM.build`), misurata sul lato
+lungo dell'icona; la torre ha un'impronta piccola (107 px, una casa nemica
+211) e un'icona alta e stretta (23 x 32), cosi' veniva meno della meta' di
+una casa. Ora un fattore per icona (minimap.js `MM.buildK`), per la torre
+1,6 (anche il suo cantiere; non le rovine, che hanno la loro icona): un
+confronto nel gioco fra 1, 1,6 e 2, alla scala di partenza (30) e alla piu'
+vicina (12), con 1,6 la torre alta piu' o meno quanto una casa; con 2 piu'
+grande della caserma accanto.
+
+*Verifiche:* minimap.test.mjs (la torre 1,6 volte una casa della stessa
+impronta, le rovine no); `npm test`.
+
+### 9.352 Gli obiettivi chiusi in partenza sugli schermi stretti; la bandiera del pulsante
+
+*Richiesta:* "La bandiera che hai usato per il tasto obiettivi collassato:
+avevamo un altro sprite fatto meglio di una bandiera vero? Mi pare fosse
+nelle impostazioni della schermaglia. Altra cosa: se il gioco ha una
+risoluzione tale per cui ci sia un overlap tra obiettivi e pulsanti a
+sinistra facciamo che di default parte gia' collassato".
+
+*La bandiera:* nelle impostazioni della schermaglia la bandiera era la
+stessa del pulsante (`ico_bandiera`, la tregua), sostituita dalla colomba in
+§9.131; fra i disegni dell'autore (nuovi/) non ci sono bandiere. Le altre
+del gioco sono la bandierina del punto di raccolta e del presidio (`rflag`,
+`bflag`: a colori, animate), che l'editor usa per le partenze (§9.196).
+Mandato il confronto all'autore: "si va bene usa questa qua intanto", il
+pulsante tiene `ico_bandiera` per ora.
+
+*Fatto:* il riquadro aperto va da W-520 a sinistra e i pulsanti in alto a
+sinistra (costruzione, produzione, comportamento) arrivano a 770 px
+(`TOP_BUTTONS_RIGHT`, §9.27): sotto 1290 px di larghezza si toccano (anche a
+1280). Su questi schermi la partita comincia col riquadro chiuso nel suo
+pulsante (endgame.js `objOverlaps`, nel Create di objective_button: nella
+campagna e nella schermaglia, che ora mette g.obj = 1 prima di crearlo). La
+vista prende la sua misura dopo la room (app.js resize), quindi si guarda la
+larghezza della finestra, la stessa. g.obj e' dell'interfaccia (UI_GLOBALS):
+nella partita a due ognuno ha il suo. Aprirlo resta possibile (pulsante, O,
+pausa).
+
+*Verifiche:* nel browser match e lvl03: a 1280 chiuso, a 1300, 1600 e 1920
+aperto; `npm test` (222); hintgap e pausevol. (ui.mjs fallisce per le
+sovrapposizioni dei testi dei crediti anche senza questa modifica: non
+nella CI.)
+
+### 9.353 Le mura nuove: stendardi delle due parti, danni, rovine e cantieri disegnati
+
+*Richiesta:* "ti passo uno zip con degli sprites per il lavoro sulle mura.
+Nello specifico: torretta, con variante per giocatore blu (quella col
+"cappello") + due varianti di rovina per ogni colore (da attivare con meno
+del 50% degli HP), + sprite di cantiere (validi per entrambi i giocatori) in
+due step + quello finale; mura con stendardi del giocatore rosso e blu, da
+dietro rimangono uguali per entrambi i giocatori; mura danneggiate in due
+step (tra 30% e 60% di HP e meno del 30% di HP), cantiere delle mura e della
+porta, anche in questo caso valido per entrambi i giocatori. Per la porta
+niente sprite di danneggiamenti [...] Analizzali e dimmi se hai dubbi, poi
+procedi all'implementazione in game". (Il primo zip era sbagliato, schermate
+sull'erba; il secondo, `mura_rovine_e_cantieri.zip`, gli stessi disegni con
+la trasparenza: 32 fogli 1492x865 in `nuovi/mura/varianti/`.)
+
+*Dubbi chiesti e risposte dell'autore:* le due rovine della torretta sono
+"varianti alternative" (ogni torretta sotto il 50% ne usa una, scelta una
+volta e sempre la stessa); i cantieri "un disegno per terzo" (c1 fino a un
+terzo della costruzione, c2 fino a due terzi, c3 fino alla fine; niente
+piu' fantasma trasparente e crescita dal basso); la porta "cantiere, varco
+chiuso" (messa sul tratto diventa un cantiere che i civili costruiscono, il
+varco chiuso come un muro finche' non e' finita).
+
+*Gli sprite* (`tools/29_varianti.py`, da rifare dopo ogni 28_mura.py, che
+riscrive le voci `cinta_*` di nuovi.json): ogni pezzo dei fogli si divide
+(componenti, poi raggruppamento per distanza fino al numero atteso; le
+briciole staccate e un pezzo d'altro oggetto sul bordo di `mura_2a2` via),
+si riconosce (la direzione dalla pendenza del piede) e si mette nella tela
+dello sprite che c'e' gia', cosi' il motore lo disegna con la stessa
+geometria:
+- stendardi, danni, torrette: sulla sagoma dello sprite di prima
+  (correlazione delle maschere e IoU 0,96-0,99);
+- cantieri dei tratti e delle torrette: sul piede (il profilo in basso).
+  Controllato: nelle facce interne i blocchetti davanti al muro basso sono
+  le basi delle lesene, il piede vero (allineando solo il muro, finiva 20 px
+  troppo in basso). Fra i tre stadi di un foglio lo spostamento e' lo
+  stesso su tutti i pezzi entro 2-3 px (la stessa camera). Nei fogli 2a e 3a
+  i tratti a 65 gradi sono uno esterno e uno interno: la faccia la sceglie
+  il piede (0,5-0,9 contro 3-4);
+- cantieri delle porte: nei fogli a3 i 12 pezzi abbinati alle 12 porte uno a
+  uno (foglio 1 interne tranne la -65, foglio 2 esterne tranne la -65, come
+  i tratti; controllato a occhio sul basamento delle facce esterne); la
+  sagoma senza merli e saracinesca le metteva ~30 px in alto lungo i
+  pilastri: tutte sul piede. I fogli a1 e a2 sono l'a3 spostato in blocco:
+  lo scarto dal piede mediano sui 6 pezzi (a1 ~74 px, uguale su tutti
+  entro 4 px; a2 0-1 px).
+Le ombre nuove: dei cantieri (tratti, porte, torrette) e delle rovine;
+stendardi e danni usano quelle di prima.
+
+*Nel gioco* (cintadraw.js `turretLook`, `pieceLook`): la parte dagli
+oggetti (enemy_ e p2_ blu, gli altri rossi; l'anteprima della costruzione
+col colore di chi costruisce, l'editor con la parte della catena); la faccia
+esterna dei pezzi e la torretta con gli stendardi; i danni dei pezzi fra il
+60 e il 30% della vita (_d1) e sotto il 30% (_d2), esterni per colore e
+interni uguali; la torretta sotto il 50% una delle due rovine (dalla
+posizione del nodo); le porte senza danni. Cantieri: lo stadio dal terzo
+della costruzione, con la sua ombra (prima l'ombra compariva da meta').
+La porta: l'azione `cinta_porta` crea `cinta_porta_fond` (oggetto nuovo,
+ally_fondamenta; il gemello p2_ viene da solo) con l'oro pagato; maschera
+tutta e ostacolo per tutti (anche remarkNeighbours la tiene chiusa); i
+civili selezionati quando si preme il pulsante della porta ne sono i
+costruttori; vita 350; finita diventa `cinta_porta` (gatePathing). Canc la
+annulla: torna l'oro e il varco torna muro, un pezzo solo coi pezzi
+accanto dello stesso tratto.
+
+*Memoria:* l'atlas passava da 425 a 516 MB di GPU (edifici 15 pagine). Le
+ombre di tutte le mura nuove (anche quelle di §9.337) vanno in un gruppo
+nuovo "ombre" a meta' scala (05_atlas.py: anche gli sprite di nuovi/
+prendono la scala del gruppo, prima restavano a 1): sono macchie d'un
+colore e lo strato delle ombre e' gia' a meta' risoluzione (drawShadowsOf).
+Totale 458 MB (+33: edifici 167 su 10 pagine, ombre 22).
+
+*Verifiche:* `npm test` (222); cinta.mjs nel browser con le prove nuove
+(cantiere della porta col varco chiuso, stadi c1-c2-c3 e i civili che la
+finiscono; Canc; stendardi rossi e blu, danni, rovina sempre la stessa,
+faccia interna) e quelle di prima; schermate dei due gruppi (stendardi e
+danni; cantieri a 1/6, 1/2, 5/6) mandate all'autore.
+
+### 9.354 Il fillet per chiudere il giro delle mura; i tratti a 15 e 75 gradi da una torretta che c'e'
+
+*Richiesta:* (alla domanda "cosa manca per completare le mura", punto 2:
+per chiudere un giro l'ultimo nodo doveva stare su una delle 6 direzioni)
+"Per la 2 pensavo a un metodo tipo il fillet di AutoCAD: uno snap vicino al
+punto di arrivo che prolunga anche la parte che esiste gia' in modo che si
+chiuda il circuito".
+
+*Come funziona* (cintaplace.js `filletPlan`): tirando il muro, se il
+puntatore arriva a meno di 80 px da una torretta finita delle proprie mura
+in fondo a un muro aperto (un solo pezzo finito attaccato) e non c'e' lo
+snap diritto su una torretta, fra le 6 direzioni (in tutti e due i versi)
+si cerca quella il cui raggio dal punto di partenza incontra il
+prolungamento di quel pezzo (oltre la torretta, al piu' 420 px a terra);
+fra quelle valide (il tratto nuovo almeno SEG_MIN) vince l'incontro piu'
+vicino alla torretta. Li' va l'angolo:
+- se il pezzo prolungato sta ancora nel disegno (lungo al piu' SEG_MAX) e la
+  torretta e' vuota, la torretta si toglie e il pezzo si allunga fino
+  all'angolo: l'azione `cinta` porta `fillet` (torretta, pezzo, angolo) e
+  cinta.js mette un cantiere del prolungamento con la faccia del pezzo
+  (pagato come un tratto della sua lunghezza); finito, `mergeAt` lo fonde
+  col pezzo in uno solo (vita media pesata sulle lunghezze);
+- se no il prolungamento e' un tratto suo (almeno SEG_MIN, con la faccia del
+  muro che c'e') e la torretta vecchia resta in mezzo.
+L'anteprima mostra il prolungamento e nasconde la torretta che se ne va
+(`cintaHide`, lo stesso della porta che scorre); il costo comprende il
+prolungamento; nella prova degli ostacoli la torretta e il pezzo del fillet
+non contano (world.js `placeFreeIgnoring`: il tratto nuovo le passa vicino,
+ma lei se ne va e lui si allunga).
+
+*Un difetto trovato facendo le schermate:* la prova degli ostacoli di un
+tratto (chainFree, anche nell'editor) si staccava dai nodi di HALF + 12 =
+51 px, ma per i tratti a 15 e 75 gradi lo spigolo della torretta (con le
+facce a 45 gradi) arriva a HALF x radice di 2 x cos 15 = 53,6 px lungo
+l'asse: partendo da una torretta che c'e' (o arrivandoci, o continuando col
+Maiusc da un cantiere) quei tratti risultavano sempre rossi. Ora il
+distacco e' `NODE_CUT` (cintadraw.js), quello spigolo piu' 4 px. Restano
+bloccati, giustamente, i tratti a 30 gradi da un pezzo che c'e' allo stesso
+nodo (i due muri si sovrappongono).
+
+*Verifiche:* `npm test` (222); prova nuova nel browser `fillet.mjs` (anche
+nella CI): "fuso" (la torretta sparisce, una all'angolo, un solo pezzo dal
+fondo all'angolo), "tratto" (la torretta resta, un tratto in piu'), "nodo"
+(da una torretta con un pezzo si parte in tutte le direzioni salvo quella
+del pezzo e le due a 30 gradi; col distacco vecchio fallisce); cinta.mjs,
+minimap.mjs, editor.mjs; schermate col posatore vero (senza e con lo snap)
+mandate all'autore.
+
+### 9.355 La CPU con le mura nuove: le ripara, le rifa' e nella schermaglia tira una cinta
+
+*Richiesta:* (punto 1 delle cose che mancavano alle mura) "La 1 anche la
+implementerei gia' ora"; alla domanda sulla logica l'autore ha scelto
+"ripara + cinta in schermaglia": i lavoratori nemici riparano e rifanno
+nello stesso punto le mura nuove, e nella schermaglia la CPU tira a meta'
+partita una cinta attorno al centro con le porte verso il giocatore.
+Prima la CPU non costruiva mura (nemmeno le vecchie): c'erano solo se le
+metteva la mappa.
+
+*Riparare:* le mura nuove nemiche sono gia' `enemy_build` di pietra, e la
+regia dell'economia (economy.js) le ripara come gli altri edifici di pietra
+(dove c'e' `stoneWork`: la schermaglia e i livelli con la pietra). Non
+c'era una prova: ora c'e' (sotto).
+
+*Rifare:* un pezzo, una torretta o una porta nemici distrutti (vita a zero,
+non quelli tolti dividendo o fondendo i pezzi) vanno fra gli edifici persi
+(`lostBuilding`) con la loro forma (cinta.js `shapeOf`); la ricostruzione,
+uno alla volta come gli altri, paga con le scorte del nemico (il pezzo la
+pietra della sua lunghezza, la torretta 20 di pietra, la porta 100 d'oro)
+e mette un cantiere nemico della stessa forma quando il posto e' libero
+(nessun solido sotto, tranne le altre mura nemiche, e nessuna unita':
+economy.js `cintaSpot`; se ci hanno costruito sopra un solido, e' perso). Prima la porta (riapre il passaggio), poi
+torrette e pezzi, dopo gli altri edifici. I cantieri nemici sono oggetti
+nuovi: `enemy_cinta_muro_fond`, `enemy_cinta_torre_fond`,
+`enemy_cinta_porta_fond` (enemy_fondamenta: li costruiscono i lavoratori
+nemici come gli altri cantieri; gli stadi disegnati di §9.353; si vedono
+come gli edifici nemici; distrutti, si rifanno).
+
+*La cinta nella schermaglia* (cintacpu.js): una voce "cinta" nell'ordine di
+costruzione degli stili equilibrato (dopo la seconda caserma), difensivo
+(dopo la seconda torre) ed economico (dopo la seconda stalla); non
+nell'aggressivo e nel predone. Arrivata li', la CPU fa il piano:
+- un esagono a terra attorno al centro, coi lati sulle direzioni delle mura
+  (i vertici a 15 + 60k gradi, o a 45 + 60k: lati a 135 + 60k o 165 + 60k);
+- il raggio: fin dove arrivano gli edifici nemici, a terra, piu' 260 px,
+  fra 650 e 1500; ogni lato in tratti uguali di al piu' SEG_MAX, una
+  torretta a ogni nodo;
+- si provano tre raggi (+0, +150, +300) e i due orientamenti: vince il
+  piano con piu' tratti liberi (a pari, il raggio piu' piccolo). Un tratto
+  e' libero dentro la mappa, fuori da acqua, montagne e ponti
+  (cintaterra.js) e senza solidi sotto (edifici, alberi, miniere; le unita'
+  no). Quelli non liberi restano vuoti: un varco, o l'ostacolo fa da muro;
+- le porte nel tratto di mezzo del lato verso il giocatore e di uno si' e
+  uno no da li' (tre); la faccia esterna via dal centro;
+- i gruppi (un tratto con le sue torrette, o i due pezzi e la porta) in
+  ordine dal lato verso il giocatore, salvati in `global.en.ring` (con la
+  partita).
+Poi un gruppo alla volta, quando non ci sono altri cantieri, prima degli
+edifici che seguono nell'ordine (le case, se servono, prima): pagato tutto
+il gruppo, i suoi cantieri insieme. Un pezzo con un solido sotto (un
+edificio fatto dopo il piano) si salta; con un'unita' sotto si aspetta.
+Su sk_padus (prova sotto): raggio 917, 10 tratti liberi su 12 (un varco
+sulla miniera d'oro), 11 torrette, 13 pezzi, 3 porte, finita in circa
+16.000 passi (4 minuti e mezzo) coi lavoratori della CPU.
+
+*La vittoria* (skirmish.js): nella conquista le mura nuove non contano
+fra gli edifici (come in Age): con la cinta della CPU per vincere si
+doveva abbattere ogni tratto. Vale per le due parti, anche nella partita a
+due.
+
+*Verifiche:* `npm test` (222); prova nuova nel browser `enemycinta.mjs`
+(nella CI): la cinta costruita tutta, le facce esterne verso fuori, i
+lavoratori che finita la cinta lavorano ancora (escono da porte e varchi),
+un pezzo, una torretta e una porta distrutti rifatti uguali, un pezzo a
+meta' vita riparato, la vittoria con le mura ancora in piedi; anche cinta,
+fillet, minimap, economy, enemyfields, enemydepots, skcustom, lvl05 e pvp. Schermata della
+cinta mandata all'autore.
+
+### 9.356 La palizzata di legno
+
+*Richiesta:* "ti passo i file della palizzata (non ancora la porta in
+legno), considera che il lavoro è molto più semplice perché non ci sono le
+torrette nè le palizzate danneggiate (al pari degli altri edifici in legno),
+inoltre sono identiche quando ruotate di 180 gradi quindi troverai 6
+immagini invece di 12. anche la posizione dovrebbe coincidere per tutto.
+c1,2 e 3 sono quelle in costruzione, da fare come abbiamo fatto per le mura
+in pietra". Decisioni gia' prese (19/12/2026): lo stesso processo del muro
+di pietra, ma non presidiabile e incendiabile; il fuoco non passa da un
+pezzo all'altro; costa legno, meno cara e piu' veloce da costruire, ma piu'
+debole.
+
+*I disegni:* 8 fogli 1492x865 (rossa e blu finite, rossa e blu c1, c2,
+c3), copiati in `nuovi/mura/palizzata/`; in ogni foglio 6 pezzi, nelle
+stesse posizioni. `tools/30_palizzata.py` li divide (le regioni dal foglio
+rosso finito; in c1 e c2 c'erano puntini quasi trasparenti, scartati con
+alpha <= 30), da' a ogni pezzo il nome dalla pendenza della linea del piede
+(p8, m8, p30, m30, p65, m65: "p" sale verso destra), mette tutte le
+varianti di una direzione sulla stessa tela, stacca le ombre (colore 69, 73,
+55, come per la pietra) e scrive `paliz_<dir>_<rosso|blu>[_c1..3]`
+(edifici) e `paliz_<dir>[_cN]_ombra` (ombre). Misure: un modulo e' una fila
+di 16 pali a passo regolare, 12,1 px a terra (dalla distanza delle punte:
+11,67 px sullo schermo a 8 gradi, 8,53 a 30); dal centro di un palo la sua
+colonna va 6,75 px a sinistra e 8,25 a destra. Lo script scrive
+`game/src/palizgeo.js` (per direzione: il centro del palo 0 al piede, il
+passo sullo schermo, l'altezza della punta di ogni palo, la tela).
+
+*Il disegno in gioco* (cintadraw.js `palizGeo`): un pezzo e' una fila di
+moduli dal nodo A (il palo 0 sul nodo, o appena fuori dalla faccia di una
+torretta di pietra), uno ogni 16 pali; l'ultimo e' tagliato dalla parte di
+B, dopo l'ultimo palo che ci sta (i pali dietro sono dietro: toglierli non
+scopre niente). Il taglio tiene due parti convesse: tutto fino alla colonna
+del primo palo tolto, e nella fascia dove le colonne si sovrappongono solo
+quello che sta sotto la punta dell'ultimo palo tenuto. I moduli verso A
+stanno appena davanti. Il palo sul nodo B lo disegna uno solo dei pezzi
+del nodo (chi parte da li', se no il primo che ci arriva); a una torretta
+di pietra il pezzo si ferma alla sua faccia, con le depth come i pezzi di
+pietra. Ai nodi fra due pezzi di palizzata da parti opposte (a destra e a
+sinistra del nodo) il giunto all'inizio era a strisce, come per la pietra, e
+all'apice di un "^" si vedeva una cucitura in diagonale. *Richiesta:* "la
+cucitura in diagonale non so se serva sai... secondo me possiamo dargliene
+solo una verticale visto che sono pali dritti, fai una prova". Fatto: li' il
+giunto e' un taglio verticale al bordo del palo del nodo (il palo e la sua
+parte a chi lo disegna, mezzo pixel in piu' perche' non resti una fessura;
+l'altra parte all'altro pezzo); provato all'apice, al "v" e agli angoli
+dell'esagono. Fra due pezzi dalla stessa parte restano le strisce con le
+depth. Le ombre modulo per modulo, tagliate lungo la direzione delle ombre
+fra l'ultimo palo tenuto e il primo tolto. Cantieri: i disegni c1, c2, c3
+per terzi, come la pietra (§9.353).
+
+*In partita* (cinta.js): `cinta_paliz` (e il cantiere `cinta_paliz_fond`,
+le nemiche `enemy_cinta_paliz`, `enemy_cinta_paliz_fond`), di legno (legno
+1, pietra 0, `ally_wooden`), spessore a terra 24. Valori miei, da
+provare: 0,05 legno per px a terra (la pietra 0,1 pietra), vita 200 + 0,4
+x lunghezza (la pietra 500 + lunghezza), cantiere 60 + 0,35 x lunghezza (la
+pietra 150 + 0,9 x lunghezza), il tratto piu' corto 60 px a terra. Il fuoco
+(siege.js FIRE_HIT 8, come una casa): brucia solo il pezzo colpito, un punto
+di vita ogni 10 passi, con le fiamme ogni 80 px lungo il pezzo
+(effects.js `fireLineStep`) che crescono coi danni; il legno della
+riparazione lo spegne, come per gli altri edifici di legno.
+
+*Costruire:* il pulsante della palizzata (il segnaposto del §9.346) ora
+apre la stessa linea tirata delle mura in modo legno (cintaplace.js
+`mura_placer` con `wood`): i tratti lunghi un numero intero di pali, il
+costo in legno mentre si tira, i civili scelti costruttori, Maiusc per
+continuare dall'ultimo angolo; ci si aggancia ai capi della palizzata e
+alle torrette di pietra; il fillet del §9.354 vale anche qui (il pezzo
+aperto si prolunga fino all'angolo e finito si fonde con lui). Nessun
+tasto: H resta quello dei suggerimenti, come deciso nel §9.346 (nella
+prima prova gli avevo messo H per sbaglio). Niente porte per ora: la porta
+di legno aspetta i disegni; il pulsante della porta mettera' le porte in
+tutte e due.
+
+*Editor:* lo strumento "Mura" col materiale legno disegna la palizzata
+(prima l'avviso "prossimamente"): una catena a clic come la pietra, i
+tratti di un numero intero di pali; nella mappa `{ side, mat: "legno",
+nodes }` senza facce ne' porte (mapfile.js la convalida: tratti da 55 px).
+Col legno niente modo porta (Q e il pulsante spenti) e niente F; la
+simmetria fa la gemella di legno; le strade non aprono porte nella
+palizzata. Minimappa: la linea dritta (§9.349) anche per i pezzi in
+partita. La CPU ripara e rifa' le sue palizzate come le mura (§9.355, col
+costo in legno); nella schermaglia tira ancora la cinta di pietra.
+
+*Prove:* `npm test` (223, nuova la convalida della palizzata nelle mappe);
+`game/test/browser/palizzata.mjs`, nuova (anche in CI): i pali di un "^" e
+di un pezzo da una torretta, la linea tirata (tratti interi di pali, costo
+pagato, due cantieri finiti dai civili, di legno), l'aggancio al capo, il
+fillet (il prolungamento fuso col pezzo: la prima prova ha trovato che
+partiva dal capo sbagliato quando anche l'altro era aperto; ora il piu'
+vicino all'angolo), il fuoco (brucia un pezzo solo; la riparazione lo
+spegne), la nemica persa e da rifare in legno, l'editor (catena di legno,
+niente porta, scelta e cancellata). Rifatte cinta, fillet, enemycinta,
+editor, monastery, rams e `node tools/24_dvmap.mjs --all --check`.
+Schermate all'autore.
+
+### 9.357 H alla palizzata, i suggerimenti su P
+
+*Richiesta:* "Metti h come pulsante e suggerimenti lo sposterei, p è
+libero?" (dopo il §9.356, dove il pulsante della palizzata era rimasto
+senza tasto perche' H era dei suggerimenti, §9.346).
+
+P era libero: in partita lo usava solo il trucco V + Alt + P (popolazione),
+coi tasti tenuti. Ora P, al rilascio, accende e spegne i suggerimenti
+(manager.js; non mentre si tiene il trucco, cosi' V + Alt + P non li
+cambia), e H col pulsante della palizzata visibile la apre
+(cintaplace.js, `keyPress72`; il riquadro dice "Scorciatoia: H"). Il primo
+suggerimento dice "Premi P" (hints.js, e le traduzioni in texts.js). Nota:
+il §9.108 aveva scelto J per le zone d'allarme perche' H era gia' dei
+suggerimenti; ora H non e' piu' dei suggerimenti, ma J resta.
+
+*Prove:* `palizzata.mjs` coi tasti veri: con un civile scelto H apre la
+palizzata e non cambia i suggerimenti, P li cambia. Rifatte hintgap e
+alarms; `npm test` 223.
+
+### 9.358 Editor: le mura sono una scheda di Inserisci, le mura vecchie non si inseriscono piu'
+
+*Richiesta:* "Il pulsante mura dell'editor lo farei diventare un'altra
+scheda di inserisci oggetto, ha senso?"; alla domanda su cosa fare delle
+mura vecchie: "le vecchie toglile dall'editor come possibilità di essere
+inserite, rimangono solo come oggetti legacy finché non le tolgo
+fisicamente dalle rooms".
+
+*La scheda Mura:* in Inserisci, dopo Speciali, una nona scheda "Mura"
+(editor.js `WALLS_TAB`, `paletteTabs`): accesa, sotto le schede c'e' quello
+che prima era il riquadro dello strumento Mura (i pallini della parte, pietra
+o legno, il testo dei comandi, il pulsante della porta al posto del dado, la
+simmetria), alla stessa altezza delle caselle degli oggetti. Dentro tutto
+come prima (lo strumento resta "cinta": catene, porte, facce, scelta e
+Canc); una scheda di oggetti torna a Inserisci su quella scheda, e la
+scheda Mura dalle altre torna alle mura. Nella colonna non c'e' piu' il
+pulsante Mura: con la scheda Mura si accende Inserisci, e il titolo e'
+"Inserisci oggetto". Il tasto 7 resta e apre Inserisci sulla scheda Mura.
+
+*Le mura vecchie:* `mura_ori` e `mura_vert` non sono piu' in fondo a
+Edifici (editmap.js CATALOG), e con Inserisci non ci sono piu' i "+" per
+prolungarle ne' il pulsante muro/porta sui tratti (§9.194); le strade nuove
+non le fanno piu' diventare porte (§9.339: le porte solo nelle mura nuove).
+Nelle mappe che le hanno restano: si aprono, si spostano, si cancellano (la
+convalida le accetta ancora, `WALLS` in `allowedObjects`), e in partita
+funzionano come prima.
+
+*Prove:* `npm test` (223: la tavolozza ha nove schede, Edifici senza mura
+vecchie); `palizzata.mjs` (il 7 apre la scheda Mura, Edifici torna a
+Inserisci, la scheda Mura torna alle mura, niente Mura nella colonna);
+`editor.mjs` (le mura vecchie non sono fra gli Edifici; la gomma, annulla,
+copia, incolla e taglia con due tratti vecchi messi a mano); anche
+edinsert, edstyles, mountains, edgarrison, meadows. Schermata del riquadro
+all'autore.
+
+### 9.359 Lo snap delle mura solo sulle mura tue
+
+*Richiesta:* "ti faccio una domanda stupida: lo snap funziona solo con mura
+alleate vero?"; alla risposta (il fillet si', lo snap dei capi no), "Correggi
+lo snap".
+
+*Cosa non andava:* tirando la linea (S per la pietra, H per la palizzata)
+il punto di partenza e quello d'arrivo si agganciavano alla torretta piu'
+vicina e, per la palizzata, anche ai capi dei pezzi di palizzata, di
+qualunque parte: anche alle mura nemiche. In multigiocatore il secondo
+giocatore, al contrario, non si agganciava alle sue torrette di pietra
+(`p2_cinta_torre` non era fra i tipi riconosciuti). Il fillet (§9.354,
+§9.356) invece guardava gia' la parte.
+
+*Correzione:* cintaplace.js `turretNear` e `snapNear` usano la stessa regola
+del fillet (`mine`: le tue, `p2_` per il secondo giocatore) e riconoscono i
+tipi anche col prefisso `p2_`. Vicino a una torretta nemica l'anteprima
+mostra la torretta nuova (che poi non si puo' mettere sopra l'altra, come
+prima su qualunque ostacolo).
+
+*Prove:* `palizzata.mjs`, sezione nuova "snap": premendo a 10 px dal capo di
+una palizzata nemica (col legno) e da una torretta nemica (col legno e con
+la pietra) la linea parte dal mouse; senza la correzione la sezione fallisce
+in tutti e tre i casi. Anche cinta, enemycinta, fillet, monastery, rams;
+`npm test` 223.
+
+### 9.360 La porta di legno della palizzata
+
+*Richiesta:* "ti carico ora la porta di legno: c è il cantiere in tre step ed
+è uguale per entrambi i giocatori, r e b giocatore rosso e blu. La porta è in
+sei direzioni al pari della palizzata. Ovviamente una volta implementata metti
+anche nell'editor con lo stesso modo + sentiero su palizzata che crea
+automaticamente la porta" (archivio `porta_legno.zip`: 23 fogli 1492x865,
+`porta legno r1..r10`, `b1..b10`, `c1..c3`).
+
+*Disegni:* copiati in `nuovi/mura/palizzata/porta/` (`rossa_01..10`,
+`blu_01..10`, `c1..c3`); in tre fogli blu (7, 8, 10) c'era un velo di pixel
+quasi trasparenti (alpha <= 7) su tutto il foglio, scartato. Il fotogramma 1
+e' la porta chiusa, il 10 aperta (il pannello sale). `tools/30_palizzata.py`
+ora fa anche le porte: le sei regioni prese dall'unione di tutti i fogli
+(prima solo dal primo, e il pannello alzato restava tagliato), il nome dalla
+pendenza del piede come per i pezzi; come per le porte di pietra (§9.337) il
+fotogramma 0 sono le parti ferme e 1..10 quello che cambia; l'ombra dai
+fotogrammi rossi; i cantieri `_c1..3` con la loro ombra. La porta e' lunga
+207,4 px a terra fra i centri dei pali (misurata: 207,7, 206,6, 208,6,
+206,6), pali di raggio 16; il capo A e' il palo piu' in basso. In
+`palizgeo.js`: `GATE_LEN`, `GATE_RP`, `porte` (dimensioni e capi per
+direzione).
+
+*Nel gioco:* oggetti `cinta_paliz_porta` (e `_fond`, il cantiere, e quelli
+nemici), di legno: si aprono per chi passa come quelle di pietra, bruciano
+(il fuoco come i pezzi di palizzata, si spegne riparando), il cantiere col
+varco chiuso e tre disegni. Proposte da confermare: costo 60 di legno (la
+porta di pietra 100 d'oro), vita 400 (pietra 900), cantiere 150 (pietra
+350). Si mette come quella di pietra: Y (il pulsante della porta) scorre
+anche sui pezzi di palizzata, Q su un pezzo scelto apre lo stesso modo
+(ora la palizzata ha il pulsante della porta); il pezzo si divide in due
+pezzi interi di pali, e se un pezzo resterebbe sotto i 45 px la porta va al
+capo (`palizGatePlan`). Canc sul cantiere rende il legno e il pezzo torna
+intero. I pali della palizzata partono dal bordo del palo della porta (il
+giunto verticale ai nodi non serve li'); la porta sta sotto il pezzo che
+viene verso chi guarda e sopra quello che si allontana, come le torrette.
+
+*Editor:* nella scheda Mura la porta funziona anche col legno (Q, il
+pulsante, l'anteprima, scelta e Canc); la catena di legno ha `gates` come
+quella di pietra (solo se ce ne sono, `mapfile.js cleanCinta`); un sentiero
+o una strada che passa una palizzata ci fa la porta (`roadGates`, prima la
+palizzata era esclusa); la simmetria specchia anche le porte di legno.
+
+*Prove:* a vista, un esagono di palizzata con una porta per lato, chiuse e
+aperte, rosse e blu (giunti fra pali e porte nelle sei direzioni);
+`palizzata.mjs`, sezioni nuove "porta" (Q, 60 di legno, due pezzi, varco
+chiuso nel cantiere, `_c1.._c3`, finita si apre e si richiude, brucia, Canc)
+ed editor (Q e il clic, il sentiero, la porta scelta e tolta); `npm test` 224
+(convalida e strade della porta di legno); cinta, enemycinta, fillet,
+monastery, rams, editor, edinsert; `node tools/24_dvmap.mjs --all --check`.

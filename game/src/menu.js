@@ -527,7 +527,7 @@ export function enemyManagerMenu() {
 
 // [Richiesta dell'autore, §9.73] la versione in basso a sinistra: 0.AANN,
 // AA l'anno e NN un progressivo, che sale di 1 a ogni nuova PR (CLAUDE.md)
-export const VERSION = "0.2625";
+export const VERSION = "0.2626";
 const LOGO_MARGIN = 40; // §9.72
 // [§9.306, richiesta dell'autore] Il logo di Mount Fuji Software in alto a
 // destra, di vetro come i pulsanti e senza sfondo (draw.js glassShape: la

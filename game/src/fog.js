@@ -34,6 +34,7 @@ import { ST } from "./stealth.js"; // §9.148
 import { c, mergeColour } from "./colours.js";
 import { dsin, sq } from "./dmath.js"; // §9.152
 import { spriteBounds } from "./sprites.js"; // §9.257
+import { twinName } from "./multiplayer.js"; // §9.333
 
 export const FOG_CELL = 16;
 // valore da sottrarre (0-255) per cella: vista, gia' vista, mai vista
@@ -325,9 +326,20 @@ export function skyTint(night, tw, overcast = 0) {
 
 // Fuochi che illuminano la notte [C, manager Draw_End, superficie `nite`]:
 // [x, y, scala] dello sprite arealight, nell'ordine dei with(...).
+// [§9.333, segnalazione dell'autore: "gli incendi nel campo coltivato e nel
+// centro alleato non rischiarano il filtro notte"] la lista dell'originale
+// non aveva il centro e il campo, ne' gli edifici che bruciano aggiunti dopo
+// (il monastero §9.11, gli edifici nemici nuovi §9.43, il cantiere §9.45, il
+// campo da seminare §9.237): ora c'e' ogni edificio che puo' prendere fuoco
+// (siege.js FIRE_HIT), e anche i gemelli del blu nella partita a due
+// (p2_casa, p2_centro: twinName, §9.155). La scala va con la misura delle
+// fiamme (effects.js FIRE): il centro come la caserma, il campo come la
+// casa, il monastero il doppio.
 const BUILDING_LIGHTS = [
   ["casa", 3], ["barn", 3], ["magazzino", 3], ["caserma", 4], ["stalla", 4],
   ["enemy_house", 3], ["enemy_stalla", 4], ["enemy_caserma", 4], ["o_box1", 2], ["o_box2", 2],
+  ["centro", 4], ["campo", 3], ["enemy_centro", 4], ["enemy_campo", 3], ["enemy_campo_fond", 3],
+  ["enemy_magazzino", 3], ["enemy_mulino", 3], ["enemy_cantiere", 3], ["monastero", 8],
 ];
 
 export const FARO_LIGHT = 9; // §9.293
@@ -337,9 +349,14 @@ export function nightLights(w) {
   for (const n of ["flameqq", "firestarter", "firestarter_small"]) {
     for (const i of w.all(n)) if (i.alive && !i.veiled) out.push([i.x, i.y, 3 + flicker(i)]); // §9.211: la torcia del palo velato no
   }
+  const twins = w.mp && w.mp.twins; // §9.333: gli edifici del blu
   for (const [n, base] of BUILDING_LIGHTS) {
-    for (const i of w.all(n)) {
-      if (i.alive && i.onfire === 1) out.push([i.x, i.y, base + (1 - i.life / i.slife) + flicker(i)]);
+    for (const name of twins && twins.has(n) ? [n, twinName(n)] : [n]) {
+      for (const i of w.all(name)) {
+        // il danno fa crescere la luce fino a +1; fra 0 e 1 perche' il
+        // cantiere nemico (§9.45) puo' avere la vita sopra o sotto quella piena
+        if (i.alive && i.onfire === 1) out.push([i.x, i.y, base + Math.max(0, Math.min(1, 1 - i.life / i.slife)) + flicker(i)]);
+      }
     }
   }
   // [§9.104, richiesta dell'autore] le fiaccole sulle case (props.js), al
