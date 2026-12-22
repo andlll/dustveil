@@ -533,8 +533,8 @@ export function cintaGateClicker() {
 
 // [§9.346, richiesta dell'autore: "inserisci gia' il placeholder del
 // pulsante palizzata in partita"] il pulsante della palizzata di legno,
-// sotto quello della porta (la seconda fila torna di sei; nessun tasto: H
-// resta quello dei suggerimenti, manager.js).
+// sotto quello della porta (la seconda fila torna di sei; [§9.357] tasto H:
+// i suggerimenti passano a P, manager.js).
 // [STUDIO.md §9.356] ora costruisce: la stessa linea tirata delle mura
 // (mura_placer, in modo legno), coi civili selezionati costruttori;
 // attenuato se manca il legno per il tratto piu' corto
@@ -563,6 +563,7 @@ export function palizzataClicker() {
     mouseLeave(i, w) { i.hover = 0; w.g.sele = 0; },
     destroy(i, w) { if (i.hover === 1) w.g.sele = 0; },
     leftReleased(i, w) { go(w); },
+    keyPress72(i, w) { go(w); }, // H (§9.357)
     drawGUITop(i, w, dr) {
       const k = w.g.wood >= palizCost(PAL_MIN) ? 1 : POOR_ALPHA;
       dr.setAlpha((i.hover === 1 ? 0.99 : 0.69) * k);
@@ -571,7 +572,7 @@ export function palizzataClicker() {
       dr.spriteExt("ico_palizzata", 0, PAL_BX, PAL_BY, 0.5, 0.5, 0, WHITE, k);
       const placing = [...w.all("mura_placer")].some((p) => p.wood && p.sx !== null && p.sx !== undefined);
       if (i.hover === 1 && !placing) costPanel(w, dr, tr("Palisade"), tr("Wooden wall: cheaper and quicker to build, but weaker, and it burns."),
-                                   palizCost(PAL_MIN) + "+", "ico_wood");
+                                   palizCost(PAL_MIN) + "+", "ico_wood", tr("Shortcut: {key}", { key: "H" }));
     },
   };
 }

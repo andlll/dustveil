@@ -117,7 +117,10 @@ export class Manager {
     if (R(46) && g.sele === 1 && g.visia === 1) g.fogville = g.fogville ? 0 : 1;
     if (P(77)) g.minim = g.minim ? 0 : 1;          // M: minimappa
     if (P(79)) g.obj = g.obj ? 0 : 1;              // O: obiettivi
-    if (R(72)) g.hint = g.hint === 1 ? 0 : 1;      // H (rilascio): suggerimenti
+    // [§9.357, richiesta dell'autore: "Metti h come pulsante e suggerimenti
+    // lo sposterei, p è libero?"] P (rilascio): suggerimenti (prima H, ora
+    // della palizzata); non col trucco V + Alt + P
+    if (R(80) && !cheat) g.hint = g.hint === 1 ? 0 : 1;
     // [§9.108] J: la view sulla zona d'allarme piu' recente; di nuovo entro 5
     // s, sulla precedente (attackalarm.js)
     if (P(74) && this.world && this.room !== "menu") {

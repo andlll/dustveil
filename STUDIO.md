@@ -20361,3 +20361,22 @@ spegne), la nemica persa e da rifare in legno, l'editor (catena di legno,
 niente porta, scelta e cancellata). Rifatte cinta, fillet, enemycinta,
 editor, monastery, rams e `node tools/24_dvmap.mjs --all --check`.
 Schermate all'autore.
+
+### 9.357 H alla palizzata, i suggerimenti su P
+
+*Richiesta:* "Metti h come pulsante e suggerimenti lo sposterei, p è
+libero?" (dopo il §9.356, dove il pulsante della palizzata era rimasto
+senza tasto perche' H era dei suggerimenti, §9.346).
+
+P era libero: in partita lo usava solo il trucco V + Alt + P (popolazione),
+coi tasti tenuti. Ora P, al rilascio, accende e spegne i suggerimenti
+(manager.js; non mentre si tiene il trucco, cosi' V + Alt + P non li
+cambia), e H col pulsante della palizzata visibile la apre
+(cintaplace.js, `keyPress72`; il riquadro dice "Scorciatoia: H"). Il primo
+suggerimento dice "Premi P" (hints.js, e le traduzioni in texts.js). Nota:
+il §9.108 aveva scelto J per le zone d'allarme perche' H era gia' dei
+suggerimenti; ora H non e' piu' dei suggerimenti, ma J resta.
+
+*Prove:* `palizzata.mjs` coi tasti veri: con un civile scelto H apre la
+palizzata e non cambia i suggerimenti, P li cambia. Rifatte hintgap e
+alarms; `npm test` 223.

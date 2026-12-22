@@ -284,12 +284,12 @@ export const TEXTS = {
 
   // ----------------------------------------------------------- suggerimenti
   "Hints": { it: "Suggerimenti", es: "Consejos", pt: "Dicas", de: "Tipps", fr: "Conseils" },
-  "Windows like this one will appear to help you. Click on a hint window for the next step. Press H to disable or enable all hint windows.": {
-    it: "Finestre come questa compariranno per aiutarti. Clicca su un suggerimento per passare al successivo. Premi H per nascondere o mostrare i suggerimenti.",
-    es: "Ventanas como esta aparecerán para ayudarte. Haz clic en un consejo para pasar al siguiente. Pulsa H para ocultar o mostrar los consejos.",
-    pt: "Janelas como esta aparecerão para ajudar você. Clique numa dica para passar à próxima. Pressione H para ocultar ou mostrar as dicas.",
-    de: "Fenster wie dieses erscheinen, um dir zu helfen. Klicke auf einen Tipp für den nächsten Schritt. Drücke H, um die Tipps aus- oder einzublenden.",
-    fr: "Des fenêtres comme celle-ci apparaîtront pour t'aider. Clique sur un conseil pour passer au suivant. Appuie sur H pour masquer ou afficher les conseils." },
+  "Windows like this one will appear to help you. Click on a hint window for the next step. Press P to disable or enable all hint windows.": {
+    it: "Finestre come questa compariranno per aiutarti. Clicca su un suggerimento per passare al successivo. Premi P per nascondere o mostrare i suggerimenti.",
+    es: "Ventanas como esta aparecerán para ayudarte. Haz clic en un consejo para pasar al siguiente. Pulsa P para ocultar o mostrar los consejos.",
+    pt: "Janelas como esta aparecerão para ajudar você. Clique numa dica para passar à próxima. Pressione P para ocultar ou mostrar as dicas.",
+    de: "Fenster wie dieses erscheinen, um dir zu helfen. Klicke auf einen Tipp für den nächsten Schritt. Drücke P, um die Tipps aus- oder einzublenden.",
+    fr: "Des fenêtres comme celle-ci apparaîtront pour t'aider. Clique sur un conseil pour passer au suivant. Appuie sur P pour masquer ou afficher les conseils." },
   "Visualization": { it: "Visuale", es: "Vista", pt: "Visão", de: "Ansicht", fr: "Vue" },
   "Move your mouse close to the borders to navigate the map. You can also use arrow keys. Zoom in and out with the mouse wheel or the Z and X keys. Press F10 (Cmd+F on Mac) to switch to fullscreen mode.": {
     it: "Avvicina il mouse ai bordi per spostarti sulla mappa, o usa le frecce. Usa la rotella del mouse o Z e X per lo zoom. Premi F10 (Cmd+F su Mac) per lo schermo intero.",

@@ -14,6 +14,8 @@
 //             della riparazione lo spegne
 //   nemica  = la palizzata nemica distrutta va fra le perdite da rifare, col
 //             costo in legno
+//   tasti   = (§9.357) con un civile scelto H apre la palizzata; P (non piu' H)
+//             accende e spegne i suggerimenti
 //   editor  = lo strumento "Mura" col legno: la catena a clic (un numero
 //             intero di pali per tratto), { side, mat: "legno", nodes } senza
 //             facce ne' porte, disegnata coi pezzi di legno; Q non apre il
@@ -144,6 +146,23 @@ const r = await page.evaluate(() => {
   out.nemica = { legno: en.legno, persa: lost.length === lost0 + 1 && L && L.o === "enemy_cinta_paliz", forma: L && L.shape && L.shape.legno === 1 && !L.shape.pietra };
   return out;
 });
+// ---- tasti (veri, dalla tastiera): H la palizzata, P i suggerimenti
+await page.evaluate(() => {
+  const G = window.__game, w = G.world;
+  for (const p of [...w.all("mura_placer")]) w.destroy(p);
+  const c = [...w.all("ally_omino")][0];
+  for (const o of w.all("ally_omino")) o.selected = 0;
+  c.selected = 1; w.g.sel = 1; w.g.wood = 5000;
+  G.advance(5);
+});
+const press = async (k) => { await page.keyboard.down(k); await page.evaluate(() => window.__game.advance(1)); await page.keyboard.up(k); await page.evaluate(() => window.__game.advance(2)); };
+const k0 = await page.evaluate(() => ({ hint: window.__game.g.hint, clicker: window.__game.world.number("palizzata_clicker") }));
+await press("h");
+const k1 = await page.evaluate(() => ({ hint: window.__game.g.hint, placer: [...window.__game.world.all("mura_placer")].filter((p) => p.wood === 1).length }));
+await press("p");
+const k2 = await page.evaluate(() => ({ hint: window.__game.g.hint }));
+r.tasti = { clicker: k0.clicker, palizzata: k1.placer, hintH: k1.hint === k0.hint, hintP: k2.hint !== k1.hint };
+
 // ---- editor: lo strumento "Mura" col legno
 await page.goto(`${base}/index.html?room=editor`);
 await page.waitForFunction(() => window.__editor && window.__editor.ready, null, { timeout: 120000 });
@@ -192,6 +211,8 @@ if (!(fu.calo >= 40 && fu.altri === 0 && fu.fiamme)) fails.push(`fuoco: calo ${f
 if (!fu.spento) fails.push("fuoco: la riparazione col legno non lo spegne");
 const n = r.nemica;
 if (!(n.legno === 1 && n.persa && n.forma)) fails.push(`nemica: legno ${n.legno}, persa ${n.persa}, forma ${n.forma}`);
+const ks = r.tasti;
+if (!(ks.clicker === 1 && ks.palizzata === 1 && ks.hintH && ks.hintP)) fails.push(`tasti: ${JSON.stringify(ks)} (H: la palizzata, non i suggerimenti; P: i suggerimenti)`);
 const ed = r.editor, segs = ed.e ? ed.e.nodes.slice(1).map((b, k) => Math.hypot(b[0] - ed.e.nodes[k][0], (b[1] - ed.e.nodes[k][1]) * Math.sqrt(3)) / 12.1) : [];
 if (!(ed.n === 1 && ed.e && ed.e.mat === "legno" && !ed.e.faces && !ed.e.gates && ed.e.nodes.length === 3)) fails.push(`editor: catena ${JSON.stringify(ed.e)}`);
 if (!segs.every((q) => Math.abs(q - Math.round(q)) < 0.1)) fails.push(`editor: tratti di ${segs.map((q) => q.toFixed(2))} pali (interi)`);
