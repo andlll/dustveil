@@ -25,7 +25,9 @@ jobs:
     runs-on: ubuntu-24.04
     # [§9.201] 45 non bastava piu' (con le prove dell'editor ~44 minuti; un
     # passo lento in piu' e il lavoro su main veniva annullato prima di Pages)
-    timeout-minutes: 90
+    # [§9.361] 90 non bastava piu' (prove nel browser 70 minuti col merge
+    # delle mura nuove: annullato prima di Pages come in §9.201)
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
 
