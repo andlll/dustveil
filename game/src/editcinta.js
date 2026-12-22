@@ -11,7 +11,7 @@
 // numero intero di pali (PALIZ_GEO.S), dal piu' corto PAL_MIN.
 import { dhypot } from "./dmath.js";
 import { SQ3, K, gdir, buildNet, nodeKey } from "./cintadraw.js";
-import { featureShapes, SEG_MAX, SEG_MIN, gatePlan, PAL_MIN } from "./cinta.js";
+import { featureShapes, SEG_MAX, SEG_MIN, gatePlan, palizGatePlan, PAL_MIN } from "./cinta.js";
 import { PALIZ_GEO } from "./palizgeo.js";
 import { PALIZ_THICK } from "./cintadraw.js";
 const PAL_S = PALIZ_GEO.S;
@@ -125,9 +125,12 @@ function gateSeg(e, seg) {
   if (b[1] > a[1]) [a, b] = [b, a];
   return [a, b, wallName(a[0], a[1], b[0], b[1], (e.faces && e.faces[seg]) || "est")];
 }
+// ([§9.360] nella palizzata la porta di legno: palizGatePlan, niente torrette)
+const planOf = (e, s, t) => (isWoodChain(e) ? palizGatePlan(s[0][0], s[0][1], s[1][0], s[1][1], t, false, false)
+  : gatePlan(s[0][0], s[0][1], s[1][0], s[1][1], s[2], t, true, true));
 export function placeGate(e, seg, t) {
   const s = gateSeg(e, seg);
-  if (!s || !gatePlan(s[0][0], s[0][1], s[1][0], s[1][1], s[2], t, true, true)) return null;
+  if (!s || !planOf(e, s, t)) return null;
   const gates = (e.gates || []).filter((g) => g[0] !== seg).map((g) => g.slice());
   gates.push([seg, Math.round(t * 1000) / 1000]);
   return gates;
@@ -136,7 +139,7 @@ export function placeGate(e, seg, t) {
 // la mette gatePlan: verso la torretta se il pezzo accanto resterebbe
 // troppo corto), o null
 export function gateEnds(e, seg, t) {
-  const s = gateSeg(e, seg), p = s && gatePlan(s[0][0], s[0][1], s[1][0], s[1][1], s[2], t, true, true);
+  const s = gateSeg(e, seg), p = s && planOf(e, s, t);
   return p ? [p.a, p.b] : null;
 }
 // [§9.343] la porta sotto (x, y), entro tol dal suo tratto d'asse: { e, seg }, o null
@@ -207,7 +210,7 @@ export function roadGates(list, roads) {
   const gates = new Map();
   let n = 0;
   for (const e of list || []) {
-    if (isWoodChain(e)) continue; // (§9.356: la palizzata, per ora senza porte)
+    // (§9.356: la palizzata no; [§9.360, richiesta dell'autore] ora si': la porta di legno)
     let cur = (e.gates || []).map((g) => g.slice()), changed = false;
     for (let k = 0; k + 1 < e.nodes.length; k++) {
       if (cur.some((g) => g[0] === k)) continue;
@@ -248,14 +251,14 @@ export function mirrorChain(e, mode, W, H) {
   const m = (p) => mirrorPoint(mode, W, H, p[0], p[1]);
   const nodes = e.nodes.map(m);
   if (sameNodes(nodes, e.nodes, 1)) return null;
-  if (isWoodChain(e)) return { side: otherSide(e.side), mat: "legno", nodes }; // (§9.356)
-  const flip = mode !== "horizontal";
-  const faces = e.nodes.slice(1).map((_, k) => { const f = (e.faces && e.faces[k]) || "est"; return flip ? (f === "est" ? "int" : "est") : f; });
   const gates = (e.gates || []).map(([k, t]) => {
     const [L, U] = lowUp(e.nodes[k], e.nodes[k + 1]), P = m([L[0] + (U[0] - L[0]) * t, L[1] + (U[1] - L[1]) * t]);
     const [L2, U2] = lowUp(nodes[k], nodes[k + 1]), len = dhypot(U2[0] - L2[0], U2[1] - L2[1]) || 1;
     return [k, Math.round(dhypot(P[0] - L2[0], P[1] - L2[1]) / len * 1000) / 1000];
   });
+  if (isWoodChain(e)) return { side: otherSide(e.side), mat: "legno", nodes, ...(gates.length ? { gates } : {}) }; // (§9.356; §9.360 le porte)
+  const flip = mode !== "horizontal";
+  const faces = e.nodes.slice(1).map((_, k) => { const f = (e.faces && e.faces[k]) || "est"; return flip ? (f === "est" ? "int" : "est") : f; });
   return { side: otherSide(e.side), nodes, faces, gates };
 }
 // la gemella gia' nella mappa (i nodi specchiati entro 2 px, nello stesso

@@ -168,8 +168,9 @@ export const CINTA_HINTS = "Click: start, then the next turrets; right click or 
 // [§9.338] perche' un tratto non va (cWhyNot)
 const CINTA_NO_TERRAIN = "Walls can't go on rivers, mountains or bridges.";
 // [§9.356] la palizzata: le righe d'aiuto dello strumento in modo legno
-const CINTA_WOOD_HINTS = { draw: "Click: next corner. Right click or Enter: finish. Esc: cancel.", sel: "Del: delete the palisade.",
-                           idle: "Click: new palisade. Click on a wall: select it." };
+// ([§9.360] con la porta di legno: Q anche qui)
+const CINTA_WOOD_HINTS = { draw: "Click: next corner. Right click or Enter: finish. Esc: cancel.", sel: "Del: delete the palisade. Q: gate.",
+                           idle: "Click: new palisade. Q: gate. Click a wall or a gate: select it." };
 const CINTA_NO_OBJECT = "Something is in the way of the walls.";
 // [§9.195, richiesta dell'autore] il secondo gruppo, fra gli strumenti e le
 // azioni: annulla, taglia, copia, incolla (oltre ai tasti)
@@ -1533,7 +1534,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
   // il tratto ne ha gia' una); { h, now: Map catena -> porte nuove } (now
   // null se il tratto e' troppo corto), o null fuori dai tratti
   const cGatePlan = (rx, ry) => {
-    const h = segmentAt(cList().filter((e) => !isWoodChain(e)), rx, ry, cTol()); // (§9.356: la palizzata, per ora senza porte)
+    const h = segmentAt(cList(), rx, ry, cTol()); // (§9.356: la palizzata no; §9.360: ora anche la palizzata, la porta di legno)
     if (!h) return null;
     const gates = placeGate(h.e, h.seg, h.t);
     if (!gates) return { h, now: null };
@@ -2477,7 +2478,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
         const tw = cTwin(ed.csel);
         scene.removeFeatures("cinte", tw ? [ed.csel, tw.e] : [ed.csel]); ed.csel = null; return;
       }
-      if (K(81) && !ctrl && ed.cinta.mat !== "legno") { ed.cgate = !ed.cgate; ed.cgsel = null; return; } // Q: il modo porta (§9.343: come il pulsante)
+      if (K(81) && !ctrl) { ed.cgate = !ed.cgate; ed.cgsel = null; return; } // Q: il modo porta (§9.343: come il pulsante; §9.360: anche per la palizzata)
       if (K(70) && !ctrl) { cFlip(rx, ry); return; } // F: la faccia del tratto
     }
     // Esc: prima si lascia l'oggetto o la scelta, poi si esce
@@ -2681,10 +2682,9 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
       if (input.mouseReleased[0] && mt) { // ([§9.346] il materiale; §9.356: la palizzata si disegna, senza porte)
         ed.cinta.mat = mt;
         if (ed.cdraw && ed.cdraw.mat !== mt) ed.cdraw = null;
-        if (mt === "legno") ed.cgate = false;
         return;
       }
-      if (input.mouseReleased[0] && ed.palHover === "cgate" && !ed.cdraw && ed.cinta.mat !== "legno") { ed.cgate = !ed.cgate; ed.cgsel = null; return; } // §9.343: il pulsante della porta
+      if (input.mouseReleased[0] && ed.palHover === "cgate" && !ed.cdraw) { ed.cgate = !ed.cgate; ed.cgsel = null; return; } // §9.343: il pulsante della porta
       if (input.mouseReleased[0] && tab) {
         ed.cinta.side = tab.side;
         if (ed.cdraw) ed.cdraw.side = tab.side;
@@ -3900,7 +3900,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
       draw.setAlpha(1);
     }
     { // ([§9.343] il pulsante della porta; [§9.344] come il dado: scuro col modo porta acceso)
-      const G = B.gate, on = ed.cgate, hov = ed.palHover === "cgate", ok = !ed.cdraw && ed.cinta.mat !== "legno"; // (§9.356: non per la palizzata)
+      const G = B.gate, on = ed.cgate, hov = ed.palHover === "cgate", ok = !ed.cdraw; // (§9.356: non per la palizzata; §9.360: ora si')
       draw.setAlpha(!ok ? 0.2 : on ? 0.85 : hov ? 0.9 : 0.45);
       draw.roundrectColourExt(G[0], G[1], G[2], G[3], 26, 26, on ? DARK : c.white, on ? DARK : c.white, false);
       draw.setAlpha(ok ? 1 : 0.5);

@@ -21,7 +21,7 @@ import { audio } from "./audio.js";
 import { dhypot } from "./dmath.js";
 import { polyMaskName } from "./polymask.js";
 import { K, SQ3, NODE_CUT, gdir, footprint, turretFoot, buildNet, asRecord, drawItems, wallName, nodeKey, isPaliz, PALIZ_THICK } from "./cintadraw.js";
-import { SEG_MAX, SEG_MIN, TURRET_COST, GATE_COST, worldNet, chainCost, splitPlan, KIND_OF, pieceCost, piecesAt, palizCost, palizName, PAL_MIN } from "./cinta.js";
+import { SEG_MAX, SEG_MIN, TURRET_COST, GATE_COST, PAL_GATE_COST, worldNet, chainCost, splitPlan, KIND_OF, pieceCost, piecesAt, palizCost, palizName, PAL_MIN } from "./cinta.js";
 import { PALIZ_GEO } from "./palizgeo.js"; // §9.356: il passo dei pali
 import { wallBlocked, chainOnTerrain } from "./cintaterra.js"; // §9.338
 import { POOR_ALPHA } from "./buildings.js"; // §9.346: il segnaposto della palizzata, attenuato
@@ -434,9 +434,10 @@ export function cintaPlacer() {
 // -------------------------------------------- la porta e la torretta
 
 // il pezzo (finito, del giocatore) col suo asse piu' vicino al puntatore
-function pieceNear(w, mx, my, onlyId) {
+// ([§9.360] per la porta anche i pezzi di palizzata: la porta di legno)
+function pieceNear(w, mx, my, onlyId, wood = true) {
   let best = null, bd = 90, bt = 0;
-  for (const i of w.all("cinta_muro")) {
+  for (const i of [...w.all("cinta_muro"), ...(wood ? w.all("cinta_paliz") : [])]) {
     if (onlyId !== null && onlyId !== undefined && i.id !== onlyId) continue;
     const vx = i.bx - i.ax, vy = i.by - i.ay, l2 = vx * vx + vy * vy || 1;
     const t = Math.max(0, Math.min(1, ((mx - i.ax) * vx + (my - i.ay) * vy) / l2));
@@ -453,18 +454,19 @@ export function cintaSlider() {
         if (!i.alive) { w.cintaPreview = null; return []; }
         const s = i.sel;
         if (!s || !s.plan) return [];
-        const p = s.i, plan = s.plan, virt = [];
-        const piece = (A, B) => { const [a, b] = A[1] >= B[1] ? [A, B] : [B, A]; return { k: "m", ax: a[0], ay: a[1], bx: b[0], by: b[1], mname: p.mname, prog: 1, virtual: true }; };
+        const p = s.i, plan = s.plan, virt = [], wood = isPaliz(p.object);
+        const nm = (a, b) => (wood ? palizName(a[0], a[1], b[0], b[1]) : p.mname);
+        const piece = (A, B) => { const [a, b] = A[1] >= B[1] ? [A, B] : [B, A]; return { k: "m", ax: a[0], ay: a[1], bx: b[0], by: b[1], mname: nm(a, b), prog: 1, virtual: true, ...(wood ? { wood: true } : {}) }; };
         if (i.mode === "torretta") {
           virt.push({ k: "t", x: plan.node[0], y: plan.node[1], prog: 1, virtual: true });
           virt.push(piece([p.ax, p.ay], plan.node), piece(plan.node, [p.bx, p.by]));
         } else {
           if (plan.left) virt.push(piece([p.ax, p.ay], plan.a));
           const [a, b] = plan.a[1] >= plan.b[1] ? [plan.a, plan.b] : [plan.b, plan.a];
-          virt.push({ k: "g", ax: a[0], ay: a[1], bx: b[0], by: b[1], mname: p.mname, frame: 0, prog: 1, virtual: true });
+          virt.push({ k: "g", ax: a[0], ay: a[1], bx: b[0], by: b[1], mname: nm(a, b), frame: 0, prog: 1, virtual: true, ...(wood ? { wood: true } : {}) });
           if (plan.right) virt.push(piece(plan.b, [p.bx, p.by]));
         }
-        const pay = i.mode === "porta" ? w.g.gold >= GATE_COST : w.g.stone >= TURRET_COST;
+        const pay = i.mode === "porta" ? (wood ? w.g.wood >= PAL_GATE_COST : w.g.gold >= GATE_COST) : w.g.stone >= TURRET_COST;
         return previewItems(w, cam, virt, pay ? WHITE : RED, new Set([p.id]));
       };
       w.cintaHide = new Set();
@@ -474,7 +476,7 @@ export function cintaSlider() {
       w.g.sele = 1;
       const inp = w.input;
       if (inp && inp.mousePressed[1]) { w.g.sele = 0; w.destroy(i); return; }
-      const near = pieceNear(w, w.mouse.x, w.mouse.y, i.only);
+      const near = pieceNear(w, w.mouse.x, w.mouse.y, i.only, i.mode === "porta");
       if (!near) { i.sel = null; w.cintaHide = new Set(); return; }
       const plan = splitPlan(near.i, i.mode, near.t, worldNet(w));
       i.sel = { i: near.i, t: near.t, plan };
@@ -483,7 +485,9 @@ export function cintaSlider() {
     globalLeftPressed(i, w) {
       const s = i.sel;
       if (!s || !s.plan) return;
-      if (i.mode === "porta" && w.g.gold < GATE_COST) { w.create("gold_blink", 0, 0); audio.ui("risorse"); return; }
+      const wood = isPaliz(s.i.object); // (§9.360: la porta di legno costa legno)
+      if (i.mode === "porta" && wood && w.g.wood < PAL_GATE_COST) { w.create("wood_blink", 0, 0); audio.ui("risorse"); return; }
+      if (i.mode === "porta" && !wood && w.g.gold < GATE_COST) { w.create("gold_blink", 0, 0); audio.ui("risorse"); return; }
       if (i.mode === "torretta" && w.g.stone < TURRET_COST) { w.create("stone_blink", 0, 0); audio.ui("risorse"); return; }
       w.act(i.mode === "porta" ? "cinta_porta" : "cinta_torretta", { id: s.i.id, t: s.t, ids: i.armed || [], mx: w.mouse.x, my: w.mouse.y });
       w.g.sele = 0;
@@ -492,10 +496,10 @@ export function cintaSlider() {
     },
     keyboard27(i, w) { w.g.sele = 0; w.destroy(i); },
     drawGUI(i, w, dr) {
-      const gate = i.mode === "porta";
-      costPanel(w, dr, tr(gate ? "Gate" : "Turret"),
+      const gate = i.mode === "porta", wood = gate && i.sel && isPaliz(i.sel.i.object); // (§9.360: sulla palizzata, quella di legno)
+      costPanel(w, dr, tr(wood ? "Wooden gate" : gate ? "Gate" : "Turret"),
                 tr(gate ? "Slide the gate along the wall and click to place it." : "Slide the turret along the wall and click to place it."),
-                gate ? GATE_COST : TURRET_COST, gate ? "ico_gold" : "ico_stone");
+                wood ? PAL_GATE_COST : gate ? GATE_COST : TURRET_COST, wood ? "ico_wood" : gate ? "ico_gold" : "ico_stone");
     },
   };
 }

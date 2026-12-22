@@ -220,7 +220,9 @@ const GROUP_RE = /^[a-z][a-z0-9_]{0,23}$/;
 export const CINTA_LIMITS = { count: 300, nodes: 200, min: 105, max: 645, woodMin: 55 };
 const CINTA_DIRS = [[0.9659258262890683, 0.25881904510252074], [Math.SQRT1_2, Math.SQRT1_2], [0.25881904510252074, 0.9659258262890683]];
 // [§9.356] La palizzata di legno: { side, mat: "legno", nodes }, senza facce
-// ne' porte, tratti dal piu' corto della palizzata (cinta.js PAL_MIN, 60).
+// (e senza porte; [§9.360] ora con le porte di legno, gates come la pietra,
+// solo se ce ne sono), tratti dal piu' corto della palizzata (cinta.js
+// PAL_MIN, 60).
 export function cleanCinta(f, inside) {
   if (!f || typeof f !== "object" || !["red", "blue"].includes(f.side)) return null;
   if (f.mat !== undefined && f.mat !== "legno") return null;
@@ -232,12 +234,12 @@ export function cleanCinta(f, inside) {
     const dx = Math.abs(n[k + 1][0] - n[k][0]), dy = Math.abs(n[k + 1][1] - n[k][1]) * 1.7320508075688772, L = Math.sqrt(dx * dx + dy * dy);
     if (!(L >= (wood ? CINTA_LIMITS.woodMin : CINTA_LIMITS.min) && L <= CINTA_LIMITS.max) || !CINTA_DIRS.some((d) => (dx * d[0] + dy * d[1]) / L > 0.9995)) return null;
   }
-  if (wood) return f.faces === undefined && f.gates === undefined ? { side: f.side, mat: "legno", nodes: n.map((q) => [q[0], q[1]]) } : null;
-  if (!Array.isArray(f.faces) || f.faces.length !== n.length - 1 || !f.faces.every((v) => v === "est" || v === "int")) return null;
   const g = f.gates === undefined ? [] : f.gates;
   if (!Array.isArray(g) || !g.every((q) => Array.isArray(q) && q.length === 2 && Number.isInteger(q[0]) && q[0] >= 0 && q[0] < n.length - 1
                                          && typeof q[1] === "number" && q[1] >= 0 && q[1] <= 1)
       || new Set(g.map((q) => q[0])).size !== g.length) return null;
+  if (wood) return f.faces === undefined ? { side: f.side, mat: "legno", nodes: n.map((q) => [q[0], q[1]]), ...(g.length ? { gates: g.map((q) => [q[0], q[1]]) } : {}) } : null;
+  if (!Array.isArray(f.faces) || f.faces.length !== n.length - 1 || !f.faces.every((v) => v === "est" || v === "int")) return null;
   return { side: f.side, nodes: n.map((q) => [q[0], q[1]]), faces: f.faces.slice(), gates: g.map((q) => [q[0], q[1]]) };
 }
 

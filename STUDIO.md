@@ -20441,3 +20441,54 @@ una palizzata nemica (col legno) e da una torretta nemica (col legno e con
 la pietra) la linea parte dal mouse; senza la correzione la sezione fallisce
 in tutti e tre i casi. Anche cinta, enemycinta, fillet, monastery, rams;
 `npm test` 223.
+
+### 9.360 La porta di legno della palizzata
+
+*Richiesta:* "ti carico ora la porta di legno: c è il cantiere in tre step ed
+è uguale per entrambi i giocatori, r e b giocatore rosso e blu. La porta è in
+sei direzioni al pari della palizzata. Ovviamente una volta implementata metti
+anche nell'editor con lo stesso modo + sentiero su palizzata che crea
+automaticamente la porta" (archivio `porta_legno.zip`: 23 fogli 1492x865,
+`porta legno r1..r10`, `b1..b10`, `c1..c3`).
+
+*Disegni:* copiati in `nuovi/mura/palizzata/porta/` (`rossa_01..10`,
+`blu_01..10`, `c1..c3`); in tre fogli blu (7, 8, 10) c'era un velo di pixel
+quasi trasparenti (alpha <= 7) su tutto il foglio, scartato. Il fotogramma 1
+e' la porta chiusa, il 10 aperta (il pannello sale). `tools/30_palizzata.py`
+ora fa anche le porte: le sei regioni prese dall'unione di tutti i fogli
+(prima solo dal primo, e il pannello alzato restava tagliato), il nome dalla
+pendenza del piede come per i pezzi; come per le porte di pietra (§9.337) il
+fotogramma 0 sono le parti ferme e 1..10 quello che cambia; l'ombra dai
+fotogrammi rossi; i cantieri `_c1..3` con la loro ombra. La porta e' lunga
+207,4 px a terra fra i centri dei pali (misurata: 207,7, 206,6, 208,6,
+206,6), pali di raggio 16; il capo A e' il palo piu' in basso. In
+`palizgeo.js`: `GATE_LEN`, `GATE_RP`, `porte` (dimensioni e capi per
+direzione).
+
+*Nel gioco:* oggetti `cinta_paliz_porta` (e `_fond`, il cantiere, e quelli
+nemici), di legno: si aprono per chi passa come quelle di pietra, bruciano
+(il fuoco come i pezzi di palizzata, si spegne riparando), il cantiere col
+varco chiuso e tre disegni. Proposte da confermare: costo 60 di legno (la
+porta di pietra 100 d'oro), vita 400 (pietra 900), cantiere 150 (pietra
+350). Si mette come quella di pietra: Y (il pulsante della porta) scorre
+anche sui pezzi di palizzata, Q su un pezzo scelto apre lo stesso modo
+(ora la palizzata ha il pulsante della porta); il pezzo si divide in due
+pezzi interi di pali, e se un pezzo resterebbe sotto i 45 px la porta va al
+capo (`palizGatePlan`). Canc sul cantiere rende il legno e il pezzo torna
+intero. I pali della palizzata partono dal bordo del palo della porta (il
+giunto verticale ai nodi non serve li'); la porta sta sotto il pezzo che
+viene verso chi guarda e sopra quello che si allontana, come le torrette.
+
+*Editor:* nella scheda Mura la porta funziona anche col legno (Q, il
+pulsante, l'anteprima, scelta e Canc); la catena di legno ha `gates` come
+quella di pietra (solo se ce ne sono, `mapfile.js cleanCinta`); un sentiero
+o una strada che passa una palizzata ci fa la porta (`roadGates`, prima la
+palizzata era esclusa); la simmetria specchia anche le porte di legno.
+
+*Prove:* a vista, un esagono di palizzata con una porta per lato, chiuse e
+aperte, rosse e blu (giunti fra pali e porte nelle sei direzioni);
+`palizzata.mjs`, sezioni nuove "porta" (Q, 60 di legno, due pezzi, varco
+chiuso nel cantiere, `_c1.._c3`, finita si apre e si richiude, brucia, Canc)
+ed editor (Q e il clic, il sentiero, la porta scelta e tolta); `npm test` 224
+(convalida e strade della porta di legno); cinta, enemycinta, fillet,
+monastery, rams, editor, edinsert; `node tools/24_dvmap.mjs --all --check`.

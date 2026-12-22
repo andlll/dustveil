@@ -1966,6 +1966,456 @@
       "origin": [0, 0],
       "gruppo": "edifici"
     },
+    "paliz_porta_m30_rosso": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "fotogrammi": [
+        "paliz_porta_m30_rosso_00",
+        "paliz_porta_m30_rosso_01",
+        "paliz_porta_m30_rosso_02",
+        "paliz_porta_m30_rosso_03",
+        "paliz_porta_m30_rosso_04",
+        "paliz_porta_m30_rosso_05",
+        "paliz_porta_m30_rosso_06",
+        "paliz_porta_m30_rosso_07",
+        "paliz_porta_m30_rosso_08",
+        "paliz_porta_m30_rosso_09",
+        "paliz_porta_m30_rosso_10"
+      ]
+    },
+    "paliz_porta_m30_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "fotogrammi": [
+        "paliz_porta_m30_ombra_00",
+        "paliz_porta_m30_ombra_01",
+        "paliz_porta_m30_ombra_02",
+        "paliz_porta_m30_ombra_03",
+        "paliz_porta_m30_ombra_04",
+        "paliz_porta_m30_ombra_05",
+        "paliz_porta_m30_ombra_06",
+        "paliz_porta_m30_ombra_07",
+        "paliz_porta_m30_ombra_08",
+        "paliz_porta_m30_ombra_09",
+        "paliz_porta_m30_ombra_10"
+      ]
+    },
+    "paliz_porta_m30_blu": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "fotogrammi": [
+        "paliz_porta_m30_blu_00",
+        "paliz_porta_m30_blu_01",
+        "paliz_porta_m30_blu_02",
+        "paliz_porta_m30_blu_03",
+        "paliz_porta_m30_blu_04",
+        "paliz_porta_m30_blu_05",
+        "paliz_porta_m30_blu_06",
+        "paliz_porta_m30_blu_07",
+        "paliz_porta_m30_blu_08",
+        "paliz_porta_m30_blu_09",
+        "paliz_porta_m30_blu_10"
+      ]
+    },
+    "paliz_porta_m30_c1": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_porta_m30_c1_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre"
+    },
+    "paliz_porta_m30_c2": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_porta_m30_c2_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre"
+    },
+    "paliz_porta_m30_c3": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_porta_m30_c3_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre"
+    },
+    "paliz_porta_m65_rosso": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "fotogrammi": [
+        "paliz_porta_m65_rosso_00",
+        "paliz_porta_m65_rosso_01",
+        "paliz_porta_m65_rosso_02",
+        "paliz_porta_m65_rosso_03",
+        "paliz_porta_m65_rosso_04",
+        "paliz_porta_m65_rosso_05",
+        "paliz_porta_m65_rosso_06",
+        "paliz_porta_m65_rosso_07",
+        "paliz_porta_m65_rosso_08",
+        "paliz_porta_m65_rosso_09",
+        "paliz_porta_m65_rosso_10"
+      ]
+    },
+    "paliz_porta_m65_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "fotogrammi": [
+        "paliz_porta_m65_ombra_00",
+        "paliz_porta_m65_ombra_01",
+        "paliz_porta_m65_ombra_02",
+        "paliz_porta_m65_ombra_03",
+        "paliz_porta_m65_ombra_04",
+        "paliz_porta_m65_ombra_05",
+        "paliz_porta_m65_ombra_06",
+        "paliz_porta_m65_ombra_07",
+        "paliz_porta_m65_ombra_08",
+        "paliz_porta_m65_ombra_09",
+        "paliz_porta_m65_ombra_10"
+      ]
+    },
+    "paliz_porta_m65_blu": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "fotogrammi": [
+        "paliz_porta_m65_blu_00",
+        "paliz_porta_m65_blu_01",
+        "paliz_porta_m65_blu_02",
+        "paliz_porta_m65_blu_03",
+        "paliz_porta_m65_blu_04",
+        "paliz_porta_m65_blu_05",
+        "paliz_porta_m65_blu_06",
+        "paliz_porta_m65_blu_07",
+        "paliz_porta_m65_blu_08",
+        "paliz_porta_m65_blu_09",
+        "paliz_porta_m65_blu_10"
+      ]
+    },
+    "paliz_porta_m65_c1": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_porta_m65_c1_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre"
+    },
+    "paliz_porta_m65_c2": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_porta_m65_c2_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre"
+    },
+    "paliz_porta_m65_c3": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_porta_m65_c3_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre"
+    },
+    "paliz_porta_m8_rosso": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "fotogrammi": [
+        "paliz_porta_m8_rosso_00",
+        "paliz_porta_m8_rosso_01",
+        "paliz_porta_m8_rosso_02",
+        "paliz_porta_m8_rosso_03",
+        "paliz_porta_m8_rosso_04",
+        "paliz_porta_m8_rosso_05",
+        "paliz_porta_m8_rosso_06",
+        "paliz_porta_m8_rosso_07",
+        "paliz_porta_m8_rosso_08",
+        "paliz_porta_m8_rosso_09",
+        "paliz_porta_m8_rosso_10"
+      ]
+    },
+    "paliz_porta_m8_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "fotogrammi": [
+        "paliz_porta_m8_ombra_00",
+        "paliz_porta_m8_ombra_01",
+        "paliz_porta_m8_ombra_02",
+        "paliz_porta_m8_ombra_03",
+        "paliz_porta_m8_ombra_04",
+        "paliz_porta_m8_ombra_05",
+        "paliz_porta_m8_ombra_06",
+        "paliz_porta_m8_ombra_07",
+        "paliz_porta_m8_ombra_08",
+        "paliz_porta_m8_ombra_09",
+        "paliz_porta_m8_ombra_10"
+      ]
+    },
+    "paliz_porta_m8_blu": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "fotogrammi": [
+        "paliz_porta_m8_blu_00",
+        "paliz_porta_m8_blu_01",
+        "paliz_porta_m8_blu_02",
+        "paliz_porta_m8_blu_03",
+        "paliz_porta_m8_blu_04",
+        "paliz_porta_m8_blu_05",
+        "paliz_porta_m8_blu_06",
+        "paliz_porta_m8_blu_07",
+        "paliz_porta_m8_blu_08",
+        "paliz_porta_m8_blu_09",
+        "paliz_porta_m8_blu_10"
+      ]
+    },
+    "paliz_porta_m8_c1": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_porta_m8_c1_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre"
+    },
+    "paliz_porta_m8_c2": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_porta_m8_c2_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre"
+    },
+    "paliz_porta_m8_c3": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_porta_m8_c3_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre"
+    },
+    "paliz_porta_p30_rosso": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "fotogrammi": [
+        "paliz_porta_p30_rosso_00",
+        "paliz_porta_p30_rosso_01",
+        "paliz_porta_p30_rosso_02",
+        "paliz_porta_p30_rosso_03",
+        "paliz_porta_p30_rosso_04",
+        "paliz_porta_p30_rosso_05",
+        "paliz_porta_p30_rosso_06",
+        "paliz_porta_p30_rosso_07",
+        "paliz_porta_p30_rosso_08",
+        "paliz_porta_p30_rosso_09",
+        "paliz_porta_p30_rosso_10"
+      ]
+    },
+    "paliz_porta_p30_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "fotogrammi": [
+        "paliz_porta_p30_ombra_00",
+        "paliz_porta_p30_ombra_01",
+        "paliz_porta_p30_ombra_02",
+        "paliz_porta_p30_ombra_03",
+        "paliz_porta_p30_ombra_04",
+        "paliz_porta_p30_ombra_05",
+        "paliz_porta_p30_ombra_06",
+        "paliz_porta_p30_ombra_07",
+        "paliz_porta_p30_ombra_08",
+        "paliz_porta_p30_ombra_09",
+        "paliz_porta_p30_ombra_10"
+      ]
+    },
+    "paliz_porta_p30_blu": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "fotogrammi": [
+        "paliz_porta_p30_blu_00",
+        "paliz_porta_p30_blu_01",
+        "paliz_porta_p30_blu_02",
+        "paliz_porta_p30_blu_03",
+        "paliz_porta_p30_blu_04",
+        "paliz_porta_p30_blu_05",
+        "paliz_porta_p30_blu_06",
+        "paliz_porta_p30_blu_07",
+        "paliz_porta_p30_blu_08",
+        "paliz_porta_p30_blu_09",
+        "paliz_porta_p30_blu_10"
+      ]
+    },
+    "paliz_porta_p30_c1": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_porta_p30_c1_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre"
+    },
+    "paliz_porta_p30_c2": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_porta_p30_c2_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre"
+    },
+    "paliz_porta_p30_c3": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_porta_p30_c3_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre"
+    },
+    "paliz_porta_p65_rosso": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "fotogrammi": [
+        "paliz_porta_p65_rosso_00",
+        "paliz_porta_p65_rosso_01",
+        "paliz_porta_p65_rosso_02",
+        "paliz_porta_p65_rosso_03",
+        "paliz_porta_p65_rosso_04",
+        "paliz_porta_p65_rosso_05",
+        "paliz_porta_p65_rosso_06",
+        "paliz_porta_p65_rosso_07",
+        "paliz_porta_p65_rosso_08",
+        "paliz_porta_p65_rosso_09",
+        "paliz_porta_p65_rosso_10"
+      ]
+    },
+    "paliz_porta_p65_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "fotogrammi": [
+        "paliz_porta_p65_ombra_00",
+        "paliz_porta_p65_ombra_01",
+        "paliz_porta_p65_ombra_02",
+        "paliz_porta_p65_ombra_03",
+        "paliz_porta_p65_ombra_04",
+        "paliz_porta_p65_ombra_05",
+        "paliz_porta_p65_ombra_06",
+        "paliz_porta_p65_ombra_07",
+        "paliz_porta_p65_ombra_08",
+        "paliz_porta_p65_ombra_09",
+        "paliz_porta_p65_ombra_10"
+      ]
+    },
+    "paliz_porta_p65_blu": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "fotogrammi": [
+        "paliz_porta_p65_blu_00",
+        "paliz_porta_p65_blu_01",
+        "paliz_porta_p65_blu_02",
+        "paliz_porta_p65_blu_03",
+        "paliz_porta_p65_blu_04",
+        "paliz_porta_p65_blu_05",
+        "paliz_porta_p65_blu_06",
+        "paliz_porta_p65_blu_07",
+        "paliz_porta_p65_blu_08",
+        "paliz_porta_p65_blu_09",
+        "paliz_porta_p65_blu_10"
+      ]
+    },
+    "paliz_porta_p65_c1": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_porta_p65_c1_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre"
+    },
+    "paliz_porta_p65_c2": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_porta_p65_c2_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre"
+    },
+    "paliz_porta_p65_c3": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_porta_p65_c3_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre"
+    },
+    "paliz_porta_p8_rosso": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "fotogrammi": [
+        "paliz_porta_p8_rosso_00",
+        "paliz_porta_p8_rosso_01",
+        "paliz_porta_p8_rosso_02",
+        "paliz_porta_p8_rosso_03",
+        "paliz_porta_p8_rosso_04",
+        "paliz_porta_p8_rosso_05",
+        "paliz_porta_p8_rosso_06",
+        "paliz_porta_p8_rosso_07",
+        "paliz_porta_p8_rosso_08",
+        "paliz_porta_p8_rosso_09",
+        "paliz_porta_p8_rosso_10"
+      ]
+    },
+    "paliz_porta_p8_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre",
+      "fotogrammi": [
+        "paliz_porta_p8_ombra_00",
+        "paliz_porta_p8_ombra_01",
+        "paliz_porta_p8_ombra_02",
+        "paliz_porta_p8_ombra_03",
+        "paliz_porta_p8_ombra_04",
+        "paliz_porta_p8_ombra_05",
+        "paliz_porta_p8_ombra_06",
+        "paliz_porta_p8_ombra_07",
+        "paliz_porta_p8_ombra_08",
+        "paliz_porta_p8_ombra_09",
+        "paliz_porta_p8_ombra_10"
+      ]
+    },
+    "paliz_porta_p8_blu": {
+      "origin": [0, 0],
+      "gruppo": "edifici",
+      "fotogrammi": [
+        "paliz_porta_p8_blu_00",
+        "paliz_porta_p8_blu_01",
+        "paliz_porta_p8_blu_02",
+        "paliz_porta_p8_blu_03",
+        "paliz_porta_p8_blu_04",
+        "paliz_porta_p8_blu_05",
+        "paliz_porta_p8_blu_06",
+        "paliz_porta_p8_blu_07",
+        "paliz_porta_p8_blu_08",
+        "paliz_porta_p8_blu_09",
+        "paliz_porta_p8_blu_10"
+      ]
+    },
+    "paliz_porta_p8_c1": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_porta_p8_c1_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre"
+    },
+    "paliz_porta_p8_c2": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_porta_p8_c2_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre"
+    },
+    "paliz_porta_p8_c3": {
+      "origin": [0, 0],
+      "gruppo": "edifici"
+    },
+    "paliz_porta_p8_c3_ombra": {
+      "origin": [0, 0],
+      "gruppo": "ombre"
+    },
     "cinta_torre": {
       "origin": [60, 164],
       "gruppo": "edifici"
@@ -5951,6 +6401,38 @@
       "depth": {"y": 0},
       "kit": false,
       "nota": "cantiere nemico di un pezzo di palizzata (§9.356): lo costruiscono i lavoratori nemici"
+    },
+    "cinta_paliz_porta": {
+      "sprite": null,
+      "parents": ["ally_build", "ally_wooden", "ally", "cinta"],
+      "solid": true,
+      "depth": {"y": 0},
+      "kit": false,
+      "nota": "porta della palizzata di legno (§9.360, cinta.js): il pannello sale per chi passa, come la porta di pietra; brucia"
+    },
+    "cinta_paliz_porta_fond": {
+      "sprite": null,
+      "parents": ["ally_fondamenta", "ally_build", "ally", "cinta"],
+      "solid": true,
+      "depth": {"y": 0},
+      "kit": false,
+      "nota": "cantiere della porta di legno (§9.360): il varco resta chiuso finche' non e' finita"
+    },
+    "enemy_cinta_paliz_porta": {
+      "sprite": null,
+      "parents": ["enemy_build", "enemy_wooden", "enemy", "cinta"],
+      "solid": true,
+      "depth": {"y": 0},
+      "kit": false,
+      "nota": "porta della palizzata nemica (§9.360): si apre per i nemici; brucia"
+    },
+    "enemy_cinta_paliz_porta_fond": {
+      "sprite": null,
+      "parents": ["enemy_fondamenta", "enemy_build", "enemy", "cinta"],
+      "solid": true,
+      "depth": {"y": 0},
+      "kit": false,
+      "nota": "cantiere nemico della porta di legno (§9.360): lo costruiscono i lavoratori nemici"
     },
     "cinta_slider": {
       "sprite": null,

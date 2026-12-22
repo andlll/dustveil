@@ -12,6 +12,8 @@
 //             pezzo si prolunga fino all'angolo e finito si fonde con lui
 //   fuoco   = acceso su un pezzo, brucia solo lui e lo consuma; il legno
 //             della riparazione lo spegne
+//   porta   = (§9.360) la porta di legno: Q sul pezzo, pagata col legno, il
+//             cantiere a tre disegni, si apre per chi passa, brucia, Canc
 //   snap    = (§9.359) la linea non si aggancia alle mura nemiche
 //   nemica  = la palizzata nemica distrutta va fra le perdite da rifare, col
 //             costo in legno
@@ -19,8 +21,9 @@
 //             accende e spegne i suggerimenti
 //   editor  = (§9.358) la scheda Mura di Inserisci; lo strumento col legno: la catena a clic (un numero
 //             intero di pali per tratto), { side, mat: "legno", nodes } senza
-//             facce ne' porte, disegnata coi pezzi di legno; Q non apre il
-//             modo porta; scelta e cancellata con Canc
+//             facce, disegnata coi pezzi di legno; (§9.360) Q e il clic
+//             mettono la porta di legno, un sentiero che passa la palizzata
+//             ne fa un'altra; scelta e cancellata con Canc
 // Esce con codice 1 se qualcosa non torna.
 //
 //   python3 -m http.server 8123 --directory game     (in un altro terminale)
@@ -134,6 +137,65 @@ const r = await page.evaluate(() => {
   while (f0.alive && f0.onfire === 1 && kk < 6000) { G.advance(50); kk += 50; }
   out.fuoco.spento = f0.alive && f0.onfire === 0;
 
+  // ---- [§9.360] porta: la porta di legno nel pezzo di palizzata (Q apre la
+  // porta che scorre; l'azione "cinta_porta"), pagata col legno, il
+  // cantiere (tre disegni), finita si apre per chi passa, brucia; Canc sul
+  // cantiere rende il legno e il pezzo torna intero
+  wipe();
+  for (const c of civ) if (c.alive) w.setPos(c, CX - 100, CY + 250);
+  G.cinta.spawn([{ side: "red", mat: "legno", nodes: walk([CX - 300, CY + 100], [[15, 520]]) }]);
+  G.advance(3);
+  const pz0 = [...w.all("cinta_paliz")][0];
+  pz0.selected = 1;
+  w.fire(pz0, "keyPress81");
+  G.advance(1);
+  const sl = [...w.all("cinta_slider")][0];
+  out.porta = { slider: !!sl && sl.mode === "porta" && sl.only === pz0.id };
+  if (sl) w.destroy(sl);
+  pz0.selected = 0;
+  const wd0 = G.g.wood;
+  w.act("cinta_porta", { id: pz0.id, t: 0.5, ids: civ.map((c) => c.id), mx: pz0.x, my: pz0.y });
+  G.advance(2);
+  const gf = [...w.all("cinta_paliz_porta_fond")][0];
+  out.porta.paid = wd0 - G.g.wood;
+  out.porta.pezzi = w.number("cinta_paliz");
+  out.porta.len = gf ? Math.round(Math.hypot(gf.bx - gf.ax, (gf.by - gf.ay) * Math.sqrt(3))) : 0;
+  out.porta.chiusa = gf ? p.costAt(Math.floor(gf.x / 32), Math.floor(gf.y / 32)) >= 1000 : false;
+  const looks = [];
+  let kg = 0;
+  while (gf && gf.alive && kg < 20000) { const l = G.cinta.look(gf); if (l && looks[looks.length - 1] !== l.spr) looks.push(l.spr); G.advance(10); kg += 10; }
+  out.porta.cantieri = looks;
+  for (const c of civ) if (c.alive) w.setPos(c, c.x, c.y + 1200);
+  G.advance(60);
+  const pg = [...w.all("cinta_paliz_porta")][0];
+  out.porta.finita = !!pg && pg.legno === 1 && (G.cinta.look(pg) || {}).spr;
+  if (pg) {
+    out.porta.libera = p.costAt(Math.floor(pg.x / 32), Math.floor(pg.y / 32)) < 1000;
+    const u = w.create("ally_warrior", pg.x, pg.y + 60);
+    G.advance(60);
+    out.porta.vicino = pg.frame;
+    w.destroy(u);
+    G.advance(60);
+    out.porta.lontano = pg.frame;
+    pg.onfire = 1; const l0 = pg.life;
+    G.advance(100);
+    out.porta.brucia = pg.life < l0;
+    pg.onfire = 0;
+  }
+  { // Canc sul cantiere: il legno torna, un pezzo solo
+    wipe();
+    G.cinta.spawn([{ side: "red", mat: "legno", nodes: walk([CX - 300, CY + 100], [[45, 450]]) }]);
+    G.advance(3);
+    const q = [...w.all("cinta_paliz")][0], w0 = G.g.wood;
+    w.act("cinta_porta", { id: q.id, t: 0.5 });
+    G.advance(2);
+    const f = [...w.all("cinta_paliz_porta_fond")][0], mid = [w.number("cinta_paliz"), w0 - G.g.wood];
+    if (f) { f.selected = 1; w.fire(f, "keyPress46"); }
+    G.advance(2);
+    const one = [...w.all("cinta_paliz")];
+    out.porta.canc = [mid, one.length, G.g.wood - w0, w.number("cinta_paliz_porta_fond"), one[0] && Math.round(Math.hypot(one[0].bx - one[0].ax, (one[0].by - one[0].ay) * Math.sqrt(3)))];
+  }
+
   // ---- nemica: persa, da rifare in legno
   wipe();
   G.cinta.spawn([{ side: "blue", mat: "legno", nodes: walk([CX, CY + 200], [[45, 250]]) }]);
@@ -212,14 +274,34 @@ const ed1 = await page.evaluate(() => {
   const net = E.scene.cintaNet;
   return { n: l.length, e: e && JSON.parse(JSON.stringify(e)), tool: E.ed.tool, wood: net ? net.recs.filter((q) => q.wood && q.geo).length : -1 };
 });
+// ([§9.360] la porta di legno: Q apre il modo porta anche qui, il clic la
+// mette sul secondo tratto; un sentiero che passa il primo ne fa un'altra)
 await key("KeyQ");
 const gate = await page.evaluate(() => window.__editor.ed.cgate);
+await click(...(await toScreen([(p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2])));
+await key("KeyQ");
+const gQ = await page.evaluate(() => { const l = window.__editor.scene.map.cinte || []; return JSON.parse(JSON.stringify(l[l.length - 1].gates || [])); });
+const lineBtn = await page.evaluate(() => window.__editor.layout().buttons.find((q) => q.key === "line"));
+await click(lineBtn.x, lineBtn.y);
+await page.evaluate(() => { window.__editor.ed.line.kind = "road2"; window.__editor.ed.lsel = null; window.__editor.ed.sym.line = "none"; });
 const mid = [(c0[0] + p1[0]) / 2, (c0[1] + p1[1]) / 2];
-await click(...(await toScreen(mid)));
+await click(...(await toScreen([mid[0] - 20, mid[1] - 70])));
+await click(...(await toScreen([mid[0] + 20, mid[1] + 60])));
+if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+await key("Enter");
+const gR = await page.evaluate(() => { const E = window.__editor, l = E.scene.map.cinte || []; return { gates: JSON.parse(JSON.stringify(l[l.length - 1].gates || [])), roads: (E.scene.map.roads || []).length, porte: E.scene.cintaNet ? E.scene.cintaNet.recs.filter((q) => q.wood && q.k === "g" && q.geo).length : -1 }; });
+await page.keyboard.press("Escape"); await key("Digit7");
+await page.evaluate(() => { window.__editor.ed.cinta.mat = "legno"; window.__editor.ed.cgate = false; });
+// (la porta del sentiero si sceglie e Canc la toglie; poi la palizzata)
+await click(...(await toScreen(at(c0, 45, 25))));
+const gsel = await page.evaluate(() => !!window.__editor.ed.cgsel && window.__editor.ed.cgsel.seg === 0);
+await key("Delete");
+const gDel = await page.evaluate(() => { const l = window.__editor.scene.map.cinte || []; return JSON.parse(JSON.stringify(l[l.length - 1].gates || [])); });
+await click(...(await toScreen(at(c0, 45, 125)))); // (a meta': vicino al nodo un clic comincia una catena)
 const sel = await page.evaluate(() => !!window.__editor.ed.csel && window.__editor.ed.csel.mat === "legno");
 await key("Delete");
 const left = await page.evaluate(() => (window.__editor.scene.map.cinte || []).length);
-r.editor = { ...ed1, gate, sel, left, errs: errs.length, tabs: tabsOk };
+r.editor = { ...ed1, gate, gQ, gR, gsel, gDel, sel, left, errs: errs.length, tabs: tabsOk };
 
 const fails = [];
 const m = r.moduli;
@@ -238,6 +320,14 @@ if (!(fu.calo >= 40 && fu.altri === 0 && fu.fiamme)) fails.push(`fuoco: calo ${f
 if (!fu.spento) fails.push("fuoco: la riparazione col legno non lo spegne");
 const n = r.nemica;
 if (!(n.legno === 1 && n.persa && n.forma)) fails.push(`nemica: legno ${n.legno}, persa ${n.persa}, forma ${n.forma}`);
+const pt = r.porta;
+if (!pt.slider) fails.push("porta: Q sul pezzo di palizzata non apre la porta che scorre");
+if (!(pt.paid === 60 && pt.pezzi === 2 && Math.abs(pt.len - 207) <= 1 && pt.chiusa)) fails.push(`porta: pagato ${pt.paid} (60), pezzi ${pt.pezzi} (2), lunga ${pt.len} (207), varco chiuso ${pt.chiusa}`);
+if (!(pt.cantieri.length === 3 && pt.cantieri.every((s, k) => s.endsWith("_c" + (k + 1))))) fails.push(`porta: cantieri ${pt.cantieri}`);
+if (!(pt.finita && /^paliz_porta_\w+_rosso$/.test(pt.finita) && pt.libera)) fails.push(`porta: finita ${pt.finita}, libera ${pt.libera}`);
+if (!(pt.vicino > 0 && pt.lontano === 0)) fails.push(`porta: si apre ${pt.vicino}, si richiude ${pt.lontano}`);
+if (!pt.brucia) fails.push("porta: non brucia");
+if (!(pt.canc[0][0] === 2 && pt.canc[0][1] === 60 && pt.canc[1] === 1 && pt.canc[2] === 0 && pt.canc[3] === 0 && Math.abs(pt.canc[4] - 450) <= 1)) fails.push(`porta: Canc ${JSON.stringify(pt.canc)}`);
 const sn = r.snap;
 if (!(sn && sn.paliz && sn.torreLegno && sn.torrePietra)) fails.push(`snap: si aggancia alle mura nemiche ${JSON.stringify(sn)}`);
 const ks = r.tasti;
@@ -246,8 +336,11 @@ const ed = r.editor, segs = ed.e ? ed.e.nodes.slice(1).map((b, k) => Math.hypot(
 if (!(ed.n === 1 && ed.e && ed.e.mat === "legno" && !ed.e.faces && !ed.e.gates && ed.e.nodes.length === 3)) fails.push(`editor: catena ${JSON.stringify(ed.e)}`);
 if (!segs.every((q) => Math.abs(q - Math.round(q)) < 0.1)) fails.push(`editor: tratti di ${segs.map((q) => q.toFixed(2))} pali (interi)`);
 if (ed.wood !== 2) fails.push(`editor: ${ed.wood} pezzi di legno disegnati (2)`);
-if (ed.gate) fails.push("editor: Q apre il modo porta sulla palizzata");
+if (!ed.gate) fails.push("editor: Q non apre il modo porta sulla palizzata");
+if (!(ed.gQ.length === 1 && ed.gQ[0][0] === 1)) fails.push(`editor: la porta col clic ${JSON.stringify(ed.gQ)} (sul tratto 1)`);
+if (!(ed.gR.roads === 1 && ed.gR.gates.length === 2 && ed.gR.gates.some((g) => g[0] === 0) && ed.gR.porte === 2)) fails.push(`editor: il sentiero sulla palizzata ${JSON.stringify(ed.gR)} (una porta in piu', sul tratto 0)`);
 if (!ed.tabs) fails.push("editor: la scheda Mura di Inserisci (il 7, le schede avanti e indietro, niente pulsante nella colonna)");
+if (!(ed.gsel && ed.gDel.length === 1 && ed.gDel[0][0] === 1)) fails.push(`editor: la porta scelta ${ed.gsel}, dopo Canc ${JSON.stringify(ed.gDel)}`);
 if (!ed.sel || ed.left !== 0) fails.push(`editor: scelta ${ed.sel}, rimaste ${ed.left} dopo Canc`);
 if (errs.length) fails.push("errori: " + errs.slice(0, 3).join(" | "));
 console.log(JSON.stringify(r));

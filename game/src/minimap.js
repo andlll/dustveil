@@ -106,7 +106,7 @@ const ICONS = [
   [/casa|house/, "casa"], [/caserma/, "caserma"], [/stalla/, "stalla"], [/castello/, "castello"],
   [/chiesa|monastero/, "chiesa"], [/magazzino/, "magazzino"], [/barn|mulino/, "barn"], [/torre/, "torre"],
   [/centro/, "centro"], [/campo/, "corn"],
-  [/cinta_porta/, "gate"], // [§9.349] le porte delle mura nuove (le vecchie sono linee: isWall)
+  [/cinta_porta|paliz_porta/, "gate"], // [§9.349] le porte delle mura nuove (le vecchie sono linee: isWall); §9.360: anche quella di legno
 ];
 const iconCache = new Map();
 export function mmIcon(obj) {

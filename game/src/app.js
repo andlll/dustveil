@@ -514,8 +514,10 @@ async function main() {
   world.register("cinta_porta_fond", cintaFond(path, "cinta_porta")); // §9.353
   world.register("cinta_paliz", cintaPaliz(path)); // §9.356: la palizzata di legno
   world.register("cinta_paliz_fond", cintaFond(path, "cinta_paliz"));
-  for (const n of ["enemy_cinta_muro", "enemy_cinta_torre", "enemy_cinta_porta", "enemy_cinta_paliz"]) world.register(n, enemyCinta(path));
-  for (const n of ["enemy_cinta_muro", "enemy_cinta_torre", "enemy_cinta_porta", "enemy_cinta_paliz"]) world.register(n + "_fond", enemyCintaFond(path, n)); // §9.355
+  world.register("cinta_paliz_porta", cintaPorta(path)); // §9.360: la porta di legno
+  world.register("cinta_paliz_porta_fond", cintaFond(path, "cinta_paliz_porta"));
+  for (const n of ["enemy_cinta_muro", "enemy_cinta_torre", "enemy_cinta_porta", "enemy_cinta_paliz", "enemy_cinta_paliz_porta"]) world.register(n, enemyCinta(path));
+  for (const n of ["enemy_cinta_muro", "enemy_cinta_torre", "enemy_cinta_porta", "enemy_cinta_paliz", "enemy_cinta_paliz_porta"]) world.register(n + "_fond", enemyCintaFond(path, n)); // §9.355
   world.register("mura_placer", cintaPlacer());
   world.register("cinta_slider", cintaSlider());
   world.register("cinta_porta_clicker", cintaGateClicker());

@@ -79,6 +79,7 @@ export const ENEMY_EQ = {
   enemy_cinta_muro: "cinta_muro", enemy_cinta_torre: "cinta_torre", enemy_cinta_porta: "cinta_porta", // §9.337
   enemy_cinta_muro_fond: "cinta_muro_fond", enemy_cinta_torre_fond: "cinta_torre_fond", enemy_cinta_porta_fond: "cinta_porta_fond", // §9.355
   enemy_cinta_paliz: "cinta_paliz", enemy_cinta_paliz_fond: "cinta_paliz_fond", // §9.356
+  enemy_cinta_paliz_porta: "cinta_paliz_porta", enemy_cinta_paliz_porta_fond: "cinta_paliz_porta_fond", // §9.360
 };
 
 // le tabelle dei nomi delle due parti: side 2 (il giocatore 2: i suoi nomi

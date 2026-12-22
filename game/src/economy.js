@@ -362,7 +362,7 @@ const REBUILD = {
 };
 // [§9.355] le mura nuove nemiche perse: la porta prima (riapre il passaggio
 // ai suoi), poi torrette e pezzi; rifatte con la stessa forma (L.shape)
-const CINTA_PRIO = { enemy_cinta_porta: 2.5, enemy_cinta_torre: 5.5, enemy_cinta_muro: 5.6, enemy_cinta_paliz: 5.7 }; // (§9.356: la palizzata, di legno)
+const CINTA_PRIO = { enemy_cinta_porta: 2.5, enemy_cinta_torre: 5.5, enemy_cinta_muro: 5.6, enemy_cinta_paliz: 5.7, enemy_cinta_paliz_porta: 2.6 }; // (§9.360: la porta di legno) // (§9.356: la palizzata, di legno)
 const prioOf = (o) => (REBUILD[o] ? REBUILD[o].prio : CINTA_PRIO[o]);
 const RUINS = ["casaruin", "magruin", "barnruin", "casruin", "stalruin", "ccruin", "chiesaruin", "castelloruin", "torreruin"];
 

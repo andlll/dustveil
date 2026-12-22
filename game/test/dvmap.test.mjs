@@ -102,7 +102,10 @@ test("§9.356 la convalida della palizzata (cinte di legno)", () => {
   const wood = { side: "blue", mat: "legno", nodes: [[1000, 1000], [1042, 976], [1351, 928]] };
   assert.deepEqual(cleanCinta(wood, ins), wood);
   assert.equal(cleanCinta({ ...wood, faces: ["est", "est"] }, ins), null); // niente facce
-  assert.equal(cleanCinta({ ...wood, gates: [] }, ins), null); // ne' porte, per ora
+  // ([§9.360] le porte di legno: come quelle di pietra; senza porte niente voce)
+  assert.deepEqual(cleanCinta({ ...wood, gates: [] }, ins), wood);
+  assert.deepEqual(cleanCinta({ ...wood, gates: [[1, 0.5]] }, ins).gates, [[1, 0.5]]);
+  assert.equal(cleanCinta({ ...wood, gates: [[2, 0.5]] }, ins), null); // (non c'e' il tratto 2)
   assert.equal(cleanCinta({ ...wood, mat: "ferro" }, ins), null);
   assert.equal(cleanCinta({ ...wood, nodes: [[1000, 1000], [1030, 983]] }, ins), null); // sotto il piu' corto
   assert.equal(cleanCinta({ side: "red", nodes: wood.nodes.slice(0, 2), faces: ["est"], gates: [] }, ins), null); // corto per la pietra
@@ -125,6 +128,26 @@ test("§9.339 le porte dove una strada attraversa le mura (roadGates)", async ()
   assert.equal(b.gates.get(e).length, 2);
   assert.equal(roadGates([{ ...e, gates: [[0, 0.2]] }], [{ pts: [[2690, 2700], [2690, 3000]] }]).n, 0);
   assert.equal(roadGates([e], [{ pts: [[100, 100], [200, 200]] }]).n, 0);
+});
+
+// [§9.360] la porta di legno: nella palizzata le strade fanno porte di legno
+// (palizGatePlan: lunga PALIZ_GEO.GATE_LEN), e il gioco le fa dalla mappa
+test("§9.360 la porta di legno (strade e forme)", async () => {
+  const { roadGates, gateEnds } = await import("../src/editcinta.js");
+  const { featureShapes, palizGatePlan } = await import("../src/cinta.js");
+  const { PALIZ_GEO } = await import("../src/palizgeo.js");
+  const e = { side: "red", mat: "legno", nodes: [[2400, 2850], [2980, 2760]] };
+  const a = roadGates([e], [{ pts: [[2690, 2700], [2690, 3000]] }]);
+  assert.equal(a.n, 1);
+  assert.deepEqual(a.gates.get(e), [[0, 0.5]]);
+  const [A, B] = gateEnds({ ...e, gates: a.gates.get(e) }, 0, 0.5);
+  assert.ok(Math.abs(Math.hypot(B[0] - A[0], (B[1] - A[1]) * Math.sqrt(3)) - PALIZ_GEO.GATE_LEN) < 0.01);
+  const sh = featureShapes([{ ...e, gates: a.gates.get(e) }]);
+  assert.deepEqual(sh.map((s) => s.k), ["m", "g", "m"]);
+  assert.ok(sh.every((s) => s.wood));
+  assert.equal(palizGatePlan(0, 0, 150, 0, 0.5, false, false), null); // troppo corto
+  const p = palizGatePlan(0, 0, 280, 0, 0.6, false, false); // un pezzo resterebbe di 31 px: la porta va al capo
+  assert.ok(p && !p.right && p.b[0] === 280);
 });
 
 // [§9.343] la porta nell'editor: placeGate la mette o la sposta (mai la

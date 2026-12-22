@@ -125,6 +125,10 @@ export function turretLook(t, assets) {
 // saracinesca, solo la porta finita)
 export function pieceLook(rec, assets) {
   const g = rec.geo;
+  if (rec.wood && rec.k === "g") { // [§9.360] la porta di legno: i cantieri, poi la parte e il pannello (i fotogrammi)
+    if (rec.prog < 1) { const c = "paliz_porta_" + rec.mname + "_c" + stageOf(rec.prog); return { spr: c, testa: null, shadow: c + "_ombra", frames: false }; }
+    return { spr: "paliz_porta_" + rec.mname + "_" + sideOf(rec), testa: null, shadow: "paliz_porta_" + rec.mname + "_ombra", frames: true };
+  }
   if (rec.wood) { // (§9.356: la palizzata: la parte e i tre cantieri, niente danni)
     const st = rec.prog < 1 ? "_c" + stageOf(rec.prog) : "";
     return { spr: "paliz_" + rec.mname + "_" + sideOf(rec) + st, testa: null, shadow: "paliz_" + rec.mname + st + "_ombra", frames: false };
@@ -173,7 +177,7 @@ export function buildNet(recs) {
   // arriva (B), tutti i pezzi del nodo, e chi ne disegna il palo (il primo
   // che parte da li', se no il primo che ci arriva)
   const palizA = new Map(), palizB = new Map(), palizAt = new Map();
-  for (const r of recs) if (r.wood) {
+  for (const r of recs) if (r.wood && r.k === "m") { // (§9.360: non le porte di legno)
     const ka = nodeKey(r.ax, r.ay), kb = nodeKey(r.bx, r.by);
     if (!palizA.has(ka)) palizA.set(ka, r);
     if (!palizB.has(kb)) palizB.set(kb, r);
@@ -182,7 +186,7 @@ export function buildNet(recs) {
   const palizOwner = (k) => palizA.get(k) || palizB.get(k);
   const net = { turrets, gateEnds, at, recs, palizA, palizB, palizAt, palizOwner };
   // prima le porte (le loro depth servono ai pezzi accanto)
-  for (const r of recs) if (r.k === "g") gateGeo(r, net);
+  for (const r of recs) if (r.k === "g") (r.wood ? palizGateGeo : gateGeo)(r, net);
   for (const r of recs) if (r.k === "m") (r.wood ? palizGeo : pieceGeo)(r, net);
   return net;
 }
@@ -335,11 +339,13 @@ function palizGeo(r, net) {
   const [dx, dy, len] = gdir(r.ax, r.ay, r.bx, r.by);
   const d = [dx, dy], n = gnorm(d), S = PG.S, N = PG.N, RG = PG.RG;
   const ta = turretAt(net, r.ax, r.ay), tb = turretAt(net, r.bx, r.by);
-  const s0 = ta ? turretOffset(d, n, RG) + RG : 0;
-  const s1 = tb ? len - turretOffset([-dx, -dy], n, RG) - RG : len;
+  // ([§9.360] a una porta di legno i pali cominciano fuori dal suo pilastro)
+  const ga = !ta && woodGateAt(net, r.ax, r.ay, r), gb = !tb && woodGateAt(net, r.bx, r.by, r), PR = PG.GATE_RP + RG;
+  const s0 = ta ? turretOffset(d, n, RG) + RG : ga ? PR : 0;
+  const s1 = tb ? len - turretOffset([-dx, -dy], n, RG) - RG : gb ? len - PR : len;
   const avail = Math.max(0, s1 - s0) / S;
-  const kb = nodeKey(r.bx, r.by), owned = !tb && net.palizOwner(kb) !== r;
-  const kLast = Math.max(0, tb ? Math.floor(avail + 0.05) : owned ? Math.ceil(avail - 0.1) - 1 : Math.round(avail));
+  const kb = nodeKey(r.bx, r.by), owned = !tb && !gb && net.palizOwner(kb) !== r;
+  const kLast = Math.max(0, tb || gb ? Math.floor(avail + 0.05) : owned ? Math.ceil(avail - 0.1) - 1 : Math.round(avail));
   const nt = Math.floor(kLast / N) + 1, rising = r.mname[0] === "p";
   const sl = dhypot(r.bx - r.ax, r.by - r.ay) || 1, ds = [(r.bx - r.ax) / sl, (r.by - r.ay) / sl];
   const fy = n[1] * RG * K;
@@ -353,7 +359,7 @@ function palizGeo(r, net) {
   const node = [];
   for (const [x, y, ex] of [[r.ax, r.ay, r.bx], [r.bx, r.by, r.ax]]) {
     const k = nodeKey(x, y), all = net.palizAt.get(k);
-    if (!all || all.length < 2 || turretAt(net, x, y)) continue;
+    if (!all || all.length < 2 || turretAt(net, x, y) || woodGateAt(net, x, y, r)) continue;
     const own = net.palizOwner(k), far = (q) => Math.sign((nodeKey(q.ax, q.ay) === k ? q.bx : q.ax) - x);
     const so = far(own), me = Math.sign(ex - x);
     if (own === r ? !all.some((q) => q !== r && far(q) === -so) : me === so) continue;
@@ -394,15 +400,44 @@ function palizGeo(r, net) {
     }
     shadows.push({ ox, oy, planes: shadowPlanes });
   }
-  // le depth ai giunti con una torretta di pietra: sopra quella in B, sotto quella in A
+  // le depth ai giunti con una torretta di pietra: sopra quella in B, sotto
+  // quella in A; lo stesso coi pilastri di una porta di legno (§9.360)
+  const post = (g, x, y) => g && g.geo && g.geo.posts.find((q) => nodeKey(q.x, q.y) === nodeKey(x, y));
+  const pa = post(ga, r.ax, r.ay), pb = post(gb, r.bx, r.by);
   for (const st of strips_) {
     if (tb && boxHit(st.box, tb.box)) st.depth = Math.min(st.depth, tb.depth - 0.5);
     if (ta && boxHit(st.box, ta.box)) st.depth = Math.max(st.depth, ta.depth + 0.5);
+    if (pb && boxHit(st.box, pb.box)) st.depth = Math.min(st.depth, pb.depth - 0.5);
+    if (pa && boxHit(st.box, pa.box)) st.depth = Math.max(st.depth, pa.depth + 0.5);
   }
   const x0 = Math.min(...shadows.map((q) => q.ox)), y0 = Math.min(...shadows.map((q) => q.oy));
   const x1 = Math.max(...shadows.map((q) => q.ox)) + g.size[0], y1 = Math.max(...shadows.map((q) => q.oy)) + g.size[1];
   r.geo = { spr: "paliz_" + r.mname, testa: null, shadow: "paliz_" + r.mname + "_ombra", ox: x0, oy: y0, w: x1 - x0, h: y1 - y0,
             planes: [], strips: strips_, shadows, len, wood: true, stakes: kLast + 1 };
+}
+
+// [STUDIO.md §9.360, disegni dell'autore] La porta di legno: il disegno fra i
+// due pilastri (gruppi di pali) messo coi centri delle loro basi (PG.porte a,
+// b) su A e B, che distano PG.GATE_LEN a terra (la porta e' sempre lunga
+// cosi'). Le strisce come le altre (il piede davanti a un raggio di pilastro
+// dall'asse); i pilastri tengono la loro depth (posts: dove sono, la loro
+// scatola sullo schermo e la depth del loro piede davanti), per i pezzi di
+// palizzata che ci arrivano.
+const woodGateAt = (net, x, y, self) => { const g = gateAt(net, x, y, self); return g && g.wood ? g : null; };
+function palizGateGeo(r, net) {
+  const g = PG.porte[r.mname];
+  if (!g) { r.geo = null; return; }
+  const [dx, dy, len] = gdir(r.ax, r.ay, r.bx, r.by);
+  const n = gnorm([dx, dy]), RP = PG.GATE_RP, fy = n[1] * RP * K;
+  const ox = (r.ax + r.bx) / 2 - (g.a[0] + g.b[0]) / 2, oy = (r.ay + r.by) / 2 - (g.a[1] + g.b[1]) / 2;
+  const sl = dhypot(r.bx - r.ax, r.by - r.ay) || 1, ds = [(r.bx - r.ax) / sl, (r.by - r.ay) / sl];
+  const front = (s) => r.ay + ds[1] * s + fy;
+  const st = strips(ox, oy, g.size[0], g.size[1], r.ax, r.ay, ds, front, []);
+  let dmin = Infinity, dmax = -Infinity;
+  for (const s of st) { if (s.depth < dmin) dmin = s.depth; if (s.depth > dmax) dmax = s.depth; }
+  const posts = [[r.ax, r.ay], [r.bx, r.by]].map(([x, y]) => ({ x, y, depth: -(y + RP * K), box: [x - RP - 10, y - 150, x + RP + 10, y + RP * K + 4] }));
+  r.geo = { spr: "paliz_porta_" + r.mname, shadow: "paliz_porta_" + r.mname + "_ombra", ox, oy, w: g.size[0], h: g.size[1],
+            planes: [], strips: st, box: [ox, oy, ox + g.size[0], oy + g.size[1]], dmin, dmax, len, posts, wood: true };
 }
 
 // -------------------------------------------------------------- disegno

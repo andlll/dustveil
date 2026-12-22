@@ -66,14 +66,15 @@ export const TEXTS = {
     pt: "Pode ser construída nas duas direções.", de: "Kann in beide Richtungen gebaut werden.",
     fr: "Se construit dans les deux sens." },
   "Gate": { it: "Porta", es: "Puerta", pt: "Portão", de: "Tor", fr: "Porte" },
+  "Wooden gate": { it: "Porta di legno", es: "Puerta de madera", pt: "Portão de madeira", de: "Holztor", fr: "Porte en bois" }, // §9.360
   // §9.346: la palizzata di legno (per ora un segnaposto) e l'interruttore pietra/legno dell'editor
   "Palisade": { it: "Palizzata", es: "Empalizada", pt: "Paliçada", de: "Palisade", fr: "Palissade" },
   "Wooden wall: cheaper and quicker to build, but weaker, and it burns.": { it: "Muro di legno: costa meno e si costruisce prima, ma e' piu' debole e brucia.", es: "Muro de madera: cuesta menos y se construye antes, pero es más débil y arde.", pt: "Muro de madeira: custa menos e se constrói mais rápido, mas é mais fraco e queima.", de: "Holzwall: billiger und schneller gebaut, aber schwächer, und er brennt.", fr: "Mur de bois : moins cher et plus rapide à construire, mais plus faible, et il brûle." },
   "Stone wall": { it: "Muro di pietra", es: "Muro de piedra", pt: "Muro de pedra", de: "Steinmauer", fr: "Mur de pierre" },
   // §9.356: la palizzata nell'editor
   "Click: next corner. Right click or Enter: finish. Esc: cancel.": { it: "Clic: angolo successivo. Destro o Invio: fine. Esc: annulla.", es: "Clic: siguiente esquina. Clic derecho o Intro: terminar. Esc: cancelar.", pt: "Clique: próximo canto. Botão direito ou Enter: terminar. Esc: cancelar.", de: "Klick: nächste Ecke. Rechtsklick oder Enter: fertig. Esc: abbrechen.", fr: "Clic : coin suivant. Clic droit ou Entrée : fin. Échap : annuler." },
-  "Del: delete the palisade.": { it: "Canc: elimina la palizzata.", es: "Supr: borrar la empalizada.", pt: "Del: apagar a paliçada.", de: "Entf: Palisade löschen.", fr: "Suppr : supprimer la palissade." },
-  "Click: new palisade. Click on a wall: select it.": { it: "Clic: palizzata nuova. Clic su un muro: lo sceglie.", es: "Clic: empalizada nueva. Clic en un muro: elegirlo.", pt: "Clique: paliçada nova. Clique numa muralha: escolhê-la.", de: "Klick: neue Palisade. Klick auf eine Mauer: wählen.", fr: "Clic : nouvelle palissade. Clic sur un rempart : le choisir." },
+  "Del: delete the palisade. Q: gate.": { it: "Canc: elimina la palizzata. Q: porta.", es: "Supr: borrar la empalizada. Q: puerta.", pt: "Del: apagar a paliçada. Q: portão.", de: "Entf: Palisade löschen. Q: Tor.", fr: "Suppr : supprimer la palissade. Q : porte." }, // §9.360
+  "Click: new palisade. Q: gate. Click a wall or a gate: select it.": { it: "Clic: palizzata nuova. Q: porta. Clic su un muro o una porta: lo sceglie.", es: "Clic: empalizada nueva. Q: puerta. Clic en un muro o una puerta: elegirlo.", pt: "Clique: paliçada nova. Q: portão. Clique numa muralha ou num portão: escolhê-lo.", de: "Klick: neue Palisade. Q: Tor. Klick auf eine Mauer oder ein Tor: wählen.", fr: "Clic : nouvelle palissade. Q : porte. Clic sur un rempart ou une porte : le choisir." }, // §9.360
   // §9.337: le mura nuove (cinta.js, cintaplace.js)
   "Drag a line: a turret at every corner, the cost grows with the length.": {
     it: "Trascina una linea: una torretta a ogni angolo, il costo cresce con la lunghezza.",
