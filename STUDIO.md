@@ -20643,3 +20643,25 @@ clic di un doppio clic non comincia un altro muro.
 *Prove:* `edfillet.mjs` (nuova, anche nella CI), una nuova in `dvmap.test.mjs`
 (le due materie, i due capi, coi campi convalidati); `npm test` 226; editor,
 edinsert, edgarrison, palizzata, cinta, fillet. La versione si alza con la PR.
+
+### 9.367 La palizzata contro le mura di pietra: taglio sempre verticale
+
+*Richiesta dell'autore:* "palizzata in raccordo sulle mura: va tagliata
+sempre dritta verticale, correggi e fai prove".
+
+*Causa:* a una torretta sul suo nodo la palizzata si fermava gia' alla faccia
+(§9.356); a meta' di un muro (o su una porta, o su una torretta mancata di
+poco) no: entrava nel muro, e le strisce dei due disegni, inclinate e con le
+loro depth, si mescolavano in un taglio a zig-zag o in diagonale.
+
+*Ora* (`cintadraw.js wallsOn`, `stakeRuns`): i pali dentro la pianta del muro
+non si disegnano; restano file di pali interi, quindi il bordo e' verticale,
+e ogni parte sta tutta davanti o tutta dietro al muro. Una palizzata che lo
+attraversa si divide in due. Se finisce a meno di 14 px dalla faccia ci
+arriva; se la passa di poco (fino a quattro pali) il moncone non si disegna.
+Cambia solo il disegno: vita, passaggio e mappe come prima.
+
+*Prove:* una sessantina di raccordi guardati nell'editor (le 6 direzioni del muro, da
+davanti e da dietro; attraversata, corta, lunga, torretta mancata, porta);
+altri 48 su una torretta, uguali a prima al pixel; una prova nuova in
+`dvmap.test.mjs`; `npm test` 227; palizzata, cinta, crumble, burn, edfillet.

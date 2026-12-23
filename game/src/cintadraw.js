@@ -187,7 +187,9 @@ export function buildNet(recs) {
   const net = { turrets, gateEnds, at, recs, palizA, palizB, palizAt, palizOwner };
   // prima le porte (le loro depth servono ai pezzi accanto)
   for (const r of recs) if (r.k === "g") (r.wood ? palizGateGeo : gateGeo)(r, net);
-  for (const r of recs) if (r.k === "m") (r.wood ? palizGeo : pieceGeo)(r, net);
+  for (const r of recs) if (r.k === "m" && !r.wood) pieceGeo(r, net);
+  // ([§9.367] la palizzata dopo la pietra: ai muri che tocca servono le loro depth)
+  for (const r of recs) if (r.k === "m" && r.wood) palizGeo(r, net);
   return net;
 }
 
@@ -333,6 +335,63 @@ function gateGeo(r, net) {
 // luce dei render) fra i due pali.
 const COL_L = 6.75, COL_R = 8.25;   // dal centro di un palo ai bordi della sua colonna (tools/30_palizzata.py)
 const SHADOW_DIR = [0.75, -0.66];   // le ombre dei pali sullo schermo (in alto a destra, misurate sui fogli)
+// [STUDIO.md §9.367, richiesta dell'autore: "palizzata in raccordo sulle
+// mura: va tagliata sempre dritta verticale"] Le mura di pietra (pezzi,
+// porte, torrette) che il pezzo r passa, o tocca, lontano dai suoi nodi: per
+// ognuna { u0, u1: da dove a dove l'asse di r e' dentro la pianta (piu' un
+// raggio di palo), px a terra da A; front: la parte verso A sta davanti;
+// strips }. Anche a WALL_REACH px dai capi (la palizzata finita poco prima
+// della faccia: ci arriva).
+const WALL_REACH = 14, STUB = 4;
+function wallsOn(r, net, d, len) {
+  const out = [], ka = nodeKey(r.ax, r.ay), kb = nodeKey(r.bx, r.by), vx = r.bx - r.ax, vy = r.by - r.ay;
+  const e = WALL_REACH / len, bb = [Math.min(r.ax, r.bx) - 80, r.by - 80, Math.max(r.ax, r.bx) + 80, r.ay + 80];
+  for (const q of net.recs) {
+    if (q.wood) continue;
+    let P, front, st;
+    if (q.k === "t") {
+      if (!q.box || nodeKey(q.x, q.y) === ka || nodeKey(q.x, q.y) === kb) continue;
+      P = turretFoot(q.cx, q.cy, HALF + PG.RG); front = true; st = [q];
+    } else {
+      if (!q.geo || [nodeKey(q.ax, q.ay), nodeKey(q.bx, q.by)].some((k) => k === ka || k === kb)) continue;
+      const [wx, wy] = gdir(q.ax, q.ay, q.bx, q.by), n = gnorm([wx, wy]), c = n[0] * d[0] + n[1] * d[1];
+      if (Math.abs(c) < 0.2) continue; // (quasi paralleli)
+      P = footprint(q.ax, q.ay, q.bx, q.by, 0, 1, T + 2 * PG.RG); front = c < 0; st = q.geo.strips;
+    }
+    if (!boxHit(polyBox(P), bb)) continue;
+    // la retta A-B dentro la pianta (convessa): t da t0 a t1
+    let t0 = -e, t1 = 1 + e;
+    const mx = (P[0][0] + P[2][0]) / 2, my = (P[0][1] + P[2][1]) / 2;
+    for (let k = 0; k < 4 && t0 < t1; k++) {
+      const a = P[k], b = P[(k + 1) % 4];
+      let nx = a[1] - b[1], ny = b[0] - a[0];
+      if (nx * (mx - a[0]) + ny * (my - a[1]) < 0) { nx = -nx; ny = -ny; }
+      const f = nx * (r.ax - a[0]) + ny * (r.ay - a[1]), g = nx * vx + ny * vy;
+      if (Math.abs(g) < 1e-9) { if (f < 0) t1 = -Infinity; } else if (g > 0) t0 = Math.max(t0, -f / g); else t1 = Math.min(t1, -f / g);
+    }
+    if (t0 < t1) out.push({ u0: t0 * len, u1: t1 * len, front, strips: st });
+  }
+  return out.sort((a, b) => a.u0 - b.u0);
+}
+// i pali che restano, da 0 a kLast, tolti quelli dentro i muri: [{ i0, i1 }]
+// (pali interi: il taglio e' sempre verticale). Davanti al muro il palo piu'
+// vicino alla faccia; dietro uno in piu', che il muro copre. freeA, freeB:
+// capi senza altri pezzi (un moncone di pochi pali, STUB, oltre il muro no; e
+// ci si allunga fino alla faccia se e' vicina)
+function stakeRuns(walls, s0, S, kLast, freeA, freeB) {
+  const out = [];
+  let i0 = 0, end = kLast, cut0 = false;
+  for (const w of walls) {
+    const to = w.front ? Math.round((w.u0 - s0) / S) : Math.ceil((w.u0 - s0) / S);
+    const from = w.front ? Math.floor((w.u1 - s0) / S) : Math.round((w.u1 - s0) / S);
+    if (to > kLast) { if (freeB) end = Math.max(end, to); continue; }
+    if (from < 0) { if (freeA) i0 = Math.min(i0, from); continue; }
+    if (to >= i0 && !(freeA && !cut0 && to - i0 < STUB)) out.push({ i0, i1: to });
+    i0 = Math.max(i0, from); cut0 = true;
+  }
+  if (i0 <= end && !(freeB && cut0 && end - i0 < STUB)) out.push({ i0, i1: end });
+  return out.length ? out : [{ i0: 0, i1: kLast }];
+}
 function palizGeo(r, net) {
   const g = PG.dirs[r.mname];
   if (!g) { r.geo = null; return; }
@@ -346,7 +405,10 @@ function palizGeo(r, net) {
   const avail = Math.max(0, s1 - s0) / S;
   const kb = nodeKey(r.bx, r.by), owned = !tb && !gb && net.palizOwner(kb) !== r;
   const kLast = Math.max(0, tb || gb ? Math.floor(avail + 0.05) : owned ? Math.ceil(avail - 0.1) - 1 : Math.round(avail));
-  const nt = Math.floor(kLast / N) + 1, rising = r.mname[0] === "p";
+  const rising = r.mname[0] === "p";
+  const walls = wallsOn(r, net, d, len);
+  const alone = (x, y) => net.palizAt.get(nodeKey(x, y)).length < 2;
+  const runs = walls.length ? stakeRuns(walls, s0, S, kLast, !ta && !ga && alone(r.ax, r.ay), !tb && !gb && alone(r.bx, r.by)) : [{ i0: 0, i1: kLast }];
   const sl = dhypot(r.bx - r.ax, r.by - r.ay) || 1, ds = [(r.bx - r.ax) / sl, (r.by - r.ay) / sl];
   const fy = n[1] * RG * K;
   const front = (s) => r.ay + ds[1] * s + fy;
@@ -367,10 +429,10 @@ function palizGeo(r, net) {
     node.push(me > 0 ? [1, 0, b - e] : [-1, 0, -b - e]);
   }
   const strips_ = [], shadows = [];
-  for (let t = 0; t < nt; t++) {
-    const s = s0 + t * N * S;
+  for (const { i0, i1 } of runs) for (let t = 0, nt = Math.floor((i1 - i0) / N) + 1; t < nt; t++) {
+    const s = s0 + (i0 + t * N) * S;
     const ox = r.ax + dx * s - g.p0[0], oy = r.ay + dy * s * K - g.p0[1];
-    const j = t === nt - 1 ? kLast - t * N : N - 1;
+    const j = t === nt - 1 ? i1 - i0 - t * N : N - 1;
     let parts = [[]], shadowPlanes = [];
     if (j < N - 1) {
       const cx = (k) => ox + g.p0[0] + g.step[0] * k, cy = (k) => oy + g.p0[1] + g.step[1] * k;
@@ -394,6 +456,11 @@ function palizGeo(r, net) {
     for (const planes of parts) {
       for (const st of strips(ox, oy, g.size[0], g.size[1], r.ax, r.ay, ds, front, [...planes, ...node])) {
         st.depth += t * 0.01; // (i moduli dietro, appena sotto)
+        // ([§9.367] tutta davanti o tutta dietro ai muri che passa)
+        for (const w of walls) {
+          const ahead = (s0 + (i0 + i1) / 2 * S < (w.u0 + w.u1) / 2) === w.front;
+          for (const q of w.strips) if (boxHit(st.box, q.box)) st.depth = ahead ? Math.min(st.depth, q.depth - 0.5 + t * 0.01) : Math.max(st.depth, q.depth + 0.5 + t * 0.01);
+        }
         st.ox = ox; st.oy = oy;
         strips_.push(st);
       }
@@ -413,7 +480,7 @@ function palizGeo(r, net) {
   const x0 = Math.min(...shadows.map((q) => q.ox)), y0 = Math.min(...shadows.map((q) => q.oy));
   const x1 = Math.max(...shadows.map((q) => q.ox)) + g.size[0], y1 = Math.max(...shadows.map((q) => q.oy)) + g.size[1];
   r.geo = { spr: "paliz_" + r.mname, testa: null, shadow: "paliz_" + r.mname + "_ombra", ox: x0, oy: y0, w: x1 - x0, h: y1 - y0,
-            planes: [], strips: strips_, shadows, len, wood: true, stakes: kLast + 1 };
+            planes: [], strips: strips_, shadows, len, wood: true, stakes: runs.reduce((a, q) => a + q.i1 - q.i0 + 1, 0) };
 }
 
 // [STUDIO.md §9.360, disegni dell'autore] La porta di legno: il disegno fra i

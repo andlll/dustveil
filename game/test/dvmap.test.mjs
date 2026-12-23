@@ -251,3 +251,34 @@ test("§9.366 il fillet dell'editor (filletAt, extendEnd)", async () => {
   assert.deepEqual(ring.nodes[0], ring.nodes[4]);
   assert.ok(cleanCinta(ring, ins));
 });
+
+// [§9.367] la palizzata che arriva a meta' di un muro di pietra: pali interi
+// fino alla faccia (niente dentro il muro), e ogni parte tutta davanti o
+// tutta dietro alle strisce del muro che copre (il taglio a zig-zag veniva
+// dalle due file di strisce mescolate)
+test("§9.367 la palizzata contro un muro: taglio verticale", async () => {
+  const { cintaNet } = await import("../src/editcinta.js");
+  const go = (p, a, L) => [Math.round(p[0] + Math.cos(a * Math.PI / 180) * L), Math.round(p[1] - Math.sin(a * Math.PI / 180) * L / Math.sqrt(3))];
+  const hit = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+  const C = [2000, 2000], dirs = [15, 45, 75, 105, 135, 165];
+  for (const m of dirs) for (const a of dirs) {
+    const sin = Math.abs(Math.sin((a - m) * Math.PI / 180));
+    if (sin < 0.4) continue;
+    const wall = { side: "red", nodes: [go(C, m, -300), go(C, m, 300)], faces: ["est"], gates: [] };
+    const wood = (p, q) => cintaNet([wall, { side: "red", mat: "legno", nodes: [p, q] }]);
+    const id = m + " " + a, face = 26.5 / sin;
+    // finisce sull'asse del muro, da una parte e dall'altra; poi lo passa
+    for (const [from, to] of [[-220, 0], [0, 220], [-220, 220]]) {
+      const net = wood(go(C, a, from), go(C, a, to)), W = net.recs.find((r) => r.k === "m" && !r.wood).geo, P = net.recs.find((r) => r.wood).geo;
+      const free = (220 - face) / 12.1 * (from && to ? 2 : 1);
+      assert.ok(Math.abs(P.stakes - free) <= 3, `${id} ${from}: ${P.stakes} pali, ${free.toFixed(1)}`);
+      const rel = new Set();
+      for (const s of P.strips) for (const q of W.strips) if (hit(s.box, q.box)) rel.add(s.depth < q.depth);
+      if (from && to) assert.equal(rel.size, 2, id); else assert.ok(rel.size <= 1, `${id} ${from}: davanti e dietro insieme`);
+    }
+    // finita poco prima della faccia: ci arriva; oltre di poco: niente moncone
+    const n = (f, t) => wood(go(C, a, f), go(C, a, t)).recs.find((r) => r.wood).geo.stakes;
+    assert.ok(Math.abs(n(-220, -face - 10) - n(-220, 0)) <= 1, id);
+    assert.equal(n(-220, face + 20), n(-220, 0), id);
+  }
+});
