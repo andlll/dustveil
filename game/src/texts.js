@@ -1631,7 +1631,7 @@ export const TEXTS = {
   "Speed": { it: "Velocità", es: "Velocidad", pt: "Velocidade", de: "Tempo", fr: "Vitesse" },
   "Range": { it: "Ampiezza", es: "Amplitud", pt: "Amplitude", de: "Weite", fr: "Amplitude" },
   "Duration": { it: "Durata", es: "Duración", pt: "Duração", de: "Dauer", fr: "Durée" },
-  "Click on a turret: put an archer in it, or take it out. Right click or Esc: done.": { it: "Clic su una torretta: ci mette un arciere, o lo toglie. Destro o Esc: fine.", es: "Clic en una torreta: pone un arquero, o lo quita. Clic derecho o Esc: terminar.", pt: "Clique numa torre: põe um arqueiro, ou tira-o. Botão direito ou Esc: terminar.", de: "Klick auf ein Türmchen: einen Bogenschützen hinein oder heraus. Rechtsklick oder Esc: fertig.", fr: "Clic sur une tourelle : y met un archer, ou le retire. Clic droit ou Échap : fin." }, // §9.365
+  "Click a turret, tower or castle: one more archer (if full: none). Right click or Esc: done.": { it: "Clic su torretta, torre o castello: un arciere in piu' (se pieno: nessuno). Destro o Esc: fine.", es: "Clic en torreta, torre o castillo: un arquero más (si está lleno: ninguno). Clic derecho o Esc: terminar.", pt: "Clique em torre ou castelo: mais um arqueiro (se cheio: nenhum). Botão direito ou Esc: terminar.", de: "Klick auf Türmchen, Turm oder Burg: ein Bogenschütze mehr (wenn voll: keiner). Rechtsklick oder Esc: fertig.", fr: "Clic sur tourelle, tour ou château : un archer de plus (si plein : aucun). Clic droit ou Échap : fin." }, // §9.365, §9.368
   "Clouds": { it: "Nuvole", es: "Nubes", pt: "Nuvens", de: "Wolken", fr: "Nuages" },
   "Every": { it: "Ogni", es: "Cada", pt: "A cada", de: "Alle", fr: "Toutes les" },
   // [§9.257] la scheda della nebbia del livello 7 (stealth.js fogCard)

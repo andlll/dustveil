@@ -20666,4 +20666,15 @@ davanti e da dietro; attraversata, corta, lunga, torretta mancata, porta);
 altri 48 su una torretta, uguali a prima al pixel; una prova nuova in
 `dvmap.test.mjs`; `npm test` 227; palizzata, cinta, crumble, burn, edfillet.
 
-Versione 0.2628 (§9.362-§9.367, una PR sola).
+Versione 0.2628 (§9.362-§9.368, una PR sola).
+
+### 9.368 Il pulsante del presidio anche per torri e castelli
+
+*Richiesta dell'autore:* "il tasto arciere che abbiamo messo nell'editor ora
+c'e' anche per torri e castelli?"; poi "si aggiungilo". Il pulsante della
+scheda Mura (o A, §9.365) ora vale anche su torri e castelli, delle due parti:
+ogni clic un arciere in piu' (2 per la torre, 4 per il castello), dopo
+l'ultimo nessuno. Col puntatore sopra, il tondo del prossimo arciere e'
+chiaro. Con la simmetria anche l'edificio gemello; un clic, un Ctrl+Z. Lo
+slider "Presidio" (§9.243) resta. *Prove:* `edgarrison.mjs`, `npm test`.
+Nella stessa PR (0.2628).

@@ -155,6 +155,25 @@ check("con la simmetria anche nella gemella", (await archers()) === "01|01", awa
 await page.mouse.click(...(await toScreen([1260, 1850]))); await settle(300);
 check("e via da tutte e due", (await archers()) === "0|0", await archers());
 await page.keyboard.press("Escape"); await settle(200);
+// [§9.368] il pulsante anche su torri e castelli: un arciere in piu' a clic, poi nessuno
+await page.keyboard.press("KeyA"); await settle(200);
+await E(() => window.__editor.view.centre(1550, 1300)); await settle(300);
+const tw = await toScreen([1300, 1060]), ca = await toScreen([1800, 1100]), n0 = () => placed().then((l) => l.map((q) => q[2]).join());
+await page.mouse.click(...tw); await settle(200);
+check("la torre piena (2): nessuno", (await n0()) === "0,3", await n0());
+await page.screenshot({ path: join(SHOTS, "ed_presidio_torre.png") });
+await page.mouse.click(...tw); await settle(200); await page.mouse.click(...tw); await settle(200);
+check("due clic: 2 arcieri", (await n0()) === "2,3", await n0());
+await page.mouse.click(...ca); await settle(200);
+check("il castello blu: 4", (await n0()) === "2,4", await n0());
+await page.keyboard.down("Control"); await page.keyboard.press("KeyZ"); await page.keyboard.up("Control"); await settle(200);
+check("Ctrl+Z: 3", (await n0()) === "2,3", await n0());
+await E(() => { const E2 = window.__editor, W = E2.scene.map.width; E2.scene.add([{ object: "torre", x: W - 1300, y: 1100, side: "blue", scale_x: 1, scale_y: 1, rotation: 0, garrison: 2 }]); });
+await page.mouse.click(...tw); await settle(200);
+check("con la simmetria anche la torre gemella", (await n0()) === "0,3,0", await n0());
+await page.keyboard.down("Control"); await page.keyboard.press("KeyZ"); await page.keyboard.press("KeyZ"); await page.keyboard.up("Control"); await settle(200);
+check("tornate com'erano", (await n0()) === "2,3", await n0());
+await page.keyboard.press("Escape"); await settle(200);
 // nel gioco: la torre rossa con 2 arcieri (e la sua bandiera), la fortezza della CPU con 3
 await E(() => {
   const s = window.__editor.scene;

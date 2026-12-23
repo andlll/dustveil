@@ -172,7 +172,7 @@ const CINTA_NO_TERRAIN = "Walls can't go on rivers, mountains or bridges.";
 const CINTA_WOOD_HINTS = { draw: "Click: next corner. Right click or Enter: finish. Esc: cancel.", sel: "Del: delete the palisade. Q: gate.",
                            idle: "Click: new palisade. Q: gate. Click a wall or a gate: select it." };
 // [§9.365] il modo presidio (il pulsante con l'arciere, A)
-const CINTA_ARCHER_HINT = "Click on a turret: put an archer in it, or take it out. Right click or Esc: done.";
+const CINTA_ARCHER_HINT = "Click a turret, tower or castle: one more archer (if full: none). Right click or Esc: done."; // (§9.368: anche torri e castelli)
 const CINTA_NO_OBJECT = "Something is in the way of the walls.";
 // [§9.195, richiesta dell'autore] il secondo gruppo, fra gli strumenti e le
 // azioni: annulla, taglia, copia, incolla (oltre ai tasti)
@@ -1604,8 +1604,22 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
   };
   // [§9.365] il modo presidio (ed.carch): un arciere nella torretta sotto il
   // puntatore, o via se c'e' gia' ([§9.340] anche nella gemella)
+  // ([§9.368, richiesta dell'autore] anche torri e castelli: un arciere in
+  // piu' a ogni clic, dopo l'ultimo posto nessuno). Cosa c'e' sotto il
+  // puntatore: { e } l'edificio, { n } la torretta (davanti all'edificio, o
+  // vicina al suo nodo), o {}
+  const cManAt = (rx, ry) => {
+    const e = scene.pick(rx, ry, 0), t = turretAt(cList(), rx, ry, 0);
+    if (e && GARRISON_SETTINGS[e.object] && !(t && t[1] > e.y)) return { e };
+    return { n: t || turretAt(cList(), rx, ry, cTol()) };
+  };
   const cArcher = (rx, ry) => {
-    const n = turretAt(cList(), rx, ry, cTol());
+    const { e: b, n } = cManAt(rx, ry);
+    if (b) {
+      const garrison = ((b.garrison || 0) + 1) % GARRISON_SETTINGS[b.object].garrison.length;
+      scene.modify(scene.withTwins([b], symMode()), (e) => settingsPatch(e.object, { garrison }));
+      return;
+    }
     if (!n) return;
     const now = toggleArcher(cList(), n, cTwin);
     scene.modifyFeatures("cinte", [...now.keys()], (e) => ({ archers: now.get(e).length ? now.get(e) : undefined }));
@@ -3236,7 +3250,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
         }
       }
       if (!ed.cdraw && input.inside && !hitTest(layoutNow(), input.x, input.y)) {
-        const T = ed.carch ? turretAt(cList(), gx, gy, cTol()) : null; // (§9.365: la torretta sotto il puntatore)
+        const M = ed.carch ? cManAt(gx, gy) : {}, T = M.e ? [M.e.x, M.e.y] : M.n; // (§9.365: la torretta sotto il puntatore; §9.368: o l'edificio)
         if (T) { draw.setAlpha(0.9); draw.circleColour(T[0], T[1], 14 * px, c.white, c.white, false); }
         const P = ed.cgate ? cGatePlan(gx, gy) : null, h = ed.carch ? null : P ? P.h : segmentAt(scene.map.cinte || [], gx, gy, cTol());
         const ink = P && !P.now ? 0x4040ff : c.white; // ([§9.343] col modo porta: rosso se il tratto e' troppo corto)
@@ -3418,22 +3432,20 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
       const [x, y] = overTurret(n);
       if (x > -40 && x < W + 40 && y > -40 && y < H + 40) archer(x, y, 1);
     }
+    let ghost = null; // (§9.368: l'edificio sotto il puntatore, col prossimo arciere chiaro)
     if (ed.tool === "cinta" && ed.carch && input.inside && !hitTest(layoutNow(), input.x, input.y)) {
-      const n = turretAt(cList(), ...view.toRoom(input.x, input.y), cTol());
+      const { e, n } = cManAt(...view.toRoom(input.x, input.y));
+      if (e && (e.garrison || 0) < GARRISON_SETTINGS[e.object].garrison.length - 1) ghost = e;
       if (n && !mannedT.some((q) => q[0] === n[0] && q[1] === n[1])) archer(...overTurret(n), 0.5);
     }
     for (const e of map.instances) {
-      if (!e.garrison || !GARRISON_SETTINGS[e.object] || !scene.instOf(e)) continue;
+      if ((!e.garrison && e !== ghost) || !GARRISON_SETTINGS[e.object] || !scene.instOf(e)) continue;
       const b = scene.boundsOf(e);
       if (!b) continue;
-      const n = e.garrison, R = 15, gap = 34, sx = ((b[0] + b[2]) / 2 - view.x) / view.scale, sy = (b[1] - view.y) / view.scale - R - 8;
+      const has = e.garrison || 0, n = has + (e === ghost ? 1 : 0), R = 15, gap = 34, sx = ((b[0] + b[2]) / 2 - view.x) / view.scale, sy = (b[1] - view.y) / view.scale - R - 8;
       if (sx < -80 || sx > W + 80 || sy < -40 || sy > H + 40) continue;
       for (let k = 0; k < n; k++) {
-        const x = sx + (k - (n - 1) / 2) * gap;
-        draw.setAlpha(0.69);
-        draw.circleColour(x, sy, R, c.white, c.white, false);
-        draw.setAlpha(0.75);
-        draw.spriteExt("ico_arciere", 0, x, sy, 0.27, 0.27, 0, c.black, 0.75);
+        archer(sx + (k - (n - 1) / 2) * gap, sy, k < has ? 1 : 0.5);
       }
     }
     draw.setAlpha(1);
