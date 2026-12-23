@@ -2,6 +2,7 @@
 //   crollo   per ogni edificio (del giocatore, nemico, cantiere), con la vita
 //            a 0: l'immagine resta (crumbles) e scende fino a sparire, la
 //            rovina sale da 0 a 1 di opacita', alla fine non resta niente
+//   mura     (nuove) pezzi, torrette e porte di pietra e di legno, uno solo e tutti
 //   niente   un edificio tolto senza essere distrutto (vita > 0) e un campo
 //            bruciato non crollano
 // SHOTS=cartella: le foto del crollo a piu' passi.
@@ -38,7 +39,8 @@ await page.evaluate(() => {
 const res = {};
 const RUIN = { casa: "casaruin", caserma: "casruin", stalla: "stalruin", magazzino: "magruin", barn: "barnruin", castello: "castelloruin",
   torre: "torreruin", chiesa: "chiesaruin", enemy_house: "casaruin", enemy_centro: "ccruin", enemy_castello: "castelloruin",
-  enemy_mulino: "barnruin", enemy_torre: "torreruin", caserma_fond: null };
+  enemy_mulino: "barnruin", enemy_torre: "torreruin", caserma_fond: null,
+  mura_ori: null, mura_vert: null, porta_ori: null, enemy_mura_vert: null }; // (le mura vecchie)
 for (const [obj, ruin] of Object.entries(RUIN)) {
   res[obj] = await page.evaluate(([obj, ruin]) => {
     const G = window.__game, w = G.world, [X, Y] = window.__at;
@@ -63,6 +65,33 @@ for (const [obj, ruin] of Object.entries(RUIN)) {
     return out;
   }, [obj, ruin]);
 }
+// le mura nuove: pietra (pezzi, torrette, porta) e palizzata, tutte insieme e
+// poi un pezzo da solo accanto a quelli in piedi
+const spawn = (mat, side) => page.evaluate(([mat, side]) => {
+  const G = window.__game, [X, Y] = window.__at, d = 330, e = d / Math.sqrt(3);
+  const N = [[X - d, Y], [X, Y + e], [X + d, Y], [X, Y - e], [X - d, Y]];
+  G.cinta.spawn([{ side, nodes: N, faces: ["est", "est", "int", "int"], gates: [[1, 0.5]], ...(mat ? { mat } : {}) }]);
+  for (const i of G.world.all("cinta")) i.visible = true;
+  G.advance(3);
+  for (const i of G.world.all("cinta")) i.visible = true;
+}, [mat, side]);
+for (const [name, mat, side] of [["pietra", null, "red"], ["pietraBlu", null, "blue"], ["palizzata", "legno", "red"]]) {
+  await spawn(mat, side);
+  res[name] = await page.evaluate(() => {
+    const G = window.__game, w = G.world, L = [...w.all("cinta")], kinds = [...new Set(L.map((i) => i.ck))].sort().join("");
+    const one = L.find((i) => i.ck === "m");
+    one.life = 0; G.advance(1);
+    const solo = G.crumbles().length;
+    G.loop.render();
+    for (const i of L) i.life = 0;
+    G.advance(1);
+    const tutti = G.crumbles().length;
+    for (let k = 0; k < 6; k++) { G.advance(15); G.loop.render(); }
+    G.advance(30);
+    return { pezzi: L.length, kinds, solo, tutti, restano: G.crumbles().length,
+      ok: L.length >= 5 && solo === 1 && tutti === L.length && G.crumbles().length === 0 && L.every((i) => !i.alive) };
+  });
+}
 res.niente = await page.evaluate(() => {
   const G = window.__game, w = G.world, [X, Y] = window.__at;
   const c = w.create("casa", X, Y); G.advance(2); w.destroy(c); G.advance(1);
@@ -83,6 +112,20 @@ if (process.env.SHOTS) {
     }
     await page.evaluate(() => { const w = window.__game.world, [X] = window.__at; for (const q of [...w.instances]) if (/ruin/.test(q.object) && q.x === X) w.destroy(q); window.__game.advance(200); });
   }
+}
+if (process.env.SHOTS) for (const [name, mat, side] of [["mura", null, "red"], ["paliz", "legno", "red"]]) {
+  await spawn(mat, side);
+  for (const [k, n] of [[0, 0], [1, 14], [2, 14], [3, 14], [4, 14], [5, 60]]) {
+    await page.evaluate(([k, n]) => {
+      const G = window.__game;
+      if (k === 1) for (const i of G.world.all("cinta")) i.life = i.ax !== undefined && i.ay < window.__at[1] - 20 ? i.life : 0;
+      if (n) G.advance(n);
+      G.loop.render();
+    }, [k, n]);
+    await page.waitForTimeout(60);
+    await page.screenshot({ path: `${process.env.SHOTS}/${name}_${k}.png`, clip: { x: 400, y: 130, width: 800, height: 600 } });
+  }
+  await page.evaluate(() => { const w = window.__game.world; for (const i of [...w.all("cinta")]) w.destroy(i); window.__game.advance(3); });
 }
 const ok = Object.values(res).every((r) => r.ok) && !errs.length;
 console.log(JSON.stringify({ res, errs }, null, 1));

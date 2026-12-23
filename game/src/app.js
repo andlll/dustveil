@@ -23,7 +23,7 @@ import { alarmsStep } from "./attackalarm.js";
 import { enemyBuilding, oBox, church, crossEffect, roleAssign, ENEMY_BUILDINGS } from "./enemybuild.js";
 import { enemyManager, enemyManagerLv2, enemyManagerLv3, enemyManagerLv4, enemyManagerLv5, enemyManagerLv6, lockedTower, levelStep, lvl05Setup, objectiveMarks } from "./levels.js";
 import { sliced, neutral, splitGroups, createNeutral } from "./scenario.js";
-import { startCrumble, crumbleStep, crumbleExtras, ruinAlpha, crumbling, crumbleFall } from "./crumble.js"; // §9.362
+import { startCrumble, crumbleStep, crumbleExtras, crumbleShadows, ruinAlpha, crumbling, crumbleFall } from "./crumble.js"; // §9.362
 import { crumbleDust, cloudBlobs, drawCloudShadows, shadeAt, ambienceStep, treeSway, SWAY_DRAW, leafType } from "./ambience.js";
 import { allyRam, allyCatapult, catapultBullet, debris, bloodSplat, fireBullet, smoke, enemyRam, enemyCatapult, settleSiege } from "./siege.js";
 import { cintaMuro, cintaTorre, cintaPorta, cintaPaliz, cintaFond, enemyCinta, enemyCintaFond, cintaAction, cintaGateAction, cintaTurretAction,
@@ -528,7 +528,7 @@ async function main() {
   world.action("cinta_torretta", cintaTurretAction);
   // [§9.362] fra le istanze anche gli edifici che crollano (crumble.js)
   const cintaExtras = cintaDrawExtras(world);
-  world.drawExtras = (cam) => crumbleExtras(world, cintaExtras(cam));
+  world.drawExtras = (cam) => crumbleExtras(world, cam, cintaExtras(cam));
   world.ruinAlpha = (i) => ruinAlpha(world, i);
   world.action("prolunga", extendAction); // §9.154
   // [§9.156] niente trucchi nella partita in rete
@@ -987,7 +987,7 @@ async function main() {
     const blobs = r.software || settings.quality === "low" ? [] : cloudBlobs(world, cam);
     // [§9.105] gli alberi che ondeggiano col vento (non con la qualita' bassa)
     world.sway = settings.quality === "low" ? null : (i) => (SWAY_DRAW.has(i.object) ? treeSway(world, i) : null);
-    drawCintaShadows(r, world, cam); // §9.337: le ombre delle mura nuove, fra il suolo e gli oggetti
+    drawCintaShadows(r, world, cam, crumbleShadows(world)); // §9.337: le ombre delle mura nuove, fra il suolo e gli oggetti
     drawCloudShadows(draw, blobs);
     // il Draw End del manager (con nebbia e notte) gira alla sua depth fra
     // quelli delle istanze; il cerchio del puntatore (mouser) dopo tutti

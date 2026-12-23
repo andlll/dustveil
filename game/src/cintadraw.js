@@ -466,7 +466,15 @@ export function drawClipped(r, assets, name, index, ox, oy, P, rgba) {
 
 // I pezzi da disegnare fra le istanze (world.drawExtras): { depth, inst, x,
 // y, fn }. colour, alpha: dell'anteprima (bianca o rossa, mezza trasparente)
-export function drawItems(net, assets, view, out = [], colour = 0xffffff, alpha = 1) {
+// fall: [§9.363] un pezzo che crolla, { dx, dy, planes }: spostato e tagliato a terra
+export function drawItems(net, assets, view, out = [], colour = 0xffffff, alpha = 1, fall = null) {
+  const fx = fall ? fall.dx : 0, fy = fall ? fall.dy : 0;
+  const cut = (P) => {
+    if (!fall) return P;
+    let Q = P.map(([x, y]) => [x + fx, y + fy]);
+    for (const [nx, ny, c] of fall.planes) if (Q.length >= 3) Q = clipPoly(Q, nx, ny, c);
+    return Q;
+  };
   const col = (r, a) => (k) => {
     const c = packColor(colour, a);
     return k !== 1 ? shadeColor(c, k) : c;
@@ -477,9 +485,10 @@ export function drawItems(net, assets, view, out = [], colour = 0xffffff, alpha 
   for (const t of net.turrets.values()) {
     if (!inView(t.box)) continue;
     const tc = G.torre.tc, ox = t.cx - tc[0], oy = t.cy - tc[1], sz = G.torre.size;
-    const P = rectPoly(ox, oy, ox + sz[0], oy + sz[1]), c = col(t, alpha);
+    const P = cut(rectPoly(ox, oy, ox + sz[0], oy + sz[1])), c = col(t, alpha);
+    if (P.length < 3) continue;
     out.push({ depth: t.depth, inst: t.inst, x: t.cx, y: t.cy, fn: (r) => {
-      drawClipped(r, assets, turretLook(t, assets).spr, 0, ox, oy, P, c(r.shade));
+      drawClipped(r, assets, turretLook(t, assets).spr, 0, ox + fx, oy + fy, P, c(r.shade));
     } });
   }
   for (const rec of net.recs) {
@@ -490,13 +499,14 @@ export function drawItems(net, assets, view, out = [], colour = 0xffffff, alpha 
     const c = col(rec, alpha), look = pieceLook(rec, assets);
     const frame = look.frames ? 1 + Math.max(0, Math.min(9, Math.round(rec.frame))) : 0;
     for (const s of g.strips) {
-      const P = s.poly, mid = P[0];
+      const P = cut(s.poly), mid = s.poly[0];
+      if (P.length < 3) continue;
       out.push({ depth: s.depth, inst: rec.inst, x: mid[0], y: mid[1], fn: (r) => {
         const k = c(r.shade);
-        const ox = s.ox ?? g.ox, oy = s.oy ?? g.oy; // (§9.356: i moduli della palizzata)
+        const ox = (s.ox ?? g.ox) + fx, oy = (s.oy ?? g.oy) + fy; // (§9.356: i moduli della palizzata)
         drawClipped(r, assets, look.spr, 0, ox, oy, P, k);
         if (frame) drawClipped(r, assets, look.spr, frame, ox, oy, P, k);
-        if (look.testa) drawClipped(r, assets, look.testa, 0, g.ox, g.oy, P, k);
+        if (look.testa) drawClipped(r, assets, look.testa, 0, g.ox + fx, g.oy + fy, P, k);
       } });
     }
   }
@@ -506,10 +516,10 @@ export function drawItems(net, assets, view, out = [], colour = 0xffffff, alpha 
 const G_PW = (rec) => PG.dirs[rec.mname].size[0], G_PH = (rec) => PG.dirs[rec.mname].size[1];
 // Le ombre (nello strato delle ombre: lo sprite d'ombra con la stessa
 // finestra del pezzo); fn(r) disegna
-export function shadowItems(net, assets, view, out = []) {
+export function shadowItems(net, assets, view, out = [], alpha = 1) {
   const inView = (b) => b[2] > view[0] && b[0] < view[2] && b[3] > view[1] && b[1] < view[3];
   // (§9.353: i cantieri hanno le ombre dei loro stadi)
-  const c = packColor(0xffffff, 1);
+  const c = packColor(0xffffff, alpha); // (alpha: §9.363, i pezzi che crollano)
   for (const t of net.turrets.values()) {
     if (!inView(t.box)) continue;
     const tc = G.torre.tc, ox = t.cx - tc[0], oy = t.cy - tc[1], sz = G.torre.size;
@@ -555,6 +565,24 @@ export function footprint(ax, ay, bx, by, from = 0, to = 1, thick = T) {
 export function turretFoot(x, y, half = HALF) {
   const a = half * Math.SQRT2, b = a * K;
   return [[x - a, y], [x, y - b], [x + a, y], [x, y + b]];
+}
+
+// [§9.363] il bordo davanti (in basso sullo schermo) di una pianta convessa:
+// i semipiani che tengono quello che sta sopra, con un margine per il segno
+// nero alla base, e un punto ogni `step` px (la polvere di un crollo)
+export function footFront(P, margin = 4, step = 8) {
+  const cx = P.reduce((a, p) => a + p[0], 0) / P.length, cy = P.reduce((a, p) => a + p[1], 0) / P.length;
+  const planes = [], points = [];
+  for (let k = 0; k < P.length; k++) {
+    const a = P[k], b = P[(k + 1) % P.length], l = dhypot(b[0] - a[0], b[1] - a[1]);
+    if (!l) continue;
+    let nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l;
+    if (nx * (a[0] - cx) + ny * (a[1] - cy) < 0) { nx = -nx; ny = -ny; }
+    if (ny <= 0.05) continue;
+    planes.push([-nx, -ny, -(nx * a[0] + ny * a[1] + margin)]);
+    for (let s = 0; s <= l; s += step) points.push([a[0] + (b[0] - a[0]) * s / l, a[1] + (b[1] - a[1]) * s / l]);
+  }
+  return { planes, points };
 }
 
 // il punto (mx, my) e' sul disegno di un pezzo o di una torretta (la pianta

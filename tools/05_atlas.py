@@ -648,7 +648,8 @@ def nitide(items, manifest):
 # il punto opaco piu' basso della colonna (le ombre, trasparenti, no), mai
 # piu' in alto di quanto permette la pendenza isometrica dai punti vicini
 # (cosi' le pale del mulino, i portici e le rientranze non lo alzano).
-CRUMBLE = re.compile(r"^(c[1-6][sbf]\d?|(cas|stal|cc|castello|torre|chiesa|magazzino|barn)_(spr|b|f\d|r[12]|b_r[12])|mul1|mub)$")
+CRUMBLE = re.compile(r"^(c[1-6][sbf]\d?|(cas|stal|cc|castello|torre|chiesa|magazzino|barn)_(spr|b|f\d|r[12]|b_r[12])|mul1|mub"
+                     r"|m_(ori|vert)(_f2?|_pa?)?(_b)?(_r[12])?)$")  # (le mura vecchie, delle mappe non rifatte)
 PIEDE_STEP, PIEDE_SLOPE, PIEDE_ALPHA = 8, 0.6, 200
 
 

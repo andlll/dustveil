@@ -154,14 +154,16 @@ function extraPreview(w, cam, out) {
 // col massimo (le sovrapposte non si sommano), poi tutto lo strato a meta'
 // opacita' (alpha 127 dei render dell'autore)
 let shadowTarget = null;
-export function drawCintaShadows(r, w, cam) {
-  if (!w.number("cinta")) return;
-  drawShadowsOf(r, worldNet(w), w.assets, cam, (i) => w.shown(i));
+// more(view, out): [§9.363] altre ombre nello stesso strato (crumble.js)
+export function drawCintaShadows(r, w, cam, more = null) {
+  if (!w.number("cinta") && !more) return;
+  drawShadowsOf(r, worldNet(w), w.assets, cam, (i) => w.shown(i), more);
 }
 // (anche l'editor, editcinta.js: la rete delle mura della mappa)
-export function drawShadowsOf(r, net, assets, cam, shown = null) {
+export function drawShadowsOf(r, net, assets, cam, shown = null, more = null) {
   const view = [cam.x - 300, cam.y - 300, cam.x + cam.w + 300, cam.y + cam.h + 300];
   const items = shadowItems(net, assets, view);
+  if (more) more(view, items);
   if (!items.length) return;
   const ps = r.pixelScale() / 2;
   const W = Math.max(1, Math.round(cam.w * ps)), H = Math.max(1, Math.round(cam.h * ps));
@@ -177,6 +179,21 @@ export function drawShadowsOf(r, net, assets, cam, shown = null) {
   r.setBlend("normal");
   r.quad(t, cam.x, cam.y, cam.x + cam.w, cam.y, cam.x + cam.w, cam.y + cam.h, cam.x, cam.y + cam.h,
          0, t.height, t.width, 0, packColor(WHITE, 127 / 255));
+}
+
+// [§9.363] un pezzo, una torretta o una porta che crolla (crumble.js): una rete
+// col solo suo record (la geometria di adesso, coi vicini), la pianta e
+// l'altezza del disegno
+export function crumbleShape(w, i) {
+  const net = worldNet(w), wood = isPaliz(i.object), gate = i.ck === "g";
+  if (i.ck === "t") {
+    const t = [...net.turrets.values()].find((q) => q.inst === i);
+    return t && { net: { turrets: new Map([[0, t]]), recs: [] }, foot: turretFoot(t.cx, t.cy), H: 165 };
+  }
+  const rec = net.recs.find((q) => q.inst === i);
+  if (!rec || !rec.geo) return null;
+  const th = isWoodGate(i.object) ? 2 * PG.GATE_RP : wood ? PALIZ_THICK : T;
+  return { net: { turrets: new Map(), recs: [rec] }, foot: footprint(i.ax, i.ay, i.bx, i.by, 0, 1, th), H: gate ? (wood ? 150 : 190) : wood ? 90 : 120 };
 }
 
 // il puntatore sul disegno (non solo sulla pianta): la pianta alzata

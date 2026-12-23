@@ -20546,3 +20546,28 @@ campi, che spariscono come prima.
 `crumble.mjs` nuova (in CI); `npm test` 224; ambience, damage,
 enemybuildings, burn, catapults, palizzata, cinta, enemycinta, replay, pvp.
 La versione si alza con la PR.
+
+### 9.363 Il crollo anche per le mura, e la dissolvenza insieme alla discesa
+
+*Richiesta:* "estendi alle mura ma contemporaneamente al crollo applica anche
+il fade out".
+
+*Dissolvenza:* per tutti (edifici e mura) l'opacita' cala da 1 a 0 lungo
+tutta la discesa, non piu' solo nell'ultimo quinto (§9.362).
+
+*Mura nuove* (pezzi, torrette, porte di pietra, palizzata e porta di legno,
+cantieri, delle due parti): `crumble.js` tiene il record del pezzo com'era
+nella rete (`cinta.js crumbleShape`) e lo fa ridisegnare a `drawItems` con uno
+spostamento, l'opacita' e il taglio lungo il bordo davanti della pianta
+(`cintadraw.js footFront`). Le strisce tengono la loro depth: giunti con
+torrette e pezzi rimasti in piedi come prima. L'ombra sfuma nello strato delle
+altre ombre. La polvere segue il bordo, a depth per fasce di 24 px. Niente
+rovina: resta il terreno. *Mura vecchie* (`m_ori`, `m_vert`, porte): il
+"piede" nell'atlas, come gli edifici.
+
+*Non ancora:* monastero, casse e campi. Sempre solo disegno.
+
+*Prove:* a vista, un recinto di pietra e uno di legno (tutto, e solo i lati
+davanti); `crumble.mjs` con le mura vecchie e nuove; `npm test` 224; cinta,
+palizzata, enemycinta, burn, ambience, damage, enemybuildings, catapults,
+replay, pvp. La versione si alza con la PR.

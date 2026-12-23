@@ -152,7 +152,7 @@ node game/test/browser/zoom.mjs                         # zoom morbido con rotel
 node game/test/browser/ambience.mjs                     # nuvole, alba e tramonto rosa, pioggia, camini, crolli, polvere
 node game/test/browser/rivers.mjs                       # fiumi, strade e ponti a linee: acqua, ostacolo, pioggia, ponte
 node game/test/browser/damage.mjs                       # stadi di danno di edifici nemici di pietra, mura e porte
-node game/test/browser/crumble.mjs                      # crollo degli edifici distrutti: discesa, rovina che compare
+node game/test/browser/crumble.mjs                      # crollo di edifici e mura distrutti: discesa, rovina che compare
 node game/test/browser/attackorder.mjs                  # gruppo misto mandato ad attaccare: tutti arrivano a colpire
 node game/test/browser/burn.mjs                         # edifici di legno: fiamme visibili e frecce incendiarie
 node game/test/browser/bridge.mjs                       # livello 4: i civili riparano il ponte, i soldati lo attraversano
