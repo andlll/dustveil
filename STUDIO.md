@@ -20617,3 +20617,29 @@ pulsanti". `ico_arciere` nell'atlas e' nera e la tinta moltiplica: non si
 schiariva. Ora il pulsante usa `ico_ed_arciere`, la stessa icona bianca
 (`nuovi.json`, come `ico_ed_gate`), scura da spento e bianca da acceso.
 `edgarrison.mjs` conta i pixel chiari del pulsante acceso.
+
+### 9.366 Il fillet delle mura e delle palizzate anche nell'editor
+
+*Richiesta dell'autore:* "fillet tra due pezzi di mura: funziona anche
+nell'editor o e' ancora da implementare?"; poi "si sia per mura che per le
+palizzate ovviamente". Finora c'era solo in partita (§9.354, §9.356).
+
+*Come funziona* (`editcinta.js filletAt`, stesse regole del gioco): disegnando,
+col puntatore a meno di 80 px dal capo di un muro aperto della stessa parte e
+dello stesso materiale, che non sta su una delle 6 direzioni, l'anteprima
+prolunga quel muro fino all'angolo; un clic lo fa e finisce la catena. Col
+tratto prolungato entro SEG_MAX il capo si sposta nell'angolo; se no resta e
+si aggiunge un tratto con la stessa faccia. Vale anche per l'inizio della
+catena che si disegna: il giro si chiude su se stesso. Lo snap diritto su un
+nodo allineato viene prima, come nel gioco.
+
+*Quello che c'e' gia'* (`extendEnd`): la porta resta nel suo punto, l'arciere
+(§9.365) va con la torretta che si sposta (nel gioco una torretta presidiata
+non si toglie; qui si'). Con la simmetria si prolunga anche la gemella. Rosso,
+e niente clic, se il prolungamento finisce su acqua, montagne, ponti o
+oggetti; gli alberi sotto si tolgono. Un passo solo da annullare. Il secondo
+clic di un doppio clic non comincia un altro muro.
+
+*Prove:* `edfillet.mjs` (nuova, anche nella CI), una nuova in `dvmap.test.mjs`
+(le due materie, i due capi, coi campi convalidati); `npm test` 226; editor,
+edinsert, edgarrison, palizzata, cinta, fillet. La versione si alza con la PR.

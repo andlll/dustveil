@@ -83,7 +83,7 @@ import { saveMap, listMaps, loadMap, deleteMap, openMapFile, makeCover, saveMapA
 import { ISO, riverGeometry, riverCells, riverIn } from "./rivers.js";
 import { MOD_ITEMS, MOD_PIECES, MOD_RAILS, modLayoutBest, expandModItems, bridgeGroups, bridgeCenter, restyleBridge, roadBridge, crossings,
          waterOnly, styleOf, itemOfStyle } from "./modbridge.js"; // §9.245, §9.247, §9.253, §9.255 (§9.258: le ringhiere)
-import { CINTA_SIDES, cintaNet, nextNodes, nodeNear, segmentAt, defaultFaces, placeGate, gateAt, gateEnds, underChain, wallBlocked, roadGates, mirrorChain, twinChain, isWoodChain, turretAt, mannedNodes, toggleArcher } from "./editcinta.js"; // §9.337; §9.356: la palizzata
+import { CINTA_SIDES, cintaNet, nextNodes, nodeNear, segmentAt, defaultFaces, placeGate, gateAt, gateEnds, underChain, wallBlocked, roadGates, mirrorChain, twinChain, isWoodChain, turretAt, mannedNodes, toggleArcher, filletAt, extendEnd } from "./editcinta.js"; // §9.337; §9.356: la palizzata
 import { drawShadowsOf } from "./cinta.js"; // §9.337: le ombre delle mura
 import { MOUNTAIN_STEPS, MOUNTAIN_LIMITS, MOUNTAIN_SKINS, crestProblem, baseProblem } from "./mountains.js"; // §9.214, §9.215 (§9.237: le pelli; §9.263: i limiti)
 import { MEADOW_KEYS, MEADOW_LABEL, MEADOW_MAX, MEADOW_DEFAULT, MEADOW_LIMITS, meadowTotal } from "./meadows.js"; // §9.216
@@ -1480,16 +1480,20 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
   // nuove (come il fiume quelli nell'acqua): un passo solo da annullare
   // ([§9.340] con la simmetria anche la gemella, dell'altra parte, con le
   // facce dal centro della sua parte)
-  const cFinish = () => {
+  // ([§9.366] J: il piano del fillet, cPlan: anche i muri che si prolungano)
+  const cFinish = (J = null) => {
     const d = ed.cdraw;
+    if (J) d.nodes = J.nodes;
     ed.cdraw = null;
     if (!d || d.nodes.length < 2) return;
     const e = cEntry(d.side, d.mat, d.nodes);
     const t = cMirror(e), list = t ? [e, t] : [e];
     const under = new Set();
     for (const q of list) for (const i of underChain(scene.world, [...cList(), ...list.filter((o) => o !== q)], q.nodes, cBlocked(d), isWoodChain(q)).trees) under.add(i);
+    if (J) for (const q of J.ext) for (const i of underChain(scene.world, [...cList(), ...list], q, cBlocked(d), d.mat === "legno").trees) under.add(i);
     const trees = [...scene.byEntry].filter(([, i]) => under.has(i)).map(([en]) => en);
     scene.begin();
+    if (J && J.mods.size) scene.modifyFeatures("cinte", [...J.mods.keys()], (q) => J.mods.get(q));
     scene.addFeatures("cinte", list);
     if (trees.length) scene.remove(trees);
     scene.end();
@@ -1512,18 +1516,38 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
   const cBlocked = (d) => d.blocked || (d.blocked = wallBlocked(scene.world));
   // i nodi che il prossimo clic aggiungerebbe (verso il puntatore)
   const cNext = (rx, ry) => {
-    const d = ed.cdraw, last = d && d.nodes[d.nodes.length - 1];
-    return last ? nextNodes([...cList(), { nodes: d.nodes.slice(0, -1) }], last[0], last[1], rx, ry, cTol(), d.mat === "legno") : null;
+    const d = ed.cdraw, last = d && d.nodes[d.nodes.length - 1], J = cPlan(rx, ry);
+    return J ? J.add : last ? nextNodes([...cList(), { nodes: d.nodes.slice(0, -1) }], last[0], last[1], rx, ry, cTol(), d.mat === "legno") : null;
+  };
+  // [§9.366] il fillet verso il puntatore (editcinta.js filletAt), o null: {
+  // add, nodes: la catena che si disegna finita, mods: Map catena della mappa
+  // -> campi nuovi (e la gemella), ext: i prolungamenti [capo, angolo] }
+  const cPlan = (rx, ry) => {
+    const d = ed.cdraw;
+    if (!d || !d.nodes.length) return null;
+    const own = { side: d.side, mat: d.mat, nodes: d.nodes }, W = scene.map.width, H = scene.map.height;
+    const f = filletAt(cList(), own, rx, ry, cTol(), (x, y) => x >= 0 && y >= 0 && x <= W && y <= H);
+    if (!f) return null;
+    const mods = new Map(), mine = f.e === own, tw = mine ? null : cTwin(f.e), m = cMirrorNodes([f.E, f.X]);
+    if (!mine) mods.set(f.e, extendEnd(f.e, f.first, f.X, f.merge));
+    if (tw) mods.set(tw.e, extendEnd(tw.e, tw.rev ? !f.first : f.first, m[1], f.merge));
+    const nodes = [...(mine ? extendEnd(own, true, f.X, f.merge).nodes : d.nodes), ...f.add];
+    return { add: f.add, nodes, mods, ext: [[f.E, f.X], ...(m && (mine || tw) ? [m] : [])] };
   };
   // [§9.338] perche' i nodi `add` non vanno (dopo l'ultimo della catena che
   // si disegna): sull'acqua, le montagne o un ponte, o sopra un oggetto
   // solido che non sia un albero; null se vanno
-  const cWhyNot = (add) => {
+  const cWhyNot = (add, J = null) => {
     const d = ed.cdraw;
     if (!d || !add || !add.length) return null;
     const piece = [d.nodes[d.nodes.length - 1], ...add], tw = cMirrorNodes(d.nodes);
     const have = [...cList(), { nodes: d.nodes }, ...(tw ? [{ nodes: tw }] : [])];
     for (const q of tw ? [piece, cMirrorNodes(piece)] : [piece]) { // ([§9.340] e il pezzo gemello)
+      const u = underChain(scene.world, have, q, cBlocked(d), d.mat === "legno");
+      if (u.terrain) return CINTA_NO_TERRAIN;
+      if (u.others.size) return CINTA_NO_OBJECT;
+    }
+    for (const q of J ? J.ext : []) { // (§9.366: il muro che si prolunga)
       const u = underChain(scene.world, have, q, cBlocked(d), d.mat === "legno");
       if (u.terrain) return CINTA_NO_TERRAIN;
       if (u.others.size) return CINTA_NO_OBJECT;
@@ -1587,6 +1611,17 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     scene.modifyFeatures("cinte", [...now.keys()], (e) => ({ archers: now.get(e).length ? now.get(e) : undefined }));
   };
   const cMode = (k) => { const on = !ed[k]; Object.assign(ed, { cgate: false, carch: false, cgsel: null, [k]: on }); };
+  // [§9.366] i muri della mappa coi prolungamenti del fillet, come cGatePreview
+  const cJoinPreview = (J) => {
+    if (!J || !J.mods.size) return null;
+    const key = "J" + [...J.mods].map(([e, m]) => cList().indexOf(e) + ":" + JSON.stringify(m)).join("|");
+    if (key !== cSwapKey || !cSwapNet || cSwapNet.base !== scene.cintaNet) {
+      cSwapKey = key;
+      cSwapNet = cintaNet(cList().map((e) => (J.mods.has(e) ? { ...e, ...J.mods.get(e) } : e)));
+      cSwapNet.base = scene.cintaNet;
+    }
+    return cSwapNet;
+  };
   const cFlip = (rx, ry) => {
     const h = segmentAt(cList(), rx, ry, cTol());
     if (!h || isWoodChain(h.e)) return; // (§9.356: la palizzata e' uguale dalle due parti)
@@ -2801,8 +2836,9 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
       if (ed.cdraw) { // un nodo a clic (sulla direzione piu' vicina); il destro o il doppio clic finiscono
         if (onMap && input.mousePressed[1]) { cFinish(); return; }
         if (onMap && input.mousePressed[0]) {
-          const add = cNext(px0, py0), why = cWhyNot(add);
+          const add = cNext(px0, py0), J = cPlan(px0, py0), why = cWhyNot(add, J);
           if (why) { toast(tr(why), "warning"); return; } // §9.338
+          if (J) { cFinish(J); ed.cjoin = true; return; } // [§9.366] il fillet chiude: la catena e' finita
           if (add) ed.cdraw.nodes.push(...add);
           if (dbl) { cFinish(); return; }
         }
@@ -2820,6 +2856,9 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
       }
       if (onMap && input.mousePressed[1]) { ed.csel = null; ed.cgsel = null; return; }
       if (onMap && input.mousePressed[0]) {
+        const again = ed.cjoin && dbl; // (§9.366: il secondo clic di un doppio clic sul fillet non comincia un muro)
+        ed.cjoin = false;
+        if (again) return;
         const g = gateAt(cList(), rx, ry, cTol()); // ([§9.343] la porta si sceglie: Canc la toglie)
         if (g) { ed.csel = g.e; ed.cgsel = { e: g.e, seg: g.seg }; return; }
         ed.cgsel = null;
@@ -2990,15 +3029,18 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
       const [gx, gy] = view.toRoom(input.x, input.y);
       scene.cintaSwap = cGatePreview(cGatePlan(gx, gy));
     }
+    const cJ = ed.tool === "cinta" && ed.cdraw && input.inside ? cPlan(...view.toRoom(input.x, input.y)) : null; // §9.366
+    const cNo = cJ && cWhyNot(cJ.add, cJ);
+    if (cJ && !cNo) scene.cintaSwap = cJoinPreview(cJ);
     if (scene.cintaSwap || scene.cintaNet) drawShadowsOf(r, scene.cintaSwap || scene.cintaNet, assets, view);
     if (ed.tool === "cinta" && ed.cdraw && input.inside) {
       const [gx, gy] = view.toRoom(input.x, input.y), add = cNext(gx, gy) || [];
-      const nodes = [...ed.cdraw.nodes, ...add];
+      const nodes = cJ ? cJ.nodes : [...ed.cdraw.nodes, ...add];
       if (nodes.length > 1) {
         const e = cEntry(ed.cdraw.side, ed.cdraw.mat, nodes), t = cMirror(e); // (§9.340: e la gemella)
         scene.cintaPreview = cintaNet(t ? [e, t] : [e]);
       }
-      scene.cintaPreviewColour = cWhyNot(add) ? 0x0000ff : 0xffffff; // §9.338: rossa dove non va
+      scene.cintaPreviewColour = (cJ ? cNo : cWhyNot(add)) ? 0x0000ff : 0xffffff; // §9.338: rossa dove non va
     }
     scene.world.draw(r, draw, view);
     draw.reset();

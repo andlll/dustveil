@@ -165,6 +165,7 @@ node game/test/browser/modbridge.mjs                   # ponte modulare (tre sti
 node game/test/browser/editorbridge.mjs                # editor: il ponte dove una strada passa un fiume (sentiero: legno, strada: pietra); lo stile del ponte scelto (§9.255)
 node game/test/browser/edbridgemove.mjs               # editor: l'anteprima del ponte inserito (ogni pezzo col suo sprite) e trascinato (intero; sul fiume rifatto di traverso) (§9.258)
 node game/test/browser/edgarrison.mjs                  # editor: arcieri di partenza in torri e fortezze (Inserisci, Sposta, partita) (§9.243)
+node game/test/browser/edfillet.mjs                    # editor: il fillet di mura e palizzate (angolo, doppio clic, annulla, simmetria, giro) (§9.366)
 node game/test/browser/enemyfields.mjs                 # CPU: niente edifici sui fiumi, campi seminati da un lavoratore, campi bruciati senza crollo (§9.237)
 node game/test/browser/lvl04.mjs                       # livello 4: ponte, ondate dalla base nord, base sud, vittoria
 node game/test/browser/lvl07.mjs                       # livello 7: nebbia, pattuglie, lavoratori, macchine, notte, porta, cavalieri, vittoria e sconfitte (§9.178)

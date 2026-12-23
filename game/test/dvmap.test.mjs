@@ -205,3 +205,49 @@ test("§9.340 la catena gemella (mirrorChain, twinChain)", async () => {
   const axis = { side: "red", nodes: [[3000 - 290, 3000 + 45], [3000, 3000], [3000 + 290, 3000 + 45]], faces: ["est", "est"], gates: [] };
   assert.equal(mirrorChain(axis, "horizontal", W, H), null);
 });
+
+// [§9.366] il fillet dell'editor: per le 6 direzioni, pietra e palizzata, il
+// capo si prolunga (o un tratto in piu') e le due catene si toccano all'angolo;
+// il risultato passa sempre cleanCinta, porte e arcieri restano al loro posto
+test("§9.366 il fillet dell'editor (filletAt, extendEnd)", async () => {
+  const { filletAt, extendEnd, nextNodes, gateEnds } = await import("../src/editcinta.js");
+  const ins = () => true, SQ3 = Math.sqrt(3), c15 = 0.9659258262890683, s15 = 0.25881904510252074;
+  const go = (p, d, L) => [Math.round(p[0] + d[0] * L), Math.round(p[1] + d[1] * L / SQ3)];
+  for (const mat of [undefined, "legno"]) for (const [L, merge] of [[420, true], [600, false]]) for (const first of [false, true]) {
+    const Q = [2000, 2000], T = go(Q, [c15, -s15], L), X = go(Q, [c15, -s15], L + 160), S = go(X, [-Math.SQRT1_2, Math.SQRT1_2], 400);
+    const ord = (a) => (first ? [...a].reverse() : a);
+    const e = mat ? { side: "red", mat, nodes: ord([Q, T]), gates: [[0, 0.5]] } : { side: "red", nodes: ord([Q, T]), faces: ["int"], gates: [[0, 0.5]], archers: [first ? 0 : 1] };
+    const d = { side: "red", mat, nodes: [S] }, f = filletAt([e], d, T[0] + 8, T[1] - 5, 44);
+    const id = [mat, L, first].join();
+    assert.ok(f && f.e === e && f.first === first && f.merge === merge, id);
+    assert.ok(Math.abs(f.X[0] - X[0]) <= 3 && Math.abs(f.X[1] - X[1]) <= 3, id + " " + f.X);
+    assert.deepEqual(f.add[f.add.length - 1], f.X);
+    const e2 = { ...e, ...extendEnd(e, first, f.X, f.merge) }, clean = JSON.parse(JSON.stringify(e2));
+    assert.deepEqual(cleanCinta(clean, ins), clean, id);
+    assert.equal(e2.nodes.length, merge ? 2 : 3);
+    assert.deepEqual(e2.nodes[first ? 0 : e2.nodes.length - 1], f.X);
+    // la porta non si muove
+    const c = (q) => [(q[0][0] + q[1][0]) / 2, (q[0][1] + q[1][1]) / 2], a = c(gateEnds(e, 0, 0.5)), b = c(gateEnds(e2, e2.gates[0][0], e2.gates[0][1]));
+    assert.ok(Math.abs(a[0] - b[0]) < 2 && Math.abs(a[1] - b[1]) < 2, id + " " + a + " " + b);
+    if (!mat) { // l'arciere: con la torretta che si sposta, o in quella che resta
+      assert.deepEqual(e2.nodes[e2.archers[0]], merge ? f.X : T, id);
+      assert.ok(e2.faces.every((q) => q === "int"));
+    }
+    // l'altra parte, l'altro materiale, un capo gia' chiuso, lontano: no
+    assert.equal(filletAt([e], { ...d, side: "blue" }, T[0], T[1], 44), null);
+    assert.equal(filletAt([e], { ...d, mat: mat ? undefined : "legno" }, T[0], T[1], 44), null);
+    assert.equal(filletAt([e, { ...e, nodes: [T, go(T, [c15, s15], 300)] }], d, T[0], T[1], 44), null);
+    assert.equal(filletAt([e], d, T[0] + 200, T[1], 44), null);
+  }
+  // allineata: lo snap diritto di prima
+  const T = [2000, 2000], S = go(T, [-Math.SQRT1_2, Math.SQRT1_2], 400), e = { side: "red", nodes: [go(T, [-c15, s15], 300), T], faces: ["est"], gates: [] };
+  assert.equal(filletAt([e], { side: "red", nodes: [S] }, T[0] + 5, T[1], 44), null);
+  assert.deepEqual(nextNodes([e], S[0], S[1], T[0] + 5, T[1], 44), [T]);
+  // il giro che si chiude sul suo primo nodo
+  const A = [3000, 3000], B = go(A, [c15, s15], 400), C = go(B, [-s15, c15], 370), D = go(C, [-c15, -s15], 520);
+  const own = { side: "red", nodes: [A, B, C, D] }, f = filletAt([], own, A[0] - 10, A[1] + 5, 44);
+  assert.ok(f && f.e === own && f.first && f.merge);
+  const ring = { side: "red", nodes: [...extendEnd(own, true, f.X, true).nodes, ...f.add], faces: ["est", "est", "est", "est"], gates: [] };
+  assert.deepEqual(ring.nodes[0], ring.nodes[4]);
+  assert.ok(cleanCinta(ring, ins));
+});

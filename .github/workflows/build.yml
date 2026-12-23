@@ -140,6 +140,7 @@ jobs:
           node game/test/browser/meadows.mjs
           node game/test/browser/edinsert.mjs
           node game/test/browser/edgarrison.mjs
+          node game/test/browser/edfillet.mjs
           node game/test/browser/modbridge.mjs
           node game/test/browser/editorbridge.mjs
           node game/test/browser/edbridgemove.mjs
