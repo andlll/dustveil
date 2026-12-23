@@ -20665,3 +20665,5 @@ Cambia solo il disegno: vita, passaggio e mappe come prima.
 davanti e da dietro; attraversata, corta, lunga, torretta mancata, porta);
 altri 48 su una torretta, uguali a prima al pixel; una prova nuova in
 `dvmap.test.mjs`; `npm test` 227; palizzata, cinta, crumble, burn, edfillet.
+
+Versione 0.2628 (§9.362-§9.367, una PR sola).
