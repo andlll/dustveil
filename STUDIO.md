@@ -20571,3 +20571,13 @@ rovina: resta il terreno. *Mura vecchie* (`m_ori`, `m_vert`, porte): il
 davanti); `crumble.mjs` con le mura vecchie e nuove; `npm test` 224; cinta,
 palizzata, enemycinta, burn, ambience, damage, enemybuildings, catapults,
 replay, pvp. La versione si alza con la PR.
+
+### 9.364 La barra della vita delle mura era nera
+
+*Segnalazione:* "bug da correggere: la barra della vita delle mura è nera".
+
+*Causa:* le mura nuove del giocatore e i loro cantieri (§9.337; anche
+palizzata e porte) chiamavano `bar` di `cinta.js` senza colore: indefinito,
+cioe' nero. Quelle nemiche lo passavano. Ora il predefinito e' il verde degli
+altri edifici. *Prove:* `crumble.mjs` controlla il colore della barra delle
+mura delle due parti; `npm test`; cinta, palizzata.

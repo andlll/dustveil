@@ -30,7 +30,7 @@ import { packColor } from "./gl.js";
 import { lostBuilding } from "./economy.js"; // §9.355: le mura nemiche perse, da rifare
 import { PALIZ_GEO as PG } from "./palizgeo.js"; // §9.360: la porta di legno
 
-const WHITE = 0xffffff, BLACK = 0;
+const WHITE = 0xffffff, BLACK = 0, GREEN = 0x008000;
 export const SEG_MAX = 640;     // il tratto piu' lungo, da nodo a nodo (px a terra; il disegno e' lungo ~700)
 export const SEG_MIN = 110;     // il piu' corto
 export const PIECE_MIN = 40;    // il pezzo piu' corto accanto a una porta (piu' corto: la porta va alla torretta)
@@ -206,7 +206,8 @@ function pointOver(i, w, mx, my) {
 
 // la barra della vita sopra il disegno
 const barY = (i) => (i.ck === "t" ? i.y - 197 : Math.min(i.ay, i.by) - (isWoodGate(i.object) ? 140 : isPaliz(i.object) ? 105 : 115));
-function bar(dr, i, col) { dr.lifeBar(i.x - 25, barY(i), i.life / i.slife, col); }
+// (§9.364: verde come gli altri edifici del giocatore; senza colore era nera)
+function bar(dr, i, col = GREEN) { dr.lifeBar(i.x - 25, barY(i), i.life / i.slife, col); }
 
 // ------------------------------------------------------------ pulsanti
 

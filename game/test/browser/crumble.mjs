@@ -2,7 +2,8 @@
 //   crollo   per ogni edificio (del giocatore, nemico, cantiere), con la vita
 //            a 0: l'immagine resta (crumbles) e scende fino a sparire, la
 //            rovina sale da 0 a 1 di opacita', alla fine non resta niente
-//   mura     (nuove) pezzi, torrette e porte di pietra e di legno, uno solo e tutti
+//   mura     (nuove) pezzi, torrette e porte di pietra e di legno, uno solo e tutti;
+//            la loro barra della vita ha il colore della parte (§9.364)
 //   niente   un edificio tolto senza essere distrutto (vita > 0) e un campo
 //            bruciato non crollano
 // SHOTS=cartella: le foto del crollo a piu' passi.
@@ -79,6 +80,9 @@ for (const [name, mat, side] of [["pietra", null, "red"], ["pietraBlu", null, "b
   await spawn(mat, side);
   res[name] = await page.evaluate(() => {
     const G = window.__game, w = G.world, L = [...w.all("cinta")], kinds = [...new Set(L.map((i) => i.ck))].sort().join("");
+    // [§9.364] la barra della vita: verde le mura del giocatore, azzurra le nemiche (era nera)
+    const barre = [...new Set(L.map((i) => { let c = null; i.selected = 1; w.fire(i, "drawEnd", new Proxy({}, { get: (o, k) => (k === "lifeBar" ? (x, y, f, col) => { c = col; } : () => {}) })); i.selected = 0; return c; }))];
+    const verde = barre.length === 1 && barre[0] === (L[0].object.startsWith("enemy_") ? 0xff8000 : 0x008000);
     const one = L.find((i) => i.ck === "m");
     one.life = 0; G.advance(1);
     const solo = G.crumbles().length;
@@ -88,8 +92,8 @@ for (const [name, mat, side] of [["pietra", null, "red"], ["pietraBlu", null, "b
     const tutti = G.crumbles().length;
     for (let k = 0; k < 6; k++) { G.advance(15); G.loop.render(); }
     G.advance(30);
-    return { pezzi: L.length, kinds, solo, tutti, restano: G.crumbles().length,
-      ok: L.length >= 5 && solo === 1 && tutti === L.length && G.crumbles().length === 0 && L.every((i) => !i.alive) };
+    return { pezzi: L.length, kinds, barre, solo, tutti, restano: G.crumbles().length,
+      ok: verde && L.length >= 5 && solo === 1 && tutti === L.length && G.crumbles().length === 0 && L.every((i) => !i.alive) };
   });
 }
 res.niente = await page.evaluate(() => {
@@ -126,6 +130,12 @@ if (process.env.SHOTS) for (const [name, mat, side] of [["mura", null, "red"], [
     await page.screenshot({ path: `${process.env.SHOTS}/${name}_${k}.png`, clip: { x: 400, y: 130, width: 800, height: 600 } });
   }
   await page.evaluate(() => { const w = window.__game.world; for (const i of [...w.all("cinta")]) w.destroy(i); window.__game.advance(3); });
+}
+if (process.env.SHOTS) {
+  await spawn(null, "red");
+  await page.evaluate(() => { const G = window.__game; for (const i of G.world.all("cinta")) { i.selected = 1; i.life = Math.round(i.slife * 0.7); } G.loop.render(); });
+  await page.waitForTimeout(60);
+  await page.screenshot({ path: `${process.env.SHOTS}/barre.png`, clip: { x: 400, y: 100, width: 800, height: 600 } });
 }
 const ok = Object.values(res).every((r) => r.ok) && !errs.length;
 console.log(JSON.stringify({ res, errs }, null, 1));
