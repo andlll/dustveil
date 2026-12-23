@@ -4807,6 +4807,15 @@
       "depth": -9999,
       "kit": false
     },
+    "dialogo_colosseo_2": {
+      "sprite": null,
+      "parents": [
+        "parent_hint"
+      ],
+      "solid": false,
+      "depth": -9999,
+      "kit": false
+    },
     "dialogo_9_7": {
       "sprite": null,
       "parents": [

@@ -98,24 +98,37 @@ for (const [k, stone] of [[2, 4000], [3, 3000], [4, 2000]]) {
 }
 const end = await page.evaluate(() => {
   const G = window.__game, w = G.world, { list } = window.__t, C = [...w.all("colosseo")][0];
+  const soldier = w.create("ally_warrior", C.x - 520, C.y + 330); // (piu' lontano dei civili)
   C.stone = 1003; let n = 0;
   while (C.alive && n < 3000) { G.advance(1); n++; }
   G.advance(40);
   const d = [...w.all("dialogo_colosseo")][0], r = [...w.all("colosseo_rovina")][0];
   G.cam.x = r.x - G.cam.w / 2; G.cam.y = r.y - G.cam.h / 2 - 80; G.advance(1);
-  return { died: !C.alive, text: d && d.testo, who: d && d.parlante && d.parlante.object, rovina: !!r && r.fette[10].sprite_index, quarry: w.number("stone_parent") };
+  return { died: !C.alive, text: d && d.testo, who: d && d.parlante === soldier && d.parlante.object, rovina: !!r && r.fette[10].sprite_index, quarry: w.number("stone_parent") };
 });
 await shot("limite");
-check("al limite: la rovina e il grido", end.died && end.rovina === "colosseo_5#10" && /^Enough/.test(end.text || "") && end.who === "ally_omino" && end.quarry === 0, end);
+check("al limite: la rovina e il grido", end.died && end.rovina === "colosseo_5#10" && /^Enough/.test(end.text || "") && end.who === "ally_warrior" && end.quarry === 0, end);
 const after = await page.evaluate(() => {
   const G = window.__game, w = G.world, { list, click } = window.__t, r = [...w.all("colosseo_rovina")][0];
   G.advance(1500);
   const still = list.filter((u) => u.action === 5 || u.stonework).length, s0 = G.g.stone + list.reduce((n, u) => n + u.stone, 0);
   click(r.x, r.y); G.advance(900);
-  return { still, work: list.filter((u) => u.action === 5 || u.stonework).length, more: G.g.stone + list.reduce((n, u) => n + u.stone, 0) - s0, dialog: w.number("dialogo_colosseo"),
+  return { still, work: list.filter((u) => u.action === 5 || u.stonework).length, more: G.g.stone + list.reduce((n, u) => n + u.stone, 0) - s0, dialog: w.number("dialogo_colosseo") + w.number("dialogo_colosseo_2"),
            inside: list.filter((u) => w.overlap(u, u.x, u.y, r)).length };
 });
 check("nessuno zappa piu', neanche col clic destro", after.still === 0 && after.work === 0 && after.more === 0 && after.dialog === 0 && after.inside === 0, after);
+// senza militari grida un abitante (un altro Colosseo, tolto subito dopo)
+const alone = await page.evaluate(() => {
+  const G = window.__game, w = G.world;
+  for (const u of [...w.all("ally_militare")]) { w.path.free(u); w.destroy(u); }
+  const C = w.create("colosseo", 4300, 1500); C.stone = 1000; G.advance(3);
+  const d = [...w.all("dialogo_colosseo_2")][0], who = d && d.parlante.object, n = w.number("dialogo_colosseo");
+  if (d) w.destroy(d);
+  for (const r of [...w.all("colosseo_rovina")]) if (r.x === 4300) w.destroy(r);
+  G.advance(3);
+  return { who, n };
+});
+check("senza militari grida un abitante", alone.who === "ally_omino" && alone.n === 0, alone);
 const state = await page.evaluate(async () => {
   const s = JSON.stringify(window.__game.capture().state);
   await window.__pause.actions.saveGame();

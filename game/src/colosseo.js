@@ -4,7 +4,7 @@
 // - `colosseo` (stone_parent): COLOSSEO.amount di pietra; ogni COLOSSEO.step
 //   zappati lo sprite passa allo stadio dopo (cinque, disegnati
 //   dall'autore), in dissolvenza, con polvere e suono (hooks.quarry).
-// - a COLOSSEO.keep di pietra rimasta un abitante grida di smettere e al suo
+// - a COLOSSEO.keep di pietra rimasta un militare (o un abitante) grida di smettere e al suo
 //   posto nasce `colosseo_rovina`: stesso sprite dell'ultimo stadio e stessa
 //   maschera, ma non e' una risorsa (natural_parent, come la basilica). Chi
 //   ci lavorava va alla pietra conosciuta piu' vicina o si ferma, come con
@@ -41,11 +41,13 @@ export function basePoints(w, i, each = 3) {
   return out;
 }
 
-// l'abitante che grida: il piu' vicino, di chi guarda (nella partita a due
-// ognuno il suo: e' una finestra, non tocca la partita)
+// chi grida: il militare piu' vicino, se non ce ne sono un abitante
+// (richiesta dell'autore); di chi guarda (nella partita a due ognuno il suo:
+// e' una finestra, non tocca la partita)
 function shout(w, i) {
   const v = w.mp ? w.worldFor(null) : w;
-  if (v.nearest(i.x, i.y, "ally_omino")) v.create("dialogo_colosseo", i.x, i.y);
+  const name = v.nearest(i.x, i.y, "ally_militare") ? "dialogo_colosseo" : v.nearest(i.x, i.y, "ally_omino") ? "dialogo_colosseo_2" : null;
+  if (name) v.create(name, i.x, i.y);
 }
 
 export function colosseo(p, o) {

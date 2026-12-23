@@ -1,5 +1,5 @@
 // [§9.369] Il Colosseo: 5000 di pietra, uno stadio ogni 1000, a 1000 rimasti
-// non si zappa piu' (colosseo_rovina) e un abitante lo grida; i posti di
+// non si zappa piu' (colosseo_rovina) e un militare (o un abitante) lo grida; i posti di
 // lavoro lungo l'ellisse; nella scheda Speciali dell'editor.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -38,7 +38,7 @@ test("§9.369 gli oggetti: la cava e' pietra, quello che resta no; editor e mini
   assert.deepEqual(o.colosseo.slices.map((s) => s[1]), o.colosseo_rovina.slices.map((s) => s[1]));
   assert.ok(SPECIAL_OBJECTS.includes("colosseo") && !catalogObjects().includes("colosseo_rovina"));
   assert.equal(mmIcon("colosseo"), "mm_ruin");
-  assert.ok(DIALOGS.dialogo_colosseo);
+  assert.deepEqual(["dialogo_colosseo", "dialogo_colosseo_2"].map((n) => [DIALOGS[n].who[0], !!o[n]]), [["ally_militare", true], ["ally_omino", true]]);
   if (existsSync(ATLAS)) {
     const a = read(ATLAS), s = a.sprites;
     for (const n of COLOSSEO.stages) {

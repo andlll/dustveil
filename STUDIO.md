@@ -20693,10 +20693,10 @@ che chiaramente in game)".
 - *L'oggetto* `colosseo` (game/src/colosseo.js, `stone_parent`): 5000 di
   pietra. Ogni 1000 zappati passa allo sprite dopo, in dissolvenza, con la
   polvere lungo il bordo davanti e il suono dei crolli (se scoperto).
-- *Il limite* (scelta del porting, all'autore: `COLOSSEO.keep`): a 1000
-  rimasti, quindi dopo 4000 zappati, arriva l'ultimo sprite, l'abitante piu'
+- *Il limite* (`COLOSSEO.keep`): a 1000
+  rimasti, quindi dopo 4000 zappati, arriva l'ultimo sprite, il militare piu'
   vicino grida (`dialogo_colosseo`, nelle cinque lingue; si chiude da solo
-  dopo 15 s) e al suo posto c'e' `colosseo_rovina`: stessa maschera, ma non
+  dopo 15 s; senza militari un abitante, `dialogo_colosseo_2`) e al suo posto c'e' `colosseo_rovina`: stessa maschera, ma non
   e' una risorsa. Vale per tutti, anche per la CPU e nella partita a due. Chi
   ci lavorava va alla pietra conosciuta piu' vicina o si ferma.
 - *I posti di lavoro* lungo la maschera (civilians.js `outlineSpots`), non
@@ -20707,8 +20707,9 @@ che chiaramente in game)".
   puntini quasi trasparenti ai bordi di due fogli. Gruppo d'atlas a parte
   (`colosseo`): si carica solo con le mappe che lo hanno e nell'editor.
 - *Nell'editor*: scheda Speciali.
-- *Da vedere con l'autore*: il primo sprite e' beige e gli altri quattro
-  grigi, quindi al primo stadio cambia anche il colore; il limite; il testo.
+- *Decisioni dell'autore, dopo la prova* (stessa PR): il passaggio dal beige
+  al grigio al primo stadio e' voluto; il limite va bene; a gridare "se
+  disponibile un militare" (prima era sempre un abitante).
 - *Prove*: colosseo.test.mjs; colosseo.mjs (30 civili tutti al lavoro attorno,
   a contatto; pietra tolta = consegnata; stadi, limite, grido, clic destro
   dopo il limite, salvataggio); edinsert.mjs (scheda Speciali).
