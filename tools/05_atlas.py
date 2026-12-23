@@ -83,6 +83,8 @@ GROUPS = {  # nome: (tier, scala)
     # solo, a meta' risoluzione non cambiano e costano un quarto (le varianti
     # dei cantieri ne hanno portate altre 36 grandi)
     "ombre": ("gioco", 0.5),
+    # [§9.369] i cinque stadi del Colosseo: grandi, solo nelle mappe che lo hanno
+    "colosseo": ("colosseo", 1.0),
 }
 # [§9.319] gruppi le cui pagine il gioco carica con le mipmap (assets.js):
 # fra uno sprite e l'altro 2 x PAD_OF px, perche' i livelli piccoli (fino a
@@ -642,6 +644,31 @@ def nitide(items, manifest):
         items["nitide"].append((name, 0, hi))
 
 
+# [§9.362] Gli edifici che crollano (game/src/crumble.js): il "piede", la linea
+# dove lo sprite tocca terra, per tagliarlo li' mentre scende. In coordinate
+# dello sprite, un valore ogni PIEDE_STEP px dal bordo sinistro del disegno:
+# il punto opaco piu' basso della colonna (le ombre, trasparenti, no), mai
+# piu' in alto di quanto permette la pendenza isometrica dai punti vicini
+# (cosi' le pale del mulino, i portici e le rientranze non lo alzano).
+CRUMBLE = re.compile(r"^(c[1-6][sbf]\d?|(cas|stal|cc|castello|torre|chiesa|magazzino|barn)_(spr|b|f\d|r[12]|b_r[12])|mul1|mub"
+                     r"|m_(ori|vert)(_f2?|_pa?)?(_b)?(_r[12])?)$")  # (le mura vecchie, delle mappe non rifatte)
+PIEDE_STEP, PIEDE_SLOPE, PIEDE_ALPHA = 8, 0.6, 200
+
+
+def piede(crop, trim):
+    tx, ty, tw, th = trim
+    a = crop.getchannel("A").resize((tw, th)).point(lambda v: 255 if v >= PIEDE_ALPHA else 0)
+    low = []
+    for x in range(tw):
+        bb = a.crop((x, 0, x + 1, th)).getbbox()
+        if bb:
+            low.append((x, bb[3]))
+    if not low:
+        return None
+    n = -(-tw // PIEDE_STEP)
+    return [round(ty + max(b - PIEDE_SLOPE * abs(x - min(tw, k * PIEDE_STEP)) for x, b in low), 1) for k in range(n + 1)]
+
+
 def main():
     need(os.path.join(DATA_DIR, "sprites.json"), "data/sprites.json (lancia 02_extract.py)")
     need(os.path.join(GMX_DIR, "sprites", "images"), "gmx/sprites/images (lancia 01_unpack.py)")
@@ -776,6 +803,12 @@ def main():
         items["gui"].append((name, 0, crop))
 
     nitide(items, manifest)  # §9.319
+
+    for lst in items.values():  # §9.362
+        for name, i, crop in lst:
+            if i == 0 and CRUMBLE.match(name):
+                e = manifest["sprites"][name]
+                e["piede"] = {"x": e["frames"][0]["trim"][0], "step": PIEDE_STEP, "y": piede(crop, e["frames"][0]["trim"])}
 
     total_gpu = total_disk = 0
     print("%-9s %-6s %5s %6s %7s %9s %8s" % ("gruppo", "tier", "scala", "frame", "pagine", "GPU MB", "WebP MB"))

@@ -175,6 +175,7 @@ const SOLDIER2 = ["ally_militare", "capoccia_a1", "Soldier"];
 const SPY = ["ally_militare", "capoccia_a2", "Soldier"];
 const ARCHER = ["ally_arciere", "capoccia_a2", "Archer"]; // §9.178
 const SIEGE = ["ally_unit", "capoccia_a1"]; // §9.178
+const QUARRY = "Enough! We must stop using it as a quarry, or there will be nothing left of it!"; // §9.369
 
 // parlante, ritratto, titolo, testo, arm, vanish (sparisce se muore chi
 // parla), next (creato nel Destroy), timeout (alarm 1: si chiude da solo),
@@ -341,6 +342,10 @@ export const DIALOGS = {
                  text: "One minute left before the invaders take the region for good! Break one of their towers!" },
   dialogo_9_7: { who: SOLDIER2, arm: 30, timeout: 420,
                  text: "Their soldiers are marching on the passes: defend our towers!" },
+  // [§9.369] il Colosseo zappato fino al limite (colosseo.js)
+  // un militare; senza militari un abitante (dialogo_colosseo_2)
+  dialogo_colosseo: { who: SOLDIER2, arm: 30, timeout: 900, text: QUARRY },
+  dialogo_colosseo_2: { who: [...VILLAGER, "Villager"], arm: 30, timeout: 900, text: QUARRY },
   // statue di lvl01: niente ritratto, titolo a 20 px
   dialogo_statua: { who: ["o_statua1_real", null, "Sacred statues"], arm: 30,
                     text: "Those monuments can heal your soldiers while they're nearby" },

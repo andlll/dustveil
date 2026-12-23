@@ -23,7 +23,8 @@ import { alarmsStep } from "./attackalarm.js";
 import { enemyBuilding, oBox, church, crossEffect, roleAssign, ENEMY_BUILDINGS } from "./enemybuild.js";
 import { enemyManager, enemyManagerLv2, enemyManagerLv3, enemyManagerLv4, enemyManagerLv5, enemyManagerLv6, lockedTower, levelStep, lvl05Setup, objectiveMarks } from "./levels.js";
 import { sliced, neutral, splitGroups, createNeutral } from "./scenario.js";
-import { cloudBlobs, drawCloudShadows, shadeAt, ambienceStep, treeSway, SWAY_DRAW, leafType } from "./ambience.js";
+import { startCrumble, crumbleStep, crumbleExtras, crumbleShadows, ruinAlpha, crumbling, crumbleFall } from "./crumble.js"; // §9.362
+import { crumbleDust, cloudBlobs, drawCloudShadows, shadeAt, ambienceStep, treeSway, SWAY_DRAW, leafType } from "./ambience.js";
 import { allyRam, allyCatapult, catapultBullet, debris, bloodSplat, fireBullet, smoke, enemyRam, enemyCatapult, settleSiege } from "./siege.js";
 import { cintaMuro, cintaTorre, cintaPorta, cintaPaliz, cintaFond, enemyCinta, enemyCintaFond, cintaAction, cintaGateAction, cintaTurretAction,
          cintaDrawExtras, drawCintaShadows, spawnCintaFeature, worldNet, instLook } from "./cinta.js"; // §9.337
@@ -33,6 +34,7 @@ import { omino, resource, dying, recountIdle, clickerAt } from "./civilians.js";
 import { FAM, clicker, placer, buildAction, fond, built, allyBuild, campoFond, campo, foodBullet, centro, ominoClicker, centroCancel, workerAction, cancelWorkerAction, blink, WOOD_RUINS, woodRuin,
          prizeDrawer, idleClicker, buildButtons, monastery } from "./buildings.js";
 import { wallFond, wall, gate, enemyWall, enemyGate, mplus, wallExtender, wallPreview, gateClicker, extendAction, gateAction } from "./walls.js";
+import { colosseo, colosseoRovina, basePoints } from "./colosseo.js"; // §9.369
 import { CITY_FIRES, cityBuilding, fireStarter, palo, statue, houseTorch, houseTorches, lighthouse } from "./props.js";
 import { FogMap, sightK } from "./fog.js";
 import { GroundCache } from "./ground.js";
@@ -525,7 +527,10 @@ async function main() {
   world.action("cinta", cintaAction);
   world.action("cinta_porta", cintaGateAction);
   world.action("cinta_torretta", cintaTurretAction);
-  world.drawExtras = cintaDrawExtras(world);
+  // [§9.362] fra le istanze anche gli edifici che crollano (crumble.js)
+  const cintaExtras = cintaDrawExtras(world);
+  world.drawExtras = (cam) => crumbleExtras(world, cam, cintaExtras(cam));
+  world.ruinAlpha = (i) => ruinAlpha(world, i);
   world.action("prolunga", extendAction); // §9.154
   // [§9.156] niente trucchi nella partita in rete
   world.action("trucco", (w, c) => { if (!net) manager.cheat(c.res, w.g); });
@@ -551,6 +556,8 @@ async function main() {
   world.register("firestarter", fireStarter(true));
   world.register("firestarter_small", fireStarter(false));
   world.register("faro", lighthouse(objects.faro)); // §9.293 (al posto di sliced: fette, cappello e fuoco)
+  world.register("colosseo", colosseo(path, objects.colosseo)); // §9.369
+  world.register("colosseo_rovina", colosseoRovina(path, objects.colosseo_rovina));
   world.register("palo_1", palo(path));
   if (objects.fiaccola_casa) world.register("fiaccola_casa", houseTorch()); // §9.104
   for (const n of ["o_statua1", "o_statua2", "o_statua3", "o_statua4", "o_statua1_real"]) world.register(n, statue());
@@ -715,9 +722,17 @@ async function main() {
   world.hooks.destroyed = (i) => {
     if (!(i.life <= 0) || !world.shown(i)) return;
     if (FIELDS.has(baseOf(i))) return;
+    if (i.parents.some((p) => BUILD_FAMILIES.includes(p))) startCrumble(world, i); // §9.362
     // [§9.175] il crollo si sente anche fuori dalla vista, lontano (audio.js far)
     if (i.parents.some((p) => BUILD_FAMILIES.includes(p))) audio.play(i.slife >= 300 ? "rovina" : "rovina_piccola", i.x, i.y, 1, false, true);
     else if (i.parents.some((p) => UNIT_FAMILIES.includes(p))) audio.play(deathSound(i), i.x, i.y);
+  };
+  // [§9.369] il Colosseo perde un pezzo (colosseo.js): polvere lungo il bordo
+  // davanti e il suono dei crolli; solo se chi guarda l'ha scoperto
+  world.hooks.quarry = (i) => {
+    if (!world.shown(i)) return;
+    for (const [x, y, depth] of basePoints(world, i)) crumbleDust(world, cam, x, y, depth - 1);
+    audio.play("rovina", i.x, i.y, 1, false, true);
   };
   // nebbia: scoperta (stato, aggiornata a ogni passo) e disegno (fog.js)
   fog.update(world.worldFor(null)); // §9.155: chi guarda (dal blu, i suoi)
@@ -937,6 +952,7 @@ async function main() {
     for (const w of sides) settleSiege(w); // §9.79
     pvpVisibility(world, sightK); // §9.155: la nebbia di guerra della partita a due
     ambienceStep(world, cam); // §9.84: fumo, polvere, crolli
+    crumbleStep(world, (x, y, depth) => crumbleDust(world, cam, x, y, depth)); // §9.362
     for (const w of sides) houseTorches(w); // §9.104: le fiaccole sulle case
     recountSelection(mine); // §6.1 n.81
     world.particles.step(); // aggiornamento automatico dei sistemi [I]
@@ -981,7 +997,7 @@ async function main() {
     const blobs = r.software || settings.quality === "low" ? [] : cloudBlobs(world, cam);
     // [§9.105] gli alberi che ondeggiano col vento (non con la qualita' bassa)
     world.sway = settings.quality === "low" ? null : (i) => (SWAY_DRAW.has(i.object) ? treeSway(world, i) : null);
-    drawCintaShadows(r, world, cam); // §9.337: le ombre delle mura nuove, fra il suolo e gli oggetti
+    drawCintaShadows(r, world, cam, crumbleShadows(world)); // §9.337: le ombre delle mura nuove, fra il suolo e gli oggetti
     drawCloudShadows(draw, blobs);
     // il Draw End del manager (con nebbia e notte) gira alla sua depth fra
     // quelli delle istanze; il cerchio del puntatore (mouser) dopo tutti
@@ -1268,6 +1284,7 @@ async function main() {
                       apply();
                     },
                     ambience: { cloudBlobs, shadeAt, leafType }, // §9.84, §9.106
+                    crumbles: () => crumbling(world), crumbleFall, // §9.362
                     // per i test: avanza la simulazione di n passi senza disegnare
                     advance(n) { for (let k = 0; k < n; k++) step(); },
                     // [§9.156] la partita in rete; pump(n): fino a n passi, finche' si puo' (quanti ne ha fatti)

@@ -644,6 +644,34 @@ function toWorkSpot(w, i, res) {
 const SPOT_GAP = 4, SPOT_SEP = 6;
 const wantsRes = (o, res) => o.spotRes === res && (o.goldwork === 1 || o.stonework === 1 || o.action === 3 || o.action === 5);
 
+// [§9.369] I posti attorno al Colosseo: lungo la sua maschera, non lungo il
+// rettangolo (agli angoli di un'ellisse di 900 px si zapperebbe l'aria). Un
+// raggio per grado dal centro; su ognuno il punto piu' vicino dove la
+// maschera del civile non tocca la sua, piu' `gap`.
+function outlineSpots(w, i, res, rb, cw, ch) {
+  const cx = (rb[0] + rb[2]) / 2, cy = (rb[1] + rb[3]) / 2, far = dhypot(rb[2] - cx, rb[3] - cy) + cw + ch;
+  const edge = [];
+  for (let k = 0; k < 360; k++) {
+    const ux = dcos(degtorad(k)), uy = dsin(degtorad(k));
+    let lo = 0, hi = far;
+    while (hi - lo > 1) {
+      const m = (lo + hi) / 2;
+      if (w.overlap(i, cx + ux * m, cy + uy * m, res)) lo = m; else hi = m;
+    }
+    edge.push([ux, uy, hi]);
+  }
+  const ring = (gap) => {
+    const out = [];
+    for (const [ux, uy, r] of edge) {
+      const x = Math.round(cx + ux * (r + gap)), y = Math.round(cy + uy * (r + gap));
+      if (x - cw < 0 || y - ch < 0 || x + cw > w.roomW || y + ch > w.roomH) continue;
+      if (out.every((s) => Math.abs(s.x - x) >= cw + SPOT_SEP || Math.abs(s.y - y) >= ch + SPOT_SEP)) out.push({ x, y, owner: null });
+    }
+    return out;
+  };
+  return { ver: 2, work: ring(SPOT_GAP), queue: ring(SPOT_GAP + (Math.max(cw, ch) + SPOT_SEP + 8) * 1.25) };
+}
+
 // I posti di `res` per una maschera come quella di `i`: centri delle
 // maschere lungo i lati del rettangolo della risorsa allargato (a SPOT_GAP
 // px, poi una fila piu' in fuori), a distanza di una maschera piu' SPOT_SEP
@@ -652,6 +680,7 @@ function resSpots(w, i, res) {
   const rb = w.bbox(res), a = w.bbox(i);
   if (!rb || !a) return null;
   const cw = a[2] - a[0], ch = a[3] - a[1];
+  if (res.object === "colosseo") return (res.spots = outlineSpots(w, i, res, rb, cw, ch)); // §9.369
   const ox = (a[0] + a[2]) / 2 - i.x, oy = (a[1] + a[3]) / 2 - i.y;
   const ring = (gap) => {
     const out = [];
@@ -1301,7 +1330,10 @@ function workTick(i, w) {
       if (t && heard(w, i)) audio.play("piccone", ax, ay); // §9.138: il colpo di piccone
     } else {
       i.stone += 1;
-      const t = w.nearest(ax, ay, "stone_parent");
+      // ([§9.369] del Colosseo, grande, conta la risorsa a cui si lavora: il
+      // centro di una rovina vicina puo' essere piu' vicino del suo)
+      const own = w.nearest(i.stonex, i.stoney, "stone_parent");
+      const t = own && own.object === "colosseo" ? own : w.nearest(ax, ay, "stone_parent");
       if (t) { t.stone -= 1; if (t.stone === 0) w.destroy(t); }
       if (t && heard(w, i)) audio.play("piccone", ax, ay); // §9.138
     }
@@ -1710,6 +1742,8 @@ export function resource(p, kind) {
     // Mancavano nel porting: non si esaurivano mai.
     castelloruin: { amount: ["stone", 500], work: "stonework", hover: "stonehover", dist: 400, fog: false, dying: "castelloruin_morente", centroDir: "stonedir", grid: true },
     torreruin: { amount: ["stone", 100], work: "stonework", hover: "stonehover", dist: 400, fog: false, dying: "torreruin_morente", centroDir: "stonedir", grid: true },
+    // [§9.369] il Colosseo (colosseo.js): si ferma prima di finire
+    colosseo: { amount: ["stone", 5000], work: "stonework", hover: "stonehover", dist: 400, fog: false, dying: null, centroDir: "stonedir", grid: true },
     chiesaruin: { amount: ["stone", 75], work: "stonework", hover: "stonehover", dist: 400, fog: false, dying: "chiesaruin_morente", centroDir: "stonedir", grid: true },
   }[kind];
   const ALB = ["alb1", "alb2", "alb3", "alb4", "alb5", "alb6", "alb7", "alb8"];

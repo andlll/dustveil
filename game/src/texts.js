@@ -1172,6 +1172,12 @@ export const TEXTS = {
     pt: "A ponte está consertada! Do outro lado do rio fica a cidade inimiga: destruam o centro deles para abrir caminho. Agora os soldados deles também podem atravessar!",
     de: "Die Brücke ist repariert! Jenseits des Flusses liegt die feindliche Stadt: Zerstört ihr Rathaus, um den Weg freizumachen. Jetzt können auch ihre Soldaten hinüber!",
     fr: "Le pont est réparé ! De l'autre côté de la rivière se trouve la ville ennemie : détruisez leur hôtel de ville pour ouvrir la voie. Maintenant, leurs soldats aussi peuvent traverser !" },
+  "Enough! We must stop using it as a quarry, or there will be nothing left of it!": { // §9.369
+    it: "Basta! Smettiamo di usarlo come cava, o non ne rimarrà più niente!",
+    es: "¡Basta! ¡Dejemos de usarlo como cantera o no quedará nada de él!",
+    pt: "Chega! Vamos parar de usá-lo como pedreira, ou não vai sobrar nada dele!",
+    de: "Genug! Hören wir auf, es als Steinbruch zu benutzen, sonst bleibt nichts davon übrig!",
+    fr: "Assez ! Cessons de nous en servir comme carrière, ou il n'en restera plus rien !" },
   "The enemy camp in the north has fallen: no more raids from there!": {
     it: "L'accampamento nemico a nord è caduto: da lì non arriveranno più incursioni!",
     es: "¡El campamento enemigo del norte ha caído: no habrá más incursiones desde allí!",
@@ -1631,7 +1637,7 @@ export const TEXTS = {
   "Speed": { it: "Velocità", es: "Velocidad", pt: "Velocidade", de: "Tempo", fr: "Vitesse" },
   "Range": { it: "Ampiezza", es: "Amplitud", pt: "Amplitude", de: "Weite", fr: "Amplitude" },
   "Duration": { it: "Durata", es: "Duración", pt: "Duração", de: "Dauer", fr: "Durée" },
-  "Archers inside": { it: "Arcieri dentro", es: "Arqueros dentro", pt: "Arqueiros dentro", de: "Bogenschützen drin", fr: "Archers dedans" }, // §9.243
+  "Click a turret, tower or castle: one more archer (if full: none). Right click or Esc: done.": { it: "Clic su torretta, torre o castello: un arciere in piu' (se pieno: nessuno). Destro o Esc: fine.", es: "Clic en torreta, torre o castillo: un arquero más (si está lleno: ninguno). Clic derecho o Esc: terminar.", pt: "Clique em torre ou castelo: mais um arqueiro (se cheio: nenhum). Botão direito ou Esc: terminar.", de: "Klick auf Türmchen, Turm oder Burg: ein Bogenschütze mehr (wenn voll: keiner). Rechtsklick oder Esc: fertig.", fr: "Clic sur tourelle, tour ou château : un archer de plus (si plein : aucun). Clic droit ou Échap : fin." }, // §9.365, §9.368
   "Clouds": { it: "Nuvole", es: "Nubes", pt: "Nuvens", de: "Wolken", fr: "Nuages" },
   "Every": { it: "Ogni", es: "Cada", pt: "A cada", de: "Alle", fr: "Toutes les" },
   // [§9.257] la scheda della nebbia del livello 7 (stealth.js fogCard)
@@ -1671,12 +1677,12 @@ export const TEXTS = {
     pt: "Desenhe muralhas de pedra ponto a ponto nas seis direções, com uma torre em cada canto; coloque portões nos trechos e escolha o lado.",
     de: "Zeichne Steinmauern Punkt für Punkt in den sechs Richtungen, mit einem Türmchen an jeder Ecke; setze Tore auf die Abschnitte und wähle die Seite.",
     fr: "Trace des remparts de pierre point par point dans les six directions, avec une tourelle à chaque angle ; place des portes sur les tronçons et choisis le camp." },
-  "Click: start, then the next turrets; right click or Enter: finish. Q: gate. F: face. Click a wall or a gate: select, Del: delete.": {
-    it: "Clic: inizio, poi le torrette successive; destro o Invio: fine. Q: porta. F: faccia. Clic su un muro o una porta: sceglie, Canc: cancella.",
-    es: "Clic: inicio, luego las torretas siguientes; clic derecho o Intro: terminar. Q: puerta. F: cara. Clic en un muro o una puerta: elegir, Supr: borrar.",
-    pt: "Clique: início, depois as torres seguintes; botão direito ou Enter: terminar. Q: portão. F: face. Clique num muro ou num portão: escolher, Del: apagar.",
-    de: "Klick: Anfang, dann die nächsten Türmchen; Rechtsklick oder Enter: fertig. Q: Tor. F: Seite. Klick auf Mauer oder Tor: wählen, Entf: löschen.",
-    fr: "Clic : début, puis les tourelles suivantes ; clic droit ou Entrée : fin. Q : porte. F : face. Clic sur un mur ou une porte : choisir, Suppr : effacer." },
+  "Click: start, then the next turrets; right click or Enter: finish. Q: gate. A: garrison. F: face. Click a wall or a gate: select, Del: delete.": {
+    it: "Clic: inizio, poi le torrette successive; destro o Invio: fine. Q: porta. A: presidio. F: faccia. Clic su un muro o una porta: sceglie, Canc: cancella.",
+    es: "Clic: inicio, luego las torretas siguientes; clic derecho o Intro: terminar. Q: puerta. A: guarnición. F: cara. Clic en un muro o una puerta: elegir, Supr: borrar.",
+    pt: "Clique: início, depois as torres seguintes; botão direito ou Enter: terminar. Q: portão. A: guarnição. F: face. Clique num muro ou num portão: escolher, Del: apagar.",
+    de: "Klick: Anfang, dann die nächsten Türmchen; Rechtsklick oder Enter: fertig. Q: Tor. A: Besatzung. F: Seite. Klick auf Mauer oder Tor: wählen, Entf: löschen.",
+    fr: "Clic : début, puis les tourelles suivantes ; clic droit ou Entrée : fin. Q : porte. A : garnison. F : face. Clic sur un mur ou une porte : choisir, Suppr : effacer." },
   "Click on a stretch: place the gate there (or move it). Right click or Esc: done.": { it: "Clic su un tratto: la porta va li' (o si sposta). Destro o Esc: fine.", es: "Clic en un tramo: la puerta va allí (o se mueve). Clic derecho o Esc: terminar.", pt: "Clique num trecho: o portão vai para lá (ou muda de lugar). Botão direito ou Esc: terminar.", de: "Klick auf einen Abschnitt: das Tor kommt dorthin (oder wird verschoben). Rechtsklick oder Esc: fertig.", fr: "Clic sur un tronçon : la porte va là (ou se déplace). Clic droit ou Échap : fin." },
   "Del: delete the gate (the stretch goes back to a wall).": { it: "Canc: togli la porta (il tratto torna muro).", es: "Supr: borra la puerta (el tramo vuelve a ser muro).", pt: "Del: apaga o portão (o trecho volta a ser muro).", de: "Entf: Tor löschen (der Abschnitt wird wieder Mauer).", fr: "Suppr : supprime la porte (le tronçon redevient un mur)." },
   "Walls can't go on rivers, mountains or bridges.": { it: "Le mura non vanno su fiumi, montagne o ponti.", es: "Las murallas no pueden ir sobre ríos, montañas o puentes.", pt: "As muralhas não podem ficar sobre rios, montanhas ou pontes.", de: "Mauern gehen nicht auf Flüsse, Berge oder Brücken.", fr: "Les remparts ne vont pas sur les rivières, les montagnes ou les ponts." },

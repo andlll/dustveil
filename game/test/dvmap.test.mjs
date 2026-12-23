@@ -43,7 +43,6 @@ test("§9.272-§9.273 il tutorial e il livello 1", () => {
     assert.ok(!catalogObjects().includes(o) && HIDDEN_OBJECTS.includes(o) && allowed.has(o), o);
     assert.ok(m.instances.some((e) => e.object === o), o);
   }
-  assert.ok(SPECIAL_OBJECTS.includes("dialogo_1_0"));
   const LEGACY = ["graa11", "graa12", "graa13", "graa14", "graa15", "erba_1", "chiazza01", "burst_erba1"];
   assert.deepEqual(m.instances.filter((e) => LEGACY.includes(e.object)), []);
   assert.ok(m.meadows.length > 0);
@@ -64,6 +63,8 @@ test("§9.271 la scheda Speciali, i gruppi e i percorsi della regia", () => {
   const sp = CATALOG.find((k) => k.key === "special");
   assert.deepEqual(sp.objects, SPECIAL_OBJECTS);
   for (const o of SPECIAL_OBJECTS) { assert.ok(objects[o], o); assert.ok(catalogObjects().includes(o), o); }
+  // [§9.370] campo a maggese, cartelli dei ruoli, suggerimento e dialogo: solo nelle mappe che li hanno
+  for (const o of ["campo_fond", "aggr_assign", "def_assign", "hint_legna", "dialogo_1_0"]) assert.ok(!catalogObjects().includes(o) && allowedObjects().has(o), o);
   assert.ok(SPECIAL_OBJECTS.includes("fiume_grande") && SPECIAL_OBJECTS.includes("monastero_corpo"));
   const lvl03 = load("lvl03.dvmap"), lvl07 = load("lvl07.dvmap");
   assert.ok(lvl03.instances.some((e) => e.group === "monastero") && lvl03.instances.some((e) => e.group === "citta"));
@@ -97,6 +98,13 @@ test("§9.337 la convalida delle mura nuove (cinte)", () => {
 });
 
 // [§9.356] la palizzata di legno nelle mappe: solo i nodi, tratti piu' corti
+test("§9.365 la convalida del presidio delle torrette (archers)", () => {
+  const L = Math.round(300 / Math.sqrt(3)), ok = { side: "red", nodes: [[500, 500], [800, 500 + L]], faces: ["est"], gates: [], archers: [1] };
+  const v = (e) => validateMap(JSON.parse(JSON.stringify({ ...newMap(), cinte: [e] })), allowedObjects(), {});
+  assert.deepEqual(v(ok).map.cinte, [ok]);
+  for (const archers of [[2], [-1], [0, 0], [0.5], "0"]) assert.ok(v({ ...ok, archers }).errors, JSON.stringify(archers));
+});
+
 test("§9.356 la convalida della palizzata (cinte di legno)", () => {
   const ins = () => true;
   const wood = { side: "blue", mat: "legno", nodes: [[1000, 1000], [1042, 976], [1351, 928]] };
@@ -197,4 +205,81 @@ test("§9.340 la catena gemella (mirrorChain, twinChain)", async () => {
   // sull'asse: gemella di se stessa
   const axis = { side: "red", nodes: [[3000 - 290, 3000 + 45], [3000, 3000], [3000 + 290, 3000 + 45]], faces: ["est", "est"], gates: [] };
   assert.equal(mirrorChain(axis, "horizontal", W, H), null);
+});
+
+// [§9.366] il fillet dell'editor: per le 6 direzioni, pietra e palizzata, il
+// capo si prolunga (o un tratto in piu') e le due catene si toccano all'angolo;
+// il risultato passa sempre cleanCinta, porte e arcieri restano al loro posto
+test("§9.366 il fillet dell'editor (filletAt, extendEnd)", async () => {
+  const { filletAt, extendEnd, nextNodes, gateEnds } = await import("../src/editcinta.js");
+  const ins = () => true, SQ3 = Math.sqrt(3), c15 = 0.9659258262890683, s15 = 0.25881904510252074;
+  const go = (p, d, L) => [Math.round(p[0] + d[0] * L), Math.round(p[1] + d[1] * L / SQ3)];
+  for (const mat of [undefined, "legno"]) for (const [L, merge] of [[420, true], [600, false]]) for (const first of [false, true]) {
+    const Q = [2000, 2000], T = go(Q, [c15, -s15], L), X = go(Q, [c15, -s15], L + 160), S = go(X, [-Math.SQRT1_2, Math.SQRT1_2], 400);
+    const ord = (a) => (first ? [...a].reverse() : a);
+    const e = mat ? { side: "red", mat, nodes: ord([Q, T]), gates: [[0, 0.5]] } : { side: "red", nodes: ord([Q, T]), faces: ["int"], gates: [[0, 0.5]], archers: [first ? 0 : 1] };
+    const d = { side: "red", mat, nodes: [S] }, f = filletAt([e], d, T[0] + 8, T[1] - 5, 44);
+    const id = [mat, L, first].join();
+    assert.ok(f && f.e === e && f.first === first && f.merge === merge, id);
+    assert.ok(Math.abs(f.X[0] - X[0]) <= 3 && Math.abs(f.X[1] - X[1]) <= 3, id + " " + f.X);
+    assert.deepEqual(f.add[f.add.length - 1], f.X);
+    const e2 = { ...e, ...extendEnd(e, first, f.X, f.merge) }, clean = JSON.parse(JSON.stringify(e2));
+    assert.deepEqual(cleanCinta(clean, ins), clean, id);
+    assert.equal(e2.nodes.length, merge ? 2 : 3);
+    assert.deepEqual(e2.nodes[first ? 0 : e2.nodes.length - 1], f.X);
+    // la porta non si muove
+    const c = (q) => [(q[0][0] + q[1][0]) / 2, (q[0][1] + q[1][1]) / 2], a = c(gateEnds(e, 0, 0.5)), b = c(gateEnds(e2, e2.gates[0][0], e2.gates[0][1]));
+    assert.ok(Math.abs(a[0] - b[0]) < 2 && Math.abs(a[1] - b[1]) < 2, id + " " + a + " " + b);
+    if (!mat) { // l'arciere: con la torretta che si sposta, o in quella che resta
+      assert.deepEqual(e2.nodes[e2.archers[0]], merge ? f.X : T, id);
+      assert.ok(e2.faces.every((q) => q === "int"));
+    }
+    // l'altra parte, l'altro materiale, un capo gia' chiuso, lontano: no
+    assert.equal(filletAt([e], { ...d, side: "blue" }, T[0], T[1], 44), null);
+    assert.equal(filletAt([e], { ...d, mat: mat ? undefined : "legno" }, T[0], T[1], 44), null);
+    assert.equal(filletAt([e, { ...e, nodes: [T, go(T, [c15, s15], 300)] }], d, T[0], T[1], 44), null);
+    assert.equal(filletAt([e], d, T[0] + 200, T[1], 44), null);
+  }
+  // allineata: lo snap diritto di prima
+  const T = [2000, 2000], S = go(T, [-Math.SQRT1_2, Math.SQRT1_2], 400), e = { side: "red", nodes: [go(T, [-c15, s15], 300), T], faces: ["est"], gates: [] };
+  assert.equal(filletAt([e], { side: "red", nodes: [S] }, T[0] + 5, T[1], 44), null);
+  assert.deepEqual(nextNodes([e], S[0], S[1], T[0] + 5, T[1], 44), [T]);
+  // il giro che si chiude sul suo primo nodo
+  const A = [3000, 3000], B = go(A, [c15, s15], 400), C = go(B, [-s15, c15], 370), D = go(C, [-c15, -s15], 520);
+  const own = { side: "red", nodes: [A, B, C, D] }, f = filletAt([], own, A[0] - 10, A[1] + 5, 44);
+  assert.ok(f && f.e === own && f.first && f.merge);
+  const ring = { side: "red", nodes: [...extendEnd(own, true, f.X, true).nodes, ...f.add], faces: ["est", "est", "est", "est"], gates: [] };
+  assert.deepEqual(ring.nodes[0], ring.nodes[4]);
+  assert.ok(cleanCinta(ring, ins));
+});
+
+// [§9.367] la palizzata che arriva a meta' di un muro di pietra: pali interi
+// fino alla faccia (niente dentro il muro), e ogni parte tutta davanti o
+// tutta dietro alle strisce del muro che copre (il taglio a zig-zag veniva
+// dalle due file di strisce mescolate)
+test("§9.367 la palizzata contro un muro: taglio verticale", async () => {
+  const { cintaNet } = await import("../src/editcinta.js");
+  const go = (p, a, L) => [Math.round(p[0] + Math.cos(a * Math.PI / 180) * L), Math.round(p[1] - Math.sin(a * Math.PI / 180) * L / Math.sqrt(3))];
+  const hit = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+  const C = [2000, 2000], dirs = [15, 45, 75, 105, 135, 165];
+  for (const m of dirs) for (const a of dirs) {
+    const sin = Math.abs(Math.sin((a - m) * Math.PI / 180));
+    if (sin < 0.4) continue;
+    const wall = { side: "red", nodes: [go(C, m, -300), go(C, m, 300)], faces: ["est"], gates: [] };
+    const wood = (p, q) => cintaNet([wall, { side: "red", mat: "legno", nodes: [p, q] }]);
+    const id = m + " " + a, face = 26.5 / sin;
+    // finisce sull'asse del muro, da una parte e dall'altra; poi lo passa
+    for (const [from, to] of [[-220, 0], [0, 220], [-220, 220]]) {
+      const net = wood(go(C, a, from), go(C, a, to)), W = net.recs.find((r) => r.k === "m" && !r.wood).geo, P = net.recs.find((r) => r.wood).geo;
+      const free = (220 - face) / 12.1 * (from && to ? 2 : 1);
+      assert.ok(Math.abs(P.stakes - free) <= 3, `${id} ${from}: ${P.stakes} pali, ${free.toFixed(1)}`);
+      const rel = new Set();
+      for (const s of P.strips) for (const q of W.strips) if (hit(s.box, q.box)) rel.add(s.depth < q.depth);
+      if (from && to) assert.equal(rel.size, 2, id); else assert.ok(rel.size <= 1, `${id} ${from}: davanti e dietro insieme`);
+    }
+    // finita poco prima della faccia: ci arriva; oltre di poco: niente moncone
+    const n = (f, t) => wood(go(C, a, f), go(C, a, t)).recs.find((r) => r.wood).geo.stakes;
+    assert.ok(Math.abs(n(-220, -face - 10) - n(-220, 0)) <= 1, id);
+    assert.equal(n(-220, face + 20), n(-220, 0), id);
+  }
 });

@@ -22,7 +22,7 @@ Metodo e convenzioni da [andlll/n_redux](https://github.com/andlll/n_redux)
 | `game/assets/`, `game/dist/` | no | atlas, maschere, scene (tools 05–07) e bundle JS: si rigenerano |
 | `mappe/` | sì | le mappe del gioco, tutte fatte o aperte con l'editor del gioco (file `.dvmap`, §9.259, §9.271-§9.272): il tutorial (`match`), i livelli 1-8 e le cinque schermaglie (`sk_*`) |
 | `scenari/` | sì | le stesse mappe convertite per il gioco (tools 24); la CI controlla che corrispondano |
-| `nuovi/` | sì | sprite e oggetti nuovi dell'autore (il monastero, il faro): `nuovi.json`, `sprites/` |
+| `nuovi/` | sì | sprite e oggetti nuovi dell'autore (il monastero, il faro, il Colosseo): `nuovi.json`, `sprites/` |
 
 ## Rigenerare
 
@@ -152,6 +152,8 @@ node game/test/browser/zoom.mjs                         # zoom morbido con rotel
 node game/test/browser/ambience.mjs                     # nuvole, alba e tramonto rosa, pioggia, camini, crolli, polvere
 node game/test/browser/rivers.mjs                       # fiumi, strade e ponti a linee: acqua, ostacolo, pioggia, ponte
 node game/test/browser/damage.mjs                       # stadi di danno di edifici nemici di pietra, mura e porte
+node game/test/browser/crumble.mjs                      # crollo di edifici e mura distrutti: discesa, rovina che compare
+node game/test/browser/colosseo.mjs                    # Colosseo: posti attorno all'ellisse, stadi, limite e grido, salvataggio (§9.369)
 node game/test/browser/attackorder.mjs                  # gruppo misto mandato ad attaccare: tutti arrivano a colpire
 node game/test/browser/burn.mjs                         # edifici di legno: fiamme visibili e frecce incendiarie
 node game/test/browser/bridge.mjs                       # livello 4: i civili riparano il ponte, i soldati lo attraversano
@@ -164,6 +166,7 @@ node game/test/browser/modbridge.mjs                   # ponte modulare (tre sti
 node game/test/browser/editorbridge.mjs                # editor: il ponte dove una strada passa un fiume (sentiero: legno, strada: pietra); lo stile del ponte scelto (§9.255)
 node game/test/browser/edbridgemove.mjs               # editor: l'anteprima del ponte inserito (ogni pezzo col suo sprite) e trascinato (intero; sul fiume rifatto di traverso) (§9.258)
 node game/test/browser/edgarrison.mjs                  # editor: arcieri di partenza in torri e fortezze (Inserisci, Sposta, partita) (§9.243)
+node game/test/browser/edfillet.mjs                    # editor: il fillet di mura e palizzate (angolo, doppio clic, annulla, simmetria, giro) (§9.366)
 node game/test/browser/enemyfields.mjs                 # CPU: niente edifici sui fiumi, campi seminati da un lavoratore, campi bruciati senza crollo (§9.237)
 node game/test/browser/lvl04.mjs                       # livello 4: ponte, ondate dalla base nord, base sud, vittoria
 node game/test/browser/lvl07.mjs                       # livello 7: nebbia, pattuglie, lavoratori, macchine, notte, porta, cavalieri, vittoria e sconfitte (§9.178)

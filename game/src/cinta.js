@@ -30,7 +30,7 @@ import { packColor } from "./gl.js";
 import { lostBuilding } from "./economy.js"; // §9.355: le mura nemiche perse, da rifare
 import { PALIZ_GEO as PG } from "./palizgeo.js"; // §9.360: la porta di legno
 
-const WHITE = 0xffffff, BLACK = 0;
+const WHITE = 0xffffff, BLACK = 0, GREEN = 0x008000;
 export const SEG_MAX = 640;     // il tratto piu' lungo, da nodo a nodo (px a terra; il disegno e' lungo ~700)
 export const SEG_MIN = 110;     // il piu' corto
 export const PIECE_MIN = 40;    // il pezzo piu' corto accanto a una porta (piu' corto: la porta va alla torretta)
@@ -154,14 +154,16 @@ function extraPreview(w, cam, out) {
 // col massimo (le sovrapposte non si sommano), poi tutto lo strato a meta'
 // opacita' (alpha 127 dei render dell'autore)
 let shadowTarget = null;
-export function drawCintaShadows(r, w, cam) {
-  if (!w.number("cinta")) return;
-  drawShadowsOf(r, worldNet(w), w.assets, cam, (i) => w.shown(i));
+// more(view, out): [§9.363] altre ombre nello stesso strato (crumble.js)
+export function drawCintaShadows(r, w, cam, more = null) {
+  if (!w.number("cinta") && !more) return;
+  drawShadowsOf(r, worldNet(w), w.assets, cam, (i) => w.shown(i), more);
 }
 // (anche l'editor, editcinta.js: la rete delle mura della mappa)
-export function drawShadowsOf(r, net, assets, cam, shown = null) {
+export function drawShadowsOf(r, net, assets, cam, shown = null, more = null) {
   const view = [cam.x - 300, cam.y - 300, cam.x + cam.w + 300, cam.y + cam.h + 300];
   const items = shadowItems(net, assets, view);
+  if (more) more(view, items);
   if (!items.length) return;
   const ps = r.pixelScale() / 2;
   const W = Math.max(1, Math.round(cam.w * ps)), H = Math.max(1, Math.round(cam.h * ps));
@@ -179,6 +181,21 @@ export function drawShadowsOf(r, net, assets, cam, shown = null) {
          0, t.height, t.width, 0, packColor(WHITE, 127 / 255));
 }
 
+// [§9.363] un pezzo, una torretta o una porta che crolla (crumble.js): una rete
+// col solo suo record (la geometria di adesso, coi vicini), la pianta e
+// l'altezza del disegno
+export function crumbleShape(w, i) {
+  const net = worldNet(w), wood = isPaliz(i.object), gate = i.ck === "g";
+  if (i.ck === "t") {
+    const t = [...net.turrets.values()].find((q) => q.inst === i);
+    return t && { net: { turrets: new Map([[0, t]]), recs: [] }, foot: turretFoot(t.cx, t.cy), H: 165 };
+  }
+  const rec = net.recs.find((q) => q.inst === i);
+  if (!rec || !rec.geo) return null;
+  const th = isWoodGate(i.object) ? 2 * PG.GATE_RP : wood ? PALIZ_THICK : T;
+  return { net: { turrets: new Map(), recs: [rec] }, foot: footprint(i.ax, i.ay, i.bx, i.by, 0, 1, th), H: gate ? (wood ? 150 : 190) : wood ? 90 : 120 };
+}
+
 // il puntatore sul disegno (non solo sulla pianta): la pianta alzata
 function pointOver(i, w, mx, my) {
   if (i.ck === "t") return overExtruded(turretFoot(i.x, i.y), mx, my, 165);
@@ -189,7 +206,8 @@ function pointOver(i, w, mx, my) {
 
 // la barra della vita sopra il disegno
 const barY = (i) => (i.ck === "t" ? i.y - 197 : Math.min(i.ay, i.by) - (isWoodGate(i.object) ? 140 : isPaliz(i.object) ? 105 : 115));
-function bar(dr, i, col) { dr.lifeBar(i.x - 25, barY(i), i.life / i.slife, col); }
+// (§9.364: verde come gli altri edifici del giocatore; senza colore era nera)
+function bar(dr, i, col = GREEN) { dr.lifeBar(i.x - 25, barY(i), i.life / i.slife, col); }
 
 // ------------------------------------------------------------ pulsanti
 
@@ -921,6 +939,8 @@ export function cintaTurretAction(w, c) {
 // Le usano il gioco (spawnCintaFeature) e l'editor (editcinta.js).
 export function featureShapes(feat, have = null) {
   const out = [], seen = new Set();
+  // [§9.365] le torrette con un arciere in presidio (anche se il nodo e' di piu' catene)
+  const manned = new Set((feat || []).flatMap((ch) => (ch.mat === "legno" ? [] : (ch.archers || []).map((k) => nodeKey(ch.nodes[k][0], ch.nodes[k][1])))));
   for (const ch of feat || []) {
     const side = ch.side === "blue" ? "blue" : "red", nodes = ch.nodes || [];
     if (ch.mat === "legno") { // [§9.356] la palizzata: pezzi e ([§9.360] porte di legno), niente torrette
@@ -942,7 +962,7 @@ export function featureShapes(feat, have = null) {
       const key = nodeKey(x, y);
       if (seen.has(key) || (have && have.has(key))) continue;
       seen.add(key);
-      out.push({ k: "t", side, x, y });
+      out.push({ k: "t", side, x, y, ...(manned.has(key) ? { garrison: 1 } : {}) });
     }
     for (let k = 0; k + 1 < nodes.length; k++) {
       let [ax, ay] = nodes[k], [bx, by] = nodes[k + 1];
@@ -966,7 +986,7 @@ export function spawnCintaFeature(w, feat) {
   for (const f of featureShapes(feat, worldNet(w).turrets)) {
     let obj = (f.side === "blue" ? "enemy_" : "") + (f.wood ? (f.k === "g" ? "cinta_paliz_porta" : "cinta_paliz") : SHAPE_OBJ[f.k]);
     if (w.mp && w.mp.m1 && w.mp.m1[obj] && w.objects[w.mp.m1[obj]]) obj = w.mp.m1[obj]; // (la partita a due: le mura blu sono del secondo giocatore, come app.js per le mappe dell'editor)
-    if (f.k === "t") { w.create(obj, f.x, f.y, { init: (i) => shapeInit(i) }); continue; }
+    if (f.k === "t") { w.create(obj, f.x, f.y, { init: (i) => { shapeInit(i); if (f.garrison) i.settings = { garrison: f.garrison }; } }); continue; } // (§9.365: come le torri, ranged.js e enemygarrison.js)
     mkPiece(w, obj, [f.ax, f.ay], [f.bx, f.by], f.mname);
   }
 }

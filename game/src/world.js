@@ -381,7 +381,7 @@ export class World {
     if (this.is(o, "ally_build")) return n !== "campo" && n !== "campo_fond";
     if (this.is(o, "enemy_build")) return n !== "o_box1" && n !== "o_box2";
     // [§9.10] e il monastero (corpo, casetta, muro di cinta); [§9.293] il faro
-    return n.startsWith("ocr_") || n.startsWith("monastero_") || n === "ccruin" || n === "faro"
+    return n.startsWith("ocr_") || n.startsWith("monastero_") || n === "ccruin" || n === "faro" || n === "colosseo_rovina"
       || this.is(o, "stone_parent");
   }
 
@@ -1105,6 +1105,17 @@ export class World {
       r.shade = shade ? shade(e.x, e.y) : 1;
       e.fn(r);
     };
+    // [§9.362] sistemi ed extra insieme, dal piu' lontano (depth > min): prima
+    // tutti i sistemi e poi tutti gli extra, e la polvere davanti a un
+    // edificio che crolla finiva dietro. A pari depth prima l'extra
+    const between = (min) => {
+      for (;;) {
+        const s = si < systems.length && systems[si].depth > min ? systems[si] : null;
+        const e = ei < extras.length && extras[ei].depth > min ? extras[ei] : null;
+        if (!s && !e) return;
+        if (e && (!s || e.depth >= s.depth)) { extra(e); ei++; } else { setSpriteRemap(null); r.shade = 1; P.draw(s, r, this.assets, cam); si++; }
+      }
+    };
     const skip = this.skipDraw;
     // [Richiesta dell'autore] "drawBelow": a terra, sopra il suolo e sotto
     // tutte le istanze (la linea verso il punto di raccolta degli edifici)
@@ -1115,8 +1126,7 @@ export class World {
     const shown = (i) => this.shown(i);
     for (const i of list) if (shown(i)) { tint(i); this.fire(i, "drawBelow", d); }
     for (const i of list) {
-      while (si < systems.length && systems[si].depth > i.depth) { setSpriteRemap(null); r.shade = 1; P.draw(systems[si++], r, this.assets, cam); }
-      while (ei < extras.length && extras[ei].depth > i.depth) extra(extras[ei++]);
+      between(i.depth);
       if (!shown(i) || (skip && skip.has(i))) continue; // skip: il suolo cotto (ground.js)
       tint(i);
       r.shade = shade ? shade(i.x, i.y) : 1;
@@ -1141,12 +1151,12 @@ export class World {
       if (sw !== null ? drawSway(r, this.assets, i.sprite_index, i.image_index, i.x, i.y, i.image_xscale, i.image_yscale, sw,
                                  i.image_blend, i.image_alpha)
         : drawSprite(r, this.assets, i.sprite_index, i.image_index, i.x, i.y, i.image_xscale,
-                     i.image_yscale, i.image_angle, i.image_blend, i.image_alpha)) drawn++;
+                     i.image_yscale, i.image_angle, i.image_blend,
+                     i.image_alpha * (this.ruinAlpha ? this.ruinAlpha(i) : 1))) drawn++; // §9.362: la rovina sotto il crollo
     }
-    while (ei < extras.length) extra(extras[ei++]);
+    between(-Infinity);
     r.shade = 1;
     setSpriteRemap(null);
-    while (si < systems.length) P.draw(systems[si++], r, this.assets, cam);
     let managerDone = !manager;
     for (const i of list) {
       if (!managerDone && i.depth <= -1) { setSpriteRemap(null); manager(); managerDone = true; }

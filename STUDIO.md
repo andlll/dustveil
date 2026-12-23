@@ -20510,3 +20510,219 @@ prova). Anche le due run della PR erano arrivate a 75-86 minuti.
 
 *Correzione:* il limite passa a 150 minuti (build.yml). Nessuna prova tolta
 o accorciata. Versione 0.2627.
+
+### 9.362 Il crollo degli edifici distrutti (prova)
+
+*Richiesta:* "Edifici che vengono distrutti: sarebbe interessante oltre al
+fade un'animazione di "crollo", chiaramente si parla solo di far scendere lo
+sprite progressivamente croppandolo dal basso e aggiungendo un piccolo
+wiggle, lasciando le nuvole di polvere sotto [...] Facciamo una prova".
+
+*Com'e' fatto:* `crumble.js`. L'edificio distrutto (vita a 0) trema 10 passi,
+poi scende accelerando in 55-95 passi secondo l'altezza, oscillando di circa
+3,5 px in cima e un terzo alla base; l'ultimo quinto sfuma. Il taglio non e'
+una riga orizzontale: segue il "piede", la linea a V dove lo sprite tocca
+terra, che `tools/05_atlas.py` ricava dall'alpha (un valore ogni 8 px, senza
+contare le ombre, con la pendenza isometrica come limite: le pale del mulino
+non la alzano) e scrive in `atlas.json`. L'ombra a terra sotto il piede resta
+ferma e sfuma. La rovina, gia' creata, compare in dissolvenza sotto; sbuffi di
+polvere lungo il piede coprono il taglio (oltre a quelli del §9.84).
+
+*Solo disegno:* l'edificio e' distrutto subito come prima (celle, rovina,
+suono); nessuna istanza e nessun numero a caso della partita, quindi
+salvataggi, replay e partita a due non cambiano. Un salvataggio a meta' crollo
+riparte con la rovina gia' intera.
+
+*Ordine di disegno:* `world.draw` disegnava, fra un'istanza e l'altra, prima
+tutti i sistemi di particelle e poi tutti gli extra (mura nuove, §9.337): la
+polvere davanti finiva dietro. Ora sistemi ed extra vanno insieme per depth;
+vale anche per particelle e mura nuove.
+
+*Vale per:* tutti gli edifici del giocatore, nemici e del giocatore 2, e i
+cantieri. *Non ancora:* mura, torrette, porte, palizzate, monastero, casse e
+campi, che spariscono come prima.
+
+*Prove:* a vista (casa, caserma, fortezza, mulino, torre, municipio nemico);
+`crumble.mjs` nuova (in CI); `npm test` 224; ambience, damage,
+enemybuildings, burn, catapults, palizzata, cinta, enemycinta, replay, pvp.
+La versione si alza con la PR.
+
+### 9.363 Il crollo anche per le mura, e la dissolvenza insieme alla discesa
+
+*Richiesta:* "estendi alle mura ma contemporaneamente al crollo applica anche
+il fade out".
+
+*Dissolvenza:* per tutti (edifici e mura) l'opacita' cala da 1 a 0 lungo
+tutta la discesa, non piu' solo nell'ultimo quinto (§9.362).
+
+*Mura nuove* (pezzi, torrette, porte di pietra, palizzata e porta di legno,
+cantieri, delle due parti): `crumble.js` tiene il record del pezzo com'era
+nella rete (`cinta.js crumbleShape`) e lo fa ridisegnare a `drawItems` con uno
+spostamento, l'opacita' e il taglio lungo il bordo davanti della pianta
+(`cintadraw.js footFront`). Le strisce tengono la loro depth: giunti con
+torrette e pezzi rimasti in piedi come prima. L'ombra sfuma nello strato delle
+altre ombre. La polvere segue il bordo, a depth per fasce di 24 px. Niente
+rovina: resta il terreno. *Mura vecchie* (`m_ori`, `m_vert`, porte): il
+"piede" nell'atlas, come gli edifici.
+
+*Non ancora:* monastero, casse e campi. Sempre solo disegno.
+
+*Prove:* a vista, un recinto di pietra e uno di legno (tutto, e solo i lati
+davanti); `crumble.mjs` con le mura vecchie e nuove; `npm test` 224; cinta,
+palizzata, enemycinta, burn, ambience, damage, enemybuildings, catapults,
+replay, pvp. La versione si alza con la PR.
+
+### 9.364 La barra della vita delle mura era nera
+
+*Segnalazione:* "bug da correggere: la barra della vita delle mura è nera".
+
+*Causa:* le mura nuove del giocatore e i loro cantieri (§9.337; anche
+palizzata e porte) chiamavano `bar` di `cinta.js` senza colore: indefinito,
+cioe' nero. Quelle nemiche lo passavano. Ora il predefinito e' il verde degli
+altri edifici. *Prove:* `crumble.mjs` controlla il colore della barra delle
+mura delle due parti; `npm test`; cinta, palizzata.
+
+### 9.365 Editor: gli arcieri in presidio nelle torrette delle mura
+
+*Richiesta dell'autore:* "nell'editor ci deve essere la possibilita' di
+inserire arcieri nelle torrette, invece che "arcieri dentro" o una cosa del
+genere dovrebbe esserci scritto "arcieri in presidio" o semplicemente
+"presidio"".
+
+*Il nome:* il riquadro di torri e fortezze (§9.243) ora dice "Presidio" (la
+voce "Garrison", la stessa del gioco, nelle cinque lingue).
+
+*Le torrette:* nella scheda Mura un pulsante con l'arciere accanto a quello
+della porta (il posto del dado diviso in due), o A: un clic su una torretta
+mette l'arciere, un altro lo toglie; destro, Esc o A: fine. Il clic vale su
+tutto il disegno della torretta, non solo sul nodo. Un arciere solo, il
+massimo della torretta (§9.337). Sopra le torrette presidiate lo stesso tondo
+delle torri, con ogni strumento; chiaro su quella sotto il puntatore. Vale per
+le due parti, con la simmetria anche nella gemella, un passo da annullare. La
+palizzata non ha torrette.
+
+*Nella mappa:* la catena di `cinte` ha `archers`, i nodi presidiati (solo se
+ce ne sono: le mappe di prima non cambiano; `mapfile.js cleanCinta` li
+controlla). Se il nodo e' di piu' catene si scrive in tutte, e basta che lo
+dica una. All'inizio la torretta riceve `settings.garrison`, come le torri.
+
+*Prove:* `edgarrison.mjs` (pulsante, mettere, togliere, Ctrl+Z, simmetria, e
+nel gioco una rossa e una blu presidiate); `npm test` 225; editor, edinsert,
+cinta, enemycinta, palizzata; `24_dvmap --all --check`. La versione si alza
+con la PR.
+
+*Correzione (stessa richiesta):* "quando il tasto con l'arciere e'
+selezionato il simbolo dovrebbe diventare bianco a contrasto come gli altri
+pulsanti". `ico_arciere` nell'atlas e' nera e la tinta moltiplica: non si
+schiariva. Ora il pulsante usa `ico_ed_arciere`, la stessa icona bianca
+(`nuovi.json`, come `ico_ed_gate`), scura da spento e bianca da acceso.
+`edgarrison.mjs` conta i pixel chiari del pulsante acceso.
+
+### 9.366 Il fillet delle mura e delle palizzate anche nell'editor
+
+*Richiesta dell'autore:* "fillet tra due pezzi di mura: funziona anche
+nell'editor o e' ancora da implementare?"; poi "si sia per mura che per le
+palizzate ovviamente". Finora c'era solo in partita (§9.354, §9.356).
+
+*Come funziona* (`editcinta.js filletAt`, stesse regole del gioco): disegnando,
+col puntatore a meno di 80 px dal capo di un muro aperto della stessa parte e
+dello stesso materiale, che non sta su una delle 6 direzioni, l'anteprima
+prolunga quel muro fino all'angolo; un clic lo fa e finisce la catena. Col
+tratto prolungato entro SEG_MAX il capo si sposta nell'angolo; se no resta e
+si aggiunge un tratto con la stessa faccia. Vale anche per l'inizio della
+catena che si disegna: il giro si chiude su se stesso. Lo snap diritto su un
+nodo allineato viene prima, come nel gioco.
+
+*Quello che c'e' gia'* (`extendEnd`): la porta resta nel suo punto, l'arciere
+(§9.365) va con la torretta che si sposta (nel gioco una torretta presidiata
+non si toglie; qui si'). Con la simmetria si prolunga anche la gemella. Rosso,
+e niente clic, se il prolungamento finisce su acqua, montagne, ponti o
+oggetti; gli alberi sotto si tolgono. Un passo solo da annullare. Il secondo
+clic di un doppio clic non comincia un altro muro.
+
+*Prove:* `edfillet.mjs` (nuova, anche nella CI), una nuova in `dvmap.test.mjs`
+(le due materie, i due capi, coi campi convalidati); `npm test` 226; editor,
+edinsert, edgarrison, palizzata, cinta, fillet. La versione si alza con la PR.
+
+### 9.367 La palizzata contro le mura di pietra: taglio sempre verticale
+
+*Richiesta dell'autore:* "palizzata in raccordo sulle mura: va tagliata
+sempre dritta verticale, correggi e fai prove".
+
+*Causa:* a una torretta sul suo nodo la palizzata si fermava gia' alla faccia
+(§9.356); a meta' di un muro (o su una porta, o su una torretta mancata di
+poco) no: entrava nel muro, e le strisce dei due disegni, inclinate e con le
+loro depth, si mescolavano in un taglio a zig-zag o in diagonale.
+
+*Ora* (`cintadraw.js wallsOn`, `stakeRuns`): i pali dentro la pianta del muro
+non si disegnano; restano file di pali interi, quindi il bordo e' verticale,
+e ogni parte sta tutta davanti o tutta dietro al muro. Una palizzata che lo
+attraversa si divide in due. Se finisce a meno di 14 px dalla faccia ci
+arriva; se la passa di poco (fino a quattro pali) il moncone non si disegna.
+Cambia solo il disegno: vita, passaggio e mappe come prima.
+
+*Prove:* una sessantina di raccordi guardati nell'editor (le 6 direzioni del muro, da
+davanti e da dietro; attraversata, corta, lunga, torretta mancata, porta);
+altri 48 su una torretta, uguali a prima al pixel; una prova nuova in
+`dvmap.test.mjs`; `npm test` 227; palizzata, cinta, crumble, burn, edfillet.
+
+Versione 0.2628 (§9.362-§9.370, una PR sola).
+
+### 9.368 Il pulsante del presidio anche per torri e castelli
+
+*Richiesta dell'autore:* "il tasto arciere che abbiamo messo nell'editor ora
+c'e' anche per torri e castelli?"; poi "si aggiungilo". Il pulsante della
+scheda Mura (o A, §9.365) ora vale anche su torri e castelli, delle due parti:
+ogni clic un arciere in piu' (2 per la torre, 4 per il castello), dopo
+l'ultimo nessuno. Col puntatore sopra, il tondo del prossimo arciere e'
+chiaro. Con la simmetria anche l'edificio gemello; un clic, un Ctrl+Z. Lo
+slider "Presidio" (§9.243) resta. *Prove:* `edgarrison.mjs`, `npm test`.
+Nella stessa PR (0.2628).
+
+### 9.369 Il Colosseo, cava di pietra del livello 10
+
+*Richiesta dell'autore* (23 dicembre 2026, con cinque sprite e la maschera):
+"ti passo uno zip contenente gli sprites dell'edificio colosseo da cui
+zappare la pietra per il livello 10 [...] avrebbe senso partisse da un valore
+esagerato come 5000 di pietra ma che potesse essere zappata fino a un certo
+punto (altrimenti storicamente non esisterebbe piu'). Ad esempio un
+personaggio grida "basta! smettiamo di utilizzarlo come cava o non ne
+rimarra' piu' niente" [...] Implementalo come oggetto speciale (sia editor
+che chiaramente in game)".
+
+- *L'oggetto* `colosseo` (game/src/colosseo.js, `stone_parent`): 5000 di
+  pietra. Ogni 1000 zappati passa allo sprite dopo, in dissolvenza, con la
+  polvere lungo il bordo davanti e il suono dei crolli (se scoperto).
+- *Il limite* (`COLOSSEO.keep`): a 1000
+  rimasti, quindi dopo 4000 zappati, arriva l'ultimo sprite, il militare piu'
+  vicino grida (`dialogo_colosseo`, nelle cinque lingue; si chiude da solo
+  dopo 15 s; senza militari un abitante, `dialogo_colosseo_2`) e al suo posto c'e' `colosseo_rovina`: stessa maschera, ma non
+  e' una risorsa. Vale per tutti, anche per la CPU e nella partita a due. Chi
+  ci lavorava va alla pietra conosciuta piu' vicina o si ferma.
+- *I posti di lavoro* lungo la maschera (civilians.js `outlineSpots`), non
+  lungo il rettangolo come per le altre pietre: agli angoli dell'ellisse si
+  sarebbe zappata l'aria. Sono circa 40, piu' quelli d'attesa.
+- *Gli sprite* sulla stessa tela, con l'origine al baricentro della maschera,
+  a fette da 64 px come il monastero (chi sta dietro resta dietro). Tolti i
+  puntini quasi trasparenti ai bordi di due fogli. Gruppo d'atlas a parte
+  (`colosseo`): si carica solo con le mappe che lo hanno e nell'editor.
+- *Nell'editor*: scheda Speciali.
+- *Decisioni dell'autore, dopo la prova* (stessa PR): il passaggio dal beige
+  al grigio al primo stadio e' voluto; il limite va bene; a gridare "se
+  disponibile un militare" (prima era sempre un abitante).
+- *Prove*: colosseo.test.mjs; colosseo.mjs (30 civili tutti al lavoro attorno,
+  a contatto; pietra tolta = consegnata; stadi, limite, grido, clic destro
+  dopo il limite, salvataggio); edinsert.mjs (scheda Speciali).
+Nella stessa PR (0.2628).
+
+### 9.370 Via cinque oggetti dalla scheda Speciali
+
+*Richiesta dell'autore* (con una foto della scheda): "dagli speciali
+nell'editor fai fuori questi oggetti": il campo a maggese (`campo_fond`) e i
+cartelli dei ruoli, attacco e difesa (`aggr_assign`, `def_assign`). Poi:
+"fai fuori anche i due sistemi particellari": con quell'icona erano il
+suggerimento della legna (`hint_legna`) e il primo dialogo del livello 1
+(`dialogo_1_0`), senza sprite, mostrati come le macchie. Non si
+inseriscono piu' (`HIDDEN_OBJECTS`); restano nelle mappe che li hanno (il
+tutorial e i livelli 1, 2, 4, 5 e 6), che si aprono e si giocano come prima.
+*Prove:* dvmap.test.mjs, edinsert.mjs. Nella stessa PR (0.2628).
