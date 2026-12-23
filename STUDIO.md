@@ -20610,3 +20610,10 @@ dica una. All'inizio la torretta riceve `settings.garrison`, come le torri.
 nel gioco una rossa e una blu presidiate); `npm test` 225; editor, edinsert,
 cinta, enemycinta, palizzata; `24_dvmap --all --check`. La versione si alza
 con la PR.
+
+*Correzione (stessa richiesta):* "quando il tasto con l'arciere e'
+selezionato il simbolo dovrebbe diventare bianco a contrasto come gli altri
+pulsanti". `ico_arciere` nell'atlas e' nera e la tinta moltiplica: non si
+schiariva. Ora il pulsante usa `ico_ed_arciere`, la stessa icona bianca
+(`nuovi.json`, come `ico_ed_gate`), scura da spento e bianca da acceso.
+`edgarrison.mjs` conta i pixel chiari del pulsante acceso.

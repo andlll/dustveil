@@ -7063,6 +7063,14 @@
       "colore": [255, 255, 255],
       "nota": "[§9.344] il pulsante della porta dello strumento Mura dell'editor, bianco (l'editor lo tinge, scuro o bianco sul pulsante acceso, come il dado); [§9.346] dal disegno dell'autore della saracinesca"
     },
+    "ico_ed_arciere": {
+      "da": "../nitide/ico_arciere",
+      "alto": 64,
+      "gruppo": "gui",
+      "colore": [255, 255, 255],
+      "alpha": 1.4246,
+      "nota": "[§9.365] il pulsante del presidio dello strumento Mura dell'editor: l'icona dell'arciere, bianca (l'editor la tinge, scura o bianca sul pulsante acceso)"
+    },
     "ico_ed_muro": {
       "da": "ico_muro_autore",
       "lato": 64,
@@ -7188,6 +7196,7 @@
     "ico_ed_trash": {"da": "sprites/ed_cestino", "scala": 0.54},
     "ico_ed_image_add": {"da": "sprites/ed_carica_immagine", "scala": 0.54},
     "ico_ed_gate": {"da": "sprites/ico_porta_autore", "scala": 0.6},
+    "ico_ed_arciere": {"da": "nitide/ico_arciere", "scala": 0.6},
     "ico_ed_muro": {"da": "sprites/ico_muro_autore", "scala": 0.6},
     "ico_ed_palizzata": {"da": "sprites/ico_palizzata_autore", "scala": 0.6},
     "ico_mura": {"da": "sprites/ico_muro_autore", "scala": 1.0},

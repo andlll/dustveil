@@ -3758,7 +3758,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
   // in un riquadro di w x h px col centro in (cx, cy); i disegni a linee di
   // prima restano se l'icona manca
   const ICON_SPRITE = { sym: "ico_ed_sym", rough: "ico_ed_rough", detail: "ico_ed_detail", width: "ico_ed_width", height: "ico_ed_height",
-                        density: "ico_ed_density", dice: "ico_ed_dice", autobase: "ico_ed_autobase", gate: "ico_ed_gate", pietra: "ico_ed_muro", legno: "ico_ed_palizzata" }; // (§9.346: pietra e legno) // (§9.228: la densita' e il dado; §9.230: la base automatica)
+                        density: "ico_ed_density", dice: "ico_ed_dice", autobase: "ico_ed_autobase", gate: "ico_ed_gate", archer: "ico_ed_arciere", pietra: "ico_ed_muro", legno: "ico_ed_palizzata" }; // (§9.346: pietra e legno) // (§9.228: la densita' e il dado; §9.230: la base automatica)
   const iconSprite = (key, cx, cy, w, h, ink = DARK, alpha = 0.9) => { // (§9.346: alpha, per l'interruttore del materiale)
     const name = ICON_SPRITE[key], fr = name && assets.sprites[name] && assets.frame(name, 0);
     if (!fr) return false;
@@ -3952,7 +3952,9 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
       draw.setAlpha(!ok ? 0.2 : on ? 0.85 : hov ? 0.9 : 0.45);
       draw.roundrectColourExt(G[0], G[1], G[2], G[3], 26, 26, on ? DARK : c.white, on ? DARK : c.white, false);
       draw.setAlpha(1);
-      draw.spriteExt("ico_arciere", 0, (G[0] + G[2]) / 2, (G[1] + G[3]) / 2, 0.36, 0.36, 0, on ? c.white : DARK, ok ? 1 : 0.5);
+      draw.setAlpha(ok ? 1 : 0.5);
+      iconSprite("archer", (G[0] + G[2]) / 2, (G[1] + G[3]) / 2, 24, 24, on ? c.white : DARK); // (bianca nell'atlas: ico_arciere e' nera, non si schiarisce)
+      draw.setAlpha(1);
     }
     draw.setColour(c.black);
     draw.setHalign("left");

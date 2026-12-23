@@ -116,6 +116,19 @@ await page.keyboard.press("Digit7"); await settle(300);
 const archers = () => E(() => window.__editor.scene.map.cinte.map((e) => (e.archers || []).join("")).join("|"));
 const CB = await E(() => window.__editor.cintaLayout());
 await page.mouse.click((CB.archer[0] + CB.archer[2]) / 2, (CB.archer[1] + CB.archer[3]) / 2); await settle(200);
+// (l'icona bianca sul pulsante scuro: pixel chiari nel mezzo, puntatore altrove)
+await page.mouse.move(...(await toScreen([1130, 2000]))); await settle(200);
+const shot = (await page.screenshot({ clip: { x: CB.archer[0] + 4, y: CB.archer[1] + 4, width: CB.archer[2] - CB.archer[0] - 8, height: CB.archer[3] - CB.archer[1] - 8 } })).toString("base64");
+const light = await E(async (b64) => {
+  const im = new Image(); im.src = "data:image/png;base64," + b64; await im.decode();
+  const cv = Object.assign(document.createElement("canvas"), { width: im.width, height: im.height }), x = cv.getContext("2d");
+  x.drawImage(im, 0, 0);
+  const d = x.getImageData(0, 0, im.width, im.height).data;
+  let n = 0;
+  for (let k = 0; k < d.length; k += 4) if (d[k] > 200 && d[k + 1] > 200 && d[k + 2] > 200) n++;
+  return n;
+}, shot);
+check("il pulsante acceso: l'arciere bianco", light > 20, light);
 check("il pulsante: il modo presidio", await E(() => window.__editor.ed.carch === true && !window.__editor.ed.cgate));
 await page.mouse.click(...(await toScreen([1000, 1600]))); await settle(300); // (sul disegno, 100 px sopra il nodo)
 check("l'arciere nella torretta", (await archers()) === "0", await archers());
