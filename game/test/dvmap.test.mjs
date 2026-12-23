@@ -43,7 +43,6 @@ test("§9.272-§9.273 il tutorial e il livello 1", () => {
     assert.ok(!catalogObjects().includes(o) && HIDDEN_OBJECTS.includes(o) && allowed.has(o), o);
     assert.ok(m.instances.some((e) => e.object === o), o);
   }
-  assert.ok(SPECIAL_OBJECTS.includes("dialogo_1_0"));
   const LEGACY = ["graa11", "graa12", "graa13", "graa14", "graa15", "erba_1", "chiazza01", "burst_erba1"];
   assert.deepEqual(m.instances.filter((e) => LEGACY.includes(e.object)), []);
   assert.ok(m.meadows.length > 0);
@@ -64,6 +63,8 @@ test("§9.271 la scheda Speciali, i gruppi e i percorsi della regia", () => {
   const sp = CATALOG.find((k) => k.key === "special");
   assert.deepEqual(sp.objects, SPECIAL_OBJECTS);
   for (const o of SPECIAL_OBJECTS) { assert.ok(objects[o], o); assert.ok(catalogObjects().includes(o), o); }
+  // [§9.370] campo a maggese, cartelli dei ruoli, suggerimento e dialogo: solo nelle mappe che li hanno
+  for (const o of ["campo_fond", "aggr_assign", "def_assign", "hint_legna", "dialogo_1_0"]) assert.ok(!catalogObjects().includes(o) && allowedObjects().has(o), o);
   assert.ok(SPECIAL_OBJECTS.includes("fiume_grande") && SPECIAL_OBJECTS.includes("monastero_corpo"));
   const lvl03 = load("lvl03.dvmap"), lvl07 = load("lvl07.dvmap");
   assert.ok(lvl03.instances.some((e) => e.group === "monastero") && lvl03.instances.some((e) => e.group === "citta"));

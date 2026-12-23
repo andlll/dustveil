@@ -20666,7 +20666,7 @@ davanti e da dietro; attraversata, corta, lunga, torretta mancata, porta);
 altri 48 su una torretta, uguali a prima al pixel; una prova nuova in
 `dvmap.test.mjs`; `npm test` 227; palizzata, cinta, crumble, burn, edfillet.
 
-Versione 0.2628 (§9.362-§9.369, una PR sola).
+Versione 0.2628 (§9.362-§9.370, una PR sola).
 
 ### 9.368 Il pulsante del presidio anche per torri e castelli
 
@@ -20714,3 +20714,15 @@ che chiaramente in game)".
   a contatto; pietra tolta = consegnata; stadi, limite, grido, clic destro
   dopo il limite, salvataggio); edinsert.mjs (scheda Speciali).
 Nella stessa PR (0.2628).
+
+### 9.370 Via cinque oggetti dalla scheda Speciali
+
+*Richiesta dell'autore* (con una foto della scheda): "dagli speciali
+nell'editor fai fuori questi oggetti": il campo a maggese (`campo_fond`) e i
+cartelli dei ruoli, attacco e difesa (`aggr_assign`, `def_assign`). Poi:
+"fai fuori anche i due sistemi particellari": con quell'icona erano il
+suggerimento della legna (`hint_legna`) e il primo dialogo del livello 1
+(`dialogo_1_0`), senza sprite, mostrati come le macchie. Non si
+inseriscono piu' (`HIDDEN_OBJECTS`); restano nelle mappe che li hanno (il
+tutorial e i livelli 1, 2, 4, 5 e 6), che si aprono e si giocano come prima.
+*Prove:* dvmap.test.mjs, edinsert.mjs. Nella stessa PR (0.2628).

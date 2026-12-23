@@ -48,8 +48,7 @@ export const FOG_OBJECTS = ["sk_nebbia", "nebbia_banco"];
 // [§9.271] gli oggetti speciali dei livelli (la scheda "Speciali")
 export const SPECIAL_OBJECTS = ["monastero_corpo", "monastero_muro", "monastero_casetta", "monastero_piazza", "fiume_grande",
                                 "ccruin", "casruin", "casaruin", "magruin", "barnruin", "o_box1", "o_box2", "o_statua1_real",
-                                "palo_1", "aquila_01", "campo_fond", "aggr_assign", "def_assign", "hint_legna",
-                                "dialogo_1_0", // ([§9.272] il primo dialogo del livello 1)
+                                "palo_1", "aquila_01",
                                 "faro", // [§9.293] il faro delle campagne
                                 "colosseo"]; // [§9.369] la cava di pietra del livello 10
 // [§9.271] le strade, i sentieri e i fiumi dipinti dei livelli 2-7 (gli
@@ -65,7 +64,11 @@ export const PAINTED_LINES = ["strada_2", "strada_5", "strada_6", "strada_7", "s
 // dell'autore] e gli oggetti della regia del tutorial, che si usano solo
 // li', nascosti agli utenti dell'editor: il primo suggerimento, il
 // controllo della nebbia, la bandierina rossa)
-export const HIDDEN_OBJECTS = ["fiume_animazione", "albero_debug", "lvl1_surface_generato", "hint_iniziale", "fog_controller", "flag_r"];
+// ([§9.370, richiesta dell'autore] via dalla scheda "Speciali" il campo a
+// maggese, i due cartelli dei ruoli (attacco e difesa), il suggerimento
+// della legna e il primo dialogo del livello 1 (§9.272))
+export const HIDDEN_OBJECTS = ["campo_fond", "aggr_assign", "def_assign", "hint_legna", "dialogo_1_0",
+                               "fiume_animazione", "albero_debug", "lvl1_surface_generato", "hint_iniziale", "fog_controller", "flag_r"];
 export const CATALOG = [
   // [§9.196, richiesta dell'autore] la scheda "Regia": per ora le partenze
   // (le bandierine), piu' avanti cio' che servira' agli scenari
@@ -115,8 +118,8 @@ export const CATALOG = [
   // ponte in costruzione,...)"] gli oggetti dei livelli (le mappe venute da
   // Tiled, ora .dvmap): il monastero (§9.10), il fiume grande col ponte da
   // riparare (§9.40), le rovine degli edifici, casse, statua da difendere,
-  // pali, insegna, campo a maggese, i cartelli dei ruoli e il suggerimento
-  // della legna del livello 2
+  // pali, insegna (§9.370: campo a maggese, cartelli dei ruoli, suggerimento
+  // della legna e primo dialogo non piu', HIDDEN_OBJECTS)
   { key: "special", label: "Special", objects: SPECIAL_OBJECTS },
 ];
 export const OLD_OBJECTS = [...PAINTED_LINES, ...HIDDEN_OBJECTS, "burst_erba1", "burst_grano1", "chiazzaparticellare", "fiori_prato", "fiori_papaveri", "fiori_papaveri_erba",
