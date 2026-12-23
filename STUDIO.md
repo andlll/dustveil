@@ -20581,3 +20581,32 @@ palizzata e porte) chiamavano `bar` di `cinta.js` senza colore: indefinito,
 cioe' nero. Quelle nemiche lo passavano. Ora il predefinito e' il verde degli
 altri edifici. *Prove:* `crumble.mjs` controlla il colore della barra delle
 mura delle due parti; `npm test`; cinta, palizzata.
+
+### 9.365 Editor: gli arcieri in presidio nelle torrette delle mura
+
+*Richiesta dell'autore:* "nell'editor ci deve essere la possibilita' di
+inserire arcieri nelle torrette, invece che "arcieri dentro" o una cosa del
+genere dovrebbe esserci scritto "arcieri in presidio" o semplicemente
+"presidio"".
+
+*Il nome:* il riquadro di torri e fortezze (§9.243) ora dice "Presidio" (la
+voce "Garrison", la stessa del gioco, nelle cinque lingue).
+
+*Le torrette:* nella scheda Mura un pulsante con l'arciere accanto a quello
+della porta (il posto del dado diviso in due), o A: un clic su una torretta
+mette l'arciere, un altro lo toglie; destro, Esc o A: fine. Il clic vale su
+tutto il disegno della torretta, non solo sul nodo. Un arciere solo, il
+massimo della torretta (§9.337). Sopra le torrette presidiate lo stesso tondo
+delle torri, con ogni strumento; chiaro su quella sotto il puntatore. Vale per
+le due parti, con la simmetria anche nella gemella, un passo da annullare. La
+palizzata non ha torrette.
+
+*Nella mappa:* la catena di `cinte` ha `archers`, i nodi presidiati (solo se
+ce ne sono: le mappe di prima non cambiano; `mapfile.js cleanCinta` li
+controlla). Se il nodo e' di piu' catene si scrive in tutte, e basta che lo
+dica una. All'inizio la torretta riceve `settings.garrison`, come le torri.
+
+*Prove:* `edgarrison.mjs` (pulsante, mettere, togliere, Ctrl+Z, simmetria, e
+nel gioco una rossa e una blu presidiate); `npm test` 225; editor, edinsert,
+cinta, enemycinta, palizzata; `24_dvmap --all --check`. La versione si alza
+con la PR.

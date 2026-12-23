@@ -19,7 +19,7 @@ export const isWoodChain = (e) => !!e && e.mat === "legno";
 import { wallName } from "./cintadraw.js";
 import { isStart } from "./mapfile.js";
 import { polyMaskName } from "./polymask.js";
-import { NODE_CUT, footprint, turretFoot } from "./cintadraw.js";
+import { NODE_CUT, footprint, turretFoot, overExtruded } from "./cintadraw.js";
 import { wallBlocked, chainOnTerrain } from "./cintaterra.js"; // §9.338
 import { TREES, mirrorPoint } from "./editmap.js";
 export { wallBlocked };
@@ -259,7 +259,7 @@ export function mirrorChain(e, mode, W, H) {
   if (isWoodChain(e)) return { side: otherSide(e.side), mat: "legno", nodes, ...(gates.length ? { gates } : {}) }; // (§9.356; §9.360 le porte)
   const flip = mode !== "horizontal";
   const faces = e.nodes.slice(1).map((_, k) => { const f = (e.faces && e.faces[k]) || "est"; return flip ? (f === "est" ? "int" : "est") : f; });
-  return { side: otherSide(e.side), nodes, faces, gates };
+  return { side: otherSide(e.side), nodes, faces, gates, ...(e.archers && e.archers.length ? { archers: e.archers.slice() } : {}) }; // (§9.365)
 }
 // la gemella gia' nella mappa (i nodi specchiati entro 2 px, nello stesso
 // ordine o al contrario): { e, seg: k -> il tratto gemello }, o null
@@ -272,6 +272,39 @@ export function twinChain(list, e, mode, W, H) {
     if (o) return { e: f, want, rev: o < 0, seg: (k) => (o > 0 ? k : f.nodes.length - 2 - k) };
   }
   return null;
+}
+
+// [STUDIO.md §9.365, richiesta dell'autore] Il presidio delle torrette
+// (`archers`: i nodi con un arciere). La torretta sotto (x, y): sul suo
+// disegno (alto 165 px; la piu' davanti) o vicino al suo nodo; [x, y] o null
+const stone = (list) => (list || []).filter((e) => !isWoodChain(e));
+export function turretAt(list, x, y, tol) {
+  const over = cintaNodes(stone(list)).filter((n) => overExtruded(turretFoot(n[0], n[1]), x, y, 165));
+  return over.length ? over.reduce((a, b) => (b[1] > a[1] ? b : a)) : nodeNear(stone(list), x, y, tol);
+}
+const nodeIn = (e, n) => e.nodes.findIndex((q) => nodeKey(q[0], q[1]) === nodeKey(n[0], n[1]));
+export const manned = (list, n) => stone(list).some((e) => (e.archers || []).some((k) => nodeKey(e.nodes[k][0], e.nodes[k][1]) === nodeKey(n[0], n[1])));
+// le torrette presidiate, una volta ognuna
+export function mannedNodes(list) {
+  const out = new Map();
+  for (const e of stone(list)) for (const k of e.archers || []) out.set(nodeKey(e.nodes[k][0], e.nodes[k][1]), e.nodes[k]);
+  return [...out.values()];
+}
+// un arciere nella torretta n (o via, se c'e'): Map catena -> archers nuovi,
+// in tutte le catene che passano di li'; twin(e): la gemella (twinChain) o null
+export function toggleArcher(list, n, twin = () => null) {
+  const on = !manned(list, n), now = new Map();
+  const set = (e, k) => {
+    const a = (now.get(e) || e.archers || []).filter((q) => q !== k);
+    now.set(e, on ? [...a, k].sort((p, q) => p - q) : a);
+  };
+  const put = (m) => { for (const e of stone(list)) { const k = nodeIn(e, m); if (k >= 0) set(e, k); } };
+  put(n);
+  for (const e of [...now.keys()]) {
+    const tw = twin(e), k = nodeIn(e, n);
+    if (tw) put(tw.e.nodes[tw.rev ? tw.e.nodes.length - 1 - k : k]);
+  }
+  return now;
 }
 
 export { nodeKey };

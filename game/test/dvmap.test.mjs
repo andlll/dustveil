@@ -97,6 +97,13 @@ test("§9.337 la convalida delle mura nuove (cinte)", () => {
 });
 
 // [§9.356] la palizzata di legno nelle mappe: solo i nodi, tratti piu' corti
+test("§9.365 la convalida del presidio delle torrette (archers)", () => {
+  const L = Math.round(300 / Math.sqrt(3)), ok = { side: "red", nodes: [[500, 500], [800, 500 + L]], faces: ["est"], gates: [], archers: [1] };
+  const v = (e) => validateMap(JSON.parse(JSON.stringify({ ...newMap(), cinte: [e] })), allowedObjects(), {});
+  assert.deepEqual(v(ok).map.cinte, [ok]);
+  for (const archers of [[2], [-1], [0, 0], [0.5], "0"]) assert.ok(v({ ...ok, archers }).errors, JSON.stringify(archers));
+});
+
 test("§9.356 la convalida della palizzata (cinte di legno)", () => {
   const ins = () => true;
   const wood = { side: "blue", mat: "legno", nodes: [[1000, 1000], [1042, 976], [1351, 928]] };

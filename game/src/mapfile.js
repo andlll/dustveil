@@ -240,7 +240,10 @@ export function cleanCinta(f, inside) {
       || new Set(g.map((q) => q[0])).size !== g.length) return null;
   if (wood) return f.faces === undefined ? { side: f.side, mat: "legno", nodes: n.map((q) => [q[0], q[1]]), ...(g.length ? { gates: g.map((q) => [q[0], q[1]]) } : {}) } : null;
   if (!Array.isArray(f.faces) || f.faces.length !== n.length - 1 || !f.faces.every((v) => v === "est" || v === "int")) return null;
-  return { side: f.side, nodes: n.map((q) => [q[0], q[1]]), faces: f.faces.slice(), gates: g.map((q) => [q[0], q[1]]) };
+  // [§9.365] archers: i nodi (torrette) con un arciere in presidio dall'inizio
+  const a = f.archers === undefined ? [] : f.archers;
+  if (!Array.isArray(a) || !a.every((k) => Number.isInteger(k) && k >= 0 && k < n.length) || new Set(a).size !== a.length) return null;
+  return { side: f.side, nodes: n.map((q) => [q[0], q[1]]), faces: f.faces.slice(), gates: g.map((q) => [q[0], q[1]]), ...(a.length ? { archers: a.slice() } : {}) };
 }
 
 export function validateMap(data, allowed, objects) {

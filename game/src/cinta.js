@@ -939,6 +939,8 @@ export function cintaTurretAction(w, c) {
 // Le usano il gioco (spawnCintaFeature) e l'editor (editcinta.js).
 export function featureShapes(feat, have = null) {
   const out = [], seen = new Set();
+  // [§9.365] le torrette con un arciere in presidio (anche se il nodo e' di piu' catene)
+  const manned = new Set((feat || []).flatMap((ch) => (ch.mat === "legno" ? [] : (ch.archers || []).map((k) => nodeKey(ch.nodes[k][0], ch.nodes[k][1])))));
   for (const ch of feat || []) {
     const side = ch.side === "blue" ? "blue" : "red", nodes = ch.nodes || [];
     if (ch.mat === "legno") { // [§9.356] la palizzata: pezzi e ([§9.360] porte di legno), niente torrette
@@ -960,7 +962,7 @@ export function featureShapes(feat, have = null) {
       const key = nodeKey(x, y);
       if (seen.has(key) || (have && have.has(key))) continue;
       seen.add(key);
-      out.push({ k: "t", side, x, y });
+      out.push({ k: "t", side, x, y, ...(manned.has(key) ? { garrison: 1 } : {}) });
     }
     for (let k = 0; k + 1 < nodes.length; k++) {
       let [ax, ay] = nodes[k], [bx, by] = nodes[k + 1];
@@ -984,7 +986,7 @@ export function spawnCintaFeature(w, feat) {
   for (const f of featureShapes(feat, worldNet(w).turrets)) {
     let obj = (f.side === "blue" ? "enemy_" : "") + (f.wood ? (f.k === "g" ? "cinta_paliz_porta" : "cinta_paliz") : SHAPE_OBJ[f.k]);
     if (w.mp && w.mp.m1 && w.mp.m1[obj] && w.objects[w.mp.m1[obj]]) obj = w.mp.m1[obj]; // (la partita a due: le mura blu sono del secondo giocatore, come app.js per le mappe dell'editor)
-    if (f.k === "t") { w.create(obj, f.x, f.y, { init: (i) => shapeInit(i) }); continue; }
+    if (f.k === "t") { w.create(obj, f.x, f.y, { init: (i) => { shapeInit(i); if (f.garrison) i.settings = { garrison: f.garrison }; } }); continue; } // (§9.365: come le torri, ranged.js e enemygarrison.js)
     mkPiece(w, obj, [f.ax, f.ay], [f.bx, f.by], f.mname);
   }
 }

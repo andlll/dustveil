@@ -1,8 +1,11 @@
 // [§9.243] Prova nel browser degli arcieri di partenza nell'editor: con
 // "Inserisci" una torre rossa con 2 arcieri e una fortezza blu con 3 (lo
-// slider del riquadro "Arcieri dentro"); con "Sposta" la torre scelta a 1, e
+// slider del riquadro "Presidio"); con "Sposta" la torre scelta a 1, e
 // Ctrl+Z la rimette a 2; nella partita di prova la torre parte con 2 arcieri
 // (e la bandiera) e la fortezza della CPU con 3.
+// [§9.365] Le torrette delle mura: il pulsante del presidio (e A), un clic
+// sulla torretta mette l'arciere, un altro lo toglie, Ctrl+Z; con la simmetria
+// anche nella gemella; nel gioco le torrette rossa e blu partono presidiate.
 // I file del gioco li serve Playwright dal disco (niente server).
 //
 //   node game/test/browser/edgarrison.mjs [cartella delle foto]
@@ -83,7 +86,7 @@ const pickItem = async (key) => {
 // la torre rossa con 2 arcieri (lo slider del riquadro, poi il clic sulla mappa)
 check("la torre rossa scelta", await pickItem("torre:red"));
 let FL = await E(() => window.__editor.fogLayout());
-check("il riquadro degli arcieri dentro", !!FL && FL.groups.map((g) => g.key).join() === "garrison", JSON.stringify(FL && FL.groups.map((g) => g.key)));
+check("il riquadro del presidio", !!FL && FL.groups.map((g) => g.key).join() === "garrison", JSON.stringify(FL && FL.groups.map((g) => g.key)));
 await page.mouse.click(...slAt(FL.groups[0], 3, 2)); await settle();
 await page.mouse.click(...(await toScreen([1300, 1100]))); await settle(300);
 // la fortezza blu con 3
@@ -103,6 +106,42 @@ await page.mouse.click(...slAt(FL.groups[0], 3, 1)); await settle(300);
 check("Sposta: la torre scelta con 1 arciere", (await placed())[0][2] === 1, JSON.stringify(await placed()));
 await page.keyboard.down("Control"); await page.keyboard.press("KeyZ"); await page.keyboard.up("Control"); await settle(300);
 check("Ctrl+Z: di nuovo 2", (await placed())[0][2] === 2);
+// [§9.365] le torrette delle mura
+await E(() => {
+  const E2 = window.__editor, f = (x, side) => ({ side, nodes: [[x, 1700], [x + 260, 1700 + Math.round(260 / Math.sqrt(3))]], faces: ["est"], gates: [] });
+  E2.ed.sel.clear(); E2.scene.addFeatures("cinte", [f(1000, "red")]);
+  E2.view.centre(1300, 1900);
+});
+await page.keyboard.press("Digit7"); await settle(300);
+const archers = () => E(() => window.__editor.scene.map.cinte.map((e) => (e.archers || []).join("")).join("|"));
+const CB = await E(() => window.__editor.cintaLayout());
+await page.mouse.click((CB.archer[0] + CB.archer[2]) / 2, (CB.archer[1] + CB.archer[3]) / 2); await settle(200);
+check("il pulsante: il modo presidio", await E(() => window.__editor.ed.carch === true && !window.__editor.ed.cgate));
+await page.mouse.click(...(await toScreen([1000, 1600]))); await settle(300); // (sul disegno, 100 px sopra il nodo)
+check("l'arciere nella torretta", (await archers()) === "0", await archers());
+await page.mouse.click(...(await toScreen([1260, 1850]))); await settle(300);
+check("e nella seconda", (await archers()) === "01", await archers());
+await page.mouse.move(...(await toScreen([1130, 2000]))); await settle(200);
+await page.screenshot({ path: join(SHOTS, "ed_presidio.png") });
+await page.mouse.click(...(await toScreen([1260, 1850]))); await settle(300);
+check("un altro clic lo toglie", (await archers()) === "0", await archers());
+await page.keyboard.down("Control"); await page.keyboard.press("KeyZ"); await page.keyboard.up("Control"); await settle(300);
+check("Ctrl+Z lo rimette", (await archers()) === "01", await archers());
+await page.mouse.click(...(await toScreen([1260, 1850]))); await settle(300);
+// la gemella (specchio orizzontale), con la simmetria accesa: l'arciere in tutte e due
+await E(() => {
+  const E2 = window.__editor, m = E2.scene.map, e = m.cinte[0];
+  E2.ed.sym.cinta = "horizontal";
+  E2.scene.addFeatures("cinte", [{ side: "blue", nodes: e.nodes.map(([x, y]) => [m.width - x, y]), faces: ["est"], gates: [], archers: [0] }]);
+});
+await page.keyboard.press("KeyA"); await settle(200);
+check("A spegne il modo", await E(() => !window.__editor.ed.carch));
+await page.keyboard.press("KeyA"); await settle(200);
+await page.mouse.click(...(await toScreen([1260, 1850]))); await settle(300);
+check("con la simmetria anche nella gemella", (await archers()) === "01|01", await archers());
+await page.mouse.click(...(await toScreen([1260, 1850]))); await settle(300);
+check("e via da tutte e due", (await archers()) === "0|0", await archers());
+await page.keyboard.press("Escape"); await settle(200);
 // nel gioco: la torre rossa con 2 arcieri (e la sua bandiera), la fortezza della CPU con 3
 await E(() => {
   const s = window.__editor.scene;
@@ -117,9 +156,11 @@ const game = await E(() => {
   if (!G) return null;
   G.advance(3);
   const w = G.world, t = w.all("torre").next().value, c = w.all("enemy_castello").next().value;
-  return { torre: t && t.npresidio, bandiera: t && t.flagged, castello: c && c.npresidio };
+  return { torre: t && t.npresidio, bandiera: t && t.flagged, castello: c && c.npresidio,
+    torrette: ['cinta_torre', 'enemy_cinta_torre'].map((n) => [...w.all(n)].filter((i) => i.object === n).map((i) => i.npresidio || 0).join('')).join('|') };
 });
 check("nel gioco: la torre con 2 arcieri e la bandiera, la fortezza della CPU con 3", game && game.torre === 2 && game.bandiera === 1 && game.castello === 3, JSON.stringify(game));
+check("nel gioco: le torrette presidiate, una rossa e una blu", game && game.torrette === "10|10", JSON.stringify(game));
 check("nessun errore nella pagina", !errs.length, errs.join(" | "));
 await browser.close();
 console.log(fails ? `${fails} prove fallite` : "tutto bene");
