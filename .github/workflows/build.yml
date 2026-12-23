@@ -156,6 +156,7 @@ jobs:
           node game/test/browser/ambience.mjs
           node game/test/browser/rivers.mjs
           node game/test/browser/damage.mjs
+          node game/test/browser/crumble.mjs
           node game/test/browser/blocked.mjs
           node game/test/browser/sites.mjs
           node game/test/browser/buildstuck.mjs

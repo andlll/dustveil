@@ -343,6 +343,29 @@ function collapseDust(w, i) {
   }
 }
 
+// [§9.362] uno sbuffo alla base di un edificio che sta crollando (crumble.js),
+// davanti allo sprite: un sistema per depth finche' ha particelle
+const BASE_DUST = partType({
+  sprite: "nubespr", size: [0.3, 0.55, 0.006, 0], colour: { rgb: [170, 195, 145, 165, 115, 135] },
+  alpha: [0.95, 0.7, 0], speed: [0.2, 0.8, -0.008, 0], direction: [0, 180, 0, 0], life: [55, 95],
+});
+const CRUMBLES = new WeakMap(); // mondo -> Map depth -> { ps, em }
+export function crumbleDust(w, cam, x, y, depth) {
+  const P = w.particles;
+  if (!P || P.hidden.has("fire") || !onScreen(cam, x, y)) return;
+  let M = CRUMBLES.get(w);
+  if (!M) CRUMBLES.set(w, (M = new Map()));
+  for (const [k, s] of M) if (!s.ps.alive || !P.systems.includes(s.ps)) M.delete(k);
+  let s = M.get(depth);
+  if (!s) {
+    s = { ps: P.systemCreate(depth, "fire") };
+    P.releaseWhenEmpty(s.ps);
+    s.em = P.emitterCreate(s.ps);
+    M.set(depth, s);
+  }
+  puffAt(w, s.ps, s.em, BASE_DUST, x, y, 1, 10, 5);
+}
+
 // I crolli si riconoscono dalle rovine nuove (quelle della stanza al primo
 // passo, o dopo un caricamento, no)
 const RUINS = new WeakMap();

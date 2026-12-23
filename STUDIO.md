@@ -20510,3 +20510,39 @@ prova). Anche le due run della PR erano arrivate a 75-86 minuti.
 
 *Correzione:* il limite passa a 150 minuti (build.yml). Nessuna prova tolta
 o accorciata. Versione 0.2627.
+
+### 9.362 Il crollo degli edifici distrutti (prova)
+
+*Richiesta:* "Edifici che vengono distrutti: sarebbe interessante oltre al
+fade un'animazione di "crollo", chiaramente si parla solo di far scendere lo
+sprite progressivamente croppandolo dal basso e aggiungendo un piccolo
+wiggle, lasciando le nuvole di polvere sotto [...] Facciamo una prova".
+
+*Com'e' fatto:* `crumble.js`. L'edificio distrutto (vita a 0) trema 10 passi,
+poi scende accelerando in 55-95 passi secondo l'altezza, oscillando di circa
+3,5 px in cima e un terzo alla base; l'ultimo quinto sfuma. Il taglio non e'
+una riga orizzontale: segue il "piede", la linea a V dove lo sprite tocca
+terra, che `tools/05_atlas.py` ricava dall'alpha (un valore ogni 8 px, senza
+contare le ombre, con la pendenza isometrica come limite: le pale del mulino
+non la alzano) e scrive in `atlas.json`. L'ombra a terra sotto il piede resta
+ferma e sfuma. La rovina, gia' creata, compare in dissolvenza sotto; sbuffi di
+polvere lungo il piede coprono il taglio (oltre a quelli del §9.84).
+
+*Solo disegno:* l'edificio e' distrutto subito come prima (celle, rovina,
+suono); nessuna istanza e nessun numero a caso della partita, quindi
+salvataggi, replay e partita a due non cambiano. Un salvataggio a meta' crollo
+riparte con la rovina gia' intera.
+
+*Ordine di disegno:* `world.draw` disegnava, fra un'istanza e l'altra, prima
+tutti i sistemi di particelle e poi tutti gli extra (mura nuove, §9.337): la
+polvere davanti finiva dietro. Ora sistemi ed extra vanno insieme per depth;
+vale anche per particelle e mura nuove.
+
+*Vale per:* tutti gli edifici del giocatore, nemici e del giocatore 2, e i
+cantieri. *Non ancora:* mura, torrette, porte, palizzate, monastero, casse e
+campi, che spariscono come prima.
+
+*Prove:* a vista (casa, caserma, fortezza, mulino, torre, municipio nemico);
+`crumble.mjs` nuova (in CI); `npm test` 224; ambience, damage,
+enemybuildings, burn, catapults, palizzata, cinta, enemycinta, replay, pvp.
+La versione si alza con la PR.

@@ -23,7 +23,8 @@ import { alarmsStep } from "./attackalarm.js";
 import { enemyBuilding, oBox, church, crossEffect, roleAssign, ENEMY_BUILDINGS } from "./enemybuild.js";
 import { enemyManager, enemyManagerLv2, enemyManagerLv3, enemyManagerLv4, enemyManagerLv5, enemyManagerLv6, lockedTower, levelStep, lvl05Setup, objectiveMarks } from "./levels.js";
 import { sliced, neutral, splitGroups, createNeutral } from "./scenario.js";
-import { cloudBlobs, drawCloudShadows, shadeAt, ambienceStep, treeSway, SWAY_DRAW, leafType } from "./ambience.js";
+import { startCrumble, crumbleStep, crumbleExtras, ruinAlpha, crumbling, crumbleFall } from "./crumble.js"; // §9.362
+import { crumbleDust, cloudBlobs, drawCloudShadows, shadeAt, ambienceStep, treeSway, SWAY_DRAW, leafType } from "./ambience.js";
 import { allyRam, allyCatapult, catapultBullet, debris, bloodSplat, fireBullet, smoke, enemyRam, enemyCatapult, settleSiege } from "./siege.js";
 import { cintaMuro, cintaTorre, cintaPorta, cintaPaliz, cintaFond, enemyCinta, enemyCintaFond, cintaAction, cintaGateAction, cintaTurretAction,
          cintaDrawExtras, drawCintaShadows, spawnCintaFeature, worldNet, instLook } from "./cinta.js"; // §9.337
@@ -525,7 +526,10 @@ async function main() {
   world.action("cinta", cintaAction);
   world.action("cinta_porta", cintaGateAction);
   world.action("cinta_torretta", cintaTurretAction);
-  world.drawExtras = cintaDrawExtras(world);
+  // [§9.362] fra le istanze anche gli edifici che crollano (crumble.js)
+  const cintaExtras = cintaDrawExtras(world);
+  world.drawExtras = (cam) => crumbleExtras(world, cintaExtras(cam));
+  world.ruinAlpha = (i) => ruinAlpha(world, i);
   world.action("prolunga", extendAction); // §9.154
   // [§9.156] niente trucchi nella partita in rete
   world.action("trucco", (w, c) => { if (!net) manager.cheat(c.res, w.g); });
@@ -715,6 +719,7 @@ async function main() {
   world.hooks.destroyed = (i) => {
     if (!(i.life <= 0) || !world.shown(i)) return;
     if (FIELDS.has(baseOf(i))) return;
+    if (i.parents.some((p) => BUILD_FAMILIES.includes(p))) startCrumble(world, i); // §9.362
     // [§9.175] il crollo si sente anche fuori dalla vista, lontano (audio.js far)
     if (i.parents.some((p) => BUILD_FAMILIES.includes(p))) audio.play(i.slife >= 300 ? "rovina" : "rovina_piccola", i.x, i.y, 1, false, true);
     else if (i.parents.some((p) => UNIT_FAMILIES.includes(p))) audio.play(deathSound(i), i.x, i.y);
@@ -937,6 +942,7 @@ async function main() {
     for (const w of sides) settleSiege(w); // §9.79
     pvpVisibility(world, sightK); // §9.155: la nebbia di guerra della partita a due
     ambienceStep(world, cam); // §9.84: fumo, polvere, crolli
+    crumbleStep(world, (x, y, depth) => crumbleDust(world, cam, x, y, depth)); // §9.362
     for (const w of sides) houseTorches(w); // §9.104: le fiaccole sulle case
     recountSelection(mine); // §6.1 n.81
     world.particles.step(); // aggiornamento automatico dei sistemi [I]
@@ -1268,6 +1274,7 @@ async function main() {
                       apply();
                     },
                     ambience: { cloudBlobs, shadeAt, leafType }, // §9.84, §9.106
+                    crumbles: () => crumbling(world), crumbleFall, // §9.362
                     // per i test: avanza la simulazione di n passi senza disegnare
                     advance(n) { for (let k = 0; k < n; k++) step(); },
                     // [§9.156] la partita in rete; pump(n): fino a n passi, finche' si puo' (quanti ne ha fatti)
