@@ -100,7 +100,7 @@ export const clampSz = (s) => Math.max(MM.szRange[0], Math.min(MM.szRange[1], s)
 // nome dell'oggetto -> icona (mm_<nome>)
 const ICONS = [
   // [§9.110] le risorse (prima delle famiglie: castelloruin non e' un castello)
-  [/miniera/, "miniera"], [/pietr/, "stone"], [/ruin/, "ruin"],
+  [/miniera/, "miniera"], [/pietr/, "stone"], [/ruin|colosseo/, "ruin"],
   [/omino/, "omino"], [/warrior/, "guerriero"], [/picchiere/, "picchiere"], [/arciere/, "arciere"],
   [/cavaliere/, "cavaliere"], [/catapulta/, "catapulta"], [/ariete/, "ariete"],
   [/casa|house/, "casa"], [/caserma/, "caserma"], [/stalla/, "stalla"], [/castello/, "castello"],

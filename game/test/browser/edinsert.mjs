@@ -119,6 +119,29 @@ for (const [key, n, presses, sprite, x, y] of RES) {
   await settle(400);
   await page.screenshot({ path: join(SHOTS, "risorse.png") });
 }
+// [§9.369] il Colosseo, nella scheda Speciali: si inserisce, con le sue fette
+{
+  await page.keyboard.press("Escape"); await settle();
+  await E(() => { const { ed } = window.__editor; ed.sel.clear(); });
+  const ins = await E(() => window.__editor.layout().buttons.find((b) => b.key === "insert"));
+  await page.mouse.click(ins.x, ins.y); await settle();
+  const sp = await E(() => window.__editor.catalogKeys().indexOf("special"));
+  let P = await E(() => window.__editor.palette()), found = null;
+  await page.mouse.click((P.tabs[sp].x1 + P.tabs[sp].x2) / 2, (P.tabs[sp].y1 + P.tabs[sp].y2) / 2); await settle();
+  for (let t = 0; t < 8 && !found; t++) {
+    P = await E(() => window.__editor.palette());
+    found = await E(() => { const P = window.__editor.palette(), ed = window.__editor.ed; return P.cells.find((q) => window.__editor.itemKey(ed.cat, q.i) === "colosseo") || null; });
+    if (!found && !P.next) break;
+    const b = found ? [found.x1, found.y1, found.x2, found.y2] : P.next;
+    await page.mouse.click((b[0] + b[2]) / 2, (b[1] + b[3]) / 2); await settle();
+  }
+  check("il Colosseo nella scheda Speciali", !!found);
+  await E(() => window.__editor.view.centre(3500, 3700)); await settle();
+  await page.mouse.click(...(await toScreen([3500, 3500]))); await settle(400);
+  const col = await E(() => { const { scene } = window.__editor, e = scene.map.instances.find((q) => q.object === "colosseo"); return e && [e.x, e.y, scene.instOf(e).fette.length]; });
+  check("inserito, a fette", !!col && col[2] === 24, JSON.stringify(col));
+  await page.screenshot({ path: join(SHOTS, "colosseo.png") });
+}
 check("nessun errore nella pagina", !errs.length, errs.join(" | "));
 await browser.close();
 console.log(fails ? `${fails} prove fallite` : "tutto bene");

@@ -20666,7 +20666,7 @@ davanti e da dietro; attraversata, corta, lunga, torretta mancata, porta);
 altri 48 su una torretta, uguali a prima al pixel; una prova nuova in
 `dvmap.test.mjs`; `npm test` 227; palizzata, cinta, crumble, burn, edfillet.
 
-Versione 0.2628 (§9.362-§9.368, una PR sola).
+Versione 0.2628 (§9.362-§9.369, una PR sola).
 
 ### 9.368 Il pulsante del presidio anche per torri e castelli
 
@@ -20677,4 +20677,39 @@ ogni clic un arciere in piu' (2 per la torre, 4 per il castello), dopo
 l'ultimo nessuno. Col puntatore sopra, il tondo del prossimo arciere e'
 chiaro. Con la simmetria anche l'edificio gemello; un clic, un Ctrl+Z. Lo
 slider "Presidio" (§9.243) resta. *Prove:* `edgarrison.mjs`, `npm test`.
+Nella stessa PR (0.2628).
+
+### 9.369 Il Colosseo, cava di pietra del livello 10
+
+*Richiesta dell'autore* (23 dicembre 2026, con cinque sprite e la maschera):
+"ti passo uno zip contenente gli sprites dell'edificio colosseo da cui
+zappare la pietra per il livello 10 [...] avrebbe senso partisse da un valore
+esagerato come 5000 di pietra ma che potesse essere zappata fino a un certo
+punto (altrimenti storicamente non esisterebbe piu'). Ad esempio un
+personaggio grida "basta! smettiamo di utilizzarlo come cava o non ne
+rimarra' piu' niente" [...] Implementalo come oggetto speciale (sia editor
+che chiaramente in game)".
+
+- *L'oggetto* `colosseo` (game/src/colosseo.js, `stone_parent`): 5000 di
+  pietra. Ogni 1000 zappati passa allo sprite dopo, in dissolvenza, con la
+  polvere lungo il bordo davanti e il suono dei crolli (se scoperto).
+- *Il limite* (scelta del porting, all'autore: `COLOSSEO.keep`): a 1000
+  rimasti, quindi dopo 4000 zappati, arriva l'ultimo sprite, l'abitante piu'
+  vicino grida (`dialogo_colosseo`, nelle cinque lingue; si chiude da solo
+  dopo 15 s) e al suo posto c'e' `colosseo_rovina`: stessa maschera, ma non
+  e' una risorsa. Vale per tutti, anche per la CPU e nella partita a due. Chi
+  ci lavorava va alla pietra conosciuta piu' vicina o si ferma.
+- *I posti di lavoro* lungo la maschera (civilians.js `outlineSpots`), non
+  lungo il rettangolo come per le altre pietre: agli angoli dell'ellisse si
+  sarebbe zappata l'aria. Sono circa 40, piu' quelli d'attesa.
+- *Gli sprite* sulla stessa tela, con l'origine al baricentro della maschera,
+  a fette da 64 px come il monastero (chi sta dietro resta dietro). Tolti i
+  puntini quasi trasparenti ai bordi di due fogli. Gruppo d'atlas a parte
+  (`colosseo`): si carica solo con le mappe che lo hanno e nell'editor.
+- *Nell'editor*: scheda Speciali.
+- *Da vedere con l'autore*: il primo sprite e' beige e gli altri quattro
+  grigi, quindi al primo stadio cambia anche il colore; il limite; il testo.
+- *Prove*: colosseo.test.mjs; colosseo.mjs (30 civili tutti al lavoro attorno,
+  a contatto; pietra tolta = consegnata; stadi, limite, grido, clic destro
+  dopo il limite, salvataggio); edinsert.mjs (scheda Speciali).
 Nella stessa PR (0.2628).

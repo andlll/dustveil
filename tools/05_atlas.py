@@ -83,6 +83,8 @@ GROUPS = {  # nome: (tier, scala)
     # solo, a meta' risoluzione non cambiano e costano un quarto (le varianti
     # dei cantieri ne hanno portate altre 36 grandi)
     "ombre": ("gioco", 0.5),
+    # [§9.369] i cinque stadi del Colosseo: grandi, solo nelle mappe che lo hanno
+    "colosseo": ("colosseo", 1.0),
 }
 # [§9.319] gruppi le cui pagine il gioco carica con le mipmap (assets.js):
 # fra uno sprite e l'altro 2 x PAD_OF px, perche' i livelli piccoli (fino a

@@ -144,9 +144,10 @@ def main():
     # precise, bbox dei pixel pieni
     # [§9.40] anche dall'alpha, da un poligono, coi buchi (tools/nuovi.py), e
     # le celle d'acqua del fiume del livello 4
+    raw = nuovi.load()["sprites"]
     for name, d in nuovi.sprites().items():
         m = d["mask"]
-        if m is None:
+        if m is None or raw.get(name, {}).get("maschera_di"):  # (§9.369: la maschera di un altro)
             continue
         bb = m.getbbox()
         bbox = [bb[0], bb[1], bb[2] - 1, bb[3] - 1]

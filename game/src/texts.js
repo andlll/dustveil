@@ -1172,6 +1172,12 @@ export const TEXTS = {
     pt: "A ponte está consertada! Do outro lado do rio fica a cidade inimiga: destruam o centro deles para abrir caminho. Agora os soldados deles também podem atravessar!",
     de: "Die Brücke ist repariert! Jenseits des Flusses liegt die feindliche Stadt: Zerstört ihr Rathaus, um den Weg freizumachen. Jetzt können auch ihre Soldaten hinüber!",
     fr: "Le pont est réparé ! De l'autre côté de la rivière se trouve la ville ennemie : détruisez leur hôtel de ville pour ouvrir la voie. Maintenant, leurs soldats aussi peuvent traverser !" },
+  "Enough! We must stop using it as a quarry, or there will be nothing left of it!": { // §9.369
+    it: "Basta! Smettiamo di usarlo come cava, o non ne rimarrà più niente!",
+    es: "¡Basta! ¡Dejemos de usarlo como cantera o no quedará nada de él!",
+    pt: "Chega! Vamos parar de usá-lo como pedreira, ou não vai sobrar nada dele!",
+    de: "Genug! Hören wir auf, es als Steinbruch zu benutzen, sonst bleibt nichts davon übrig!",
+    fr: "Assez ! Cessons de nous en servir comme carrière, ou il n'en restera plus rien !" },
   "The enemy camp in the north has fallen: no more raids from there!": {
     it: "L'accampamento nemico a nord è caduto: da lì non arriveranno più incursioni!",
     es: "¡El campamento enemigo del norte ha caído: no habrá más incursiones desde allí!",

@@ -341,6 +341,9 @@ export const DIALOGS = {
                  text: "One minute left before the invaders take the region for good! Break one of their towers!" },
   dialogo_9_7: { who: SOLDIER2, arm: 30, timeout: 420,
                  text: "Their soldiers are marching on the passes: defend our towers!" },
+  // [§9.369] il Colosseo zappato fino al limite (colosseo.js)
+  dialogo_colosseo: { who: [...VILLAGER, "Villager"], arm: 30, timeout: 900,
+                      text: "Enough! We must stop using it as a quarry, or there will be nothing left of it!" },
   // statue di lvl01: niente ritratto, titolo a 20 px
   dialogo_statua: { who: ["o_statua1_real", null, "Sacred statues"], arm: 30,
                     text: "Those monuments can heal your soldiers while they're nearby" },

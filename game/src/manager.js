@@ -605,7 +605,7 @@ export class Manager {
       d.triangleColour(x - 60 / sz, y + 60 / sz, x + 60 / sz, y + 60 / sz, x, y - 60 / sz, MM.tree, MM.tree, MM.tree, false);
     }
     for (const [name, col] of [["miniera_oro", c.yellow], ["pietra_grande", c.gray], ["pietr_piccolo", c.gray],
-                               ["castelloruin", c.gray], ["torreruin", c.gray], ["chiesaruin", c.gray]]) {
+                               ["castelloruin", c.gray], ["torreruin", c.gray], ["chiesaruin", c.gray], ["colosseo", c.gray]]) {
       for (const i of world.all(name)) if (world.shown(i)) drawIcon(d, world, i, ...P(i), sz, col);
     }
     d.setAlpha(1);

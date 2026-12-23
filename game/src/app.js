@@ -34,6 +34,7 @@ import { omino, resource, dying, recountIdle, clickerAt } from "./civilians.js";
 import { FAM, clicker, placer, buildAction, fond, built, allyBuild, campoFond, campo, foodBullet, centro, ominoClicker, centroCancel, workerAction, cancelWorkerAction, blink, WOOD_RUINS, woodRuin,
          prizeDrawer, idleClicker, buildButtons, monastery } from "./buildings.js";
 import { wallFond, wall, gate, enemyWall, enemyGate, mplus, wallExtender, wallPreview, gateClicker, extendAction, gateAction } from "./walls.js";
+import { colosseo, colosseoRovina, basePoints } from "./colosseo.js"; // §9.369
 import { CITY_FIRES, cityBuilding, fireStarter, palo, statue, houseTorch, houseTorches, lighthouse } from "./props.js";
 import { FogMap, sightK } from "./fog.js";
 import { GroundCache } from "./ground.js";
@@ -555,6 +556,8 @@ async function main() {
   world.register("firestarter", fireStarter(true));
   world.register("firestarter_small", fireStarter(false));
   world.register("faro", lighthouse(objects.faro)); // §9.293 (al posto di sliced: fette, cappello e fuoco)
+  world.register("colosseo", colosseo(path, objects.colosseo)); // §9.369
+  world.register("colosseo_rovina", colosseoRovina(path, objects.colosseo_rovina));
   world.register("palo_1", palo(path));
   if (objects.fiaccola_casa) world.register("fiaccola_casa", houseTorch()); // §9.104
   for (const n of ["o_statua1", "o_statua2", "o_statua3", "o_statua4", "o_statua1_real"]) world.register(n, statue());
@@ -723,6 +726,13 @@ async function main() {
     // [§9.175] il crollo si sente anche fuori dalla vista, lontano (audio.js far)
     if (i.parents.some((p) => BUILD_FAMILIES.includes(p))) audio.play(i.slife >= 300 ? "rovina" : "rovina_piccola", i.x, i.y, 1, false, true);
     else if (i.parents.some((p) => UNIT_FAMILIES.includes(p))) audio.play(deathSound(i), i.x, i.y);
+  };
+  // [§9.369] il Colosseo perde un pezzo (colosseo.js): polvere lungo il bordo
+  // davanti e il suono dei crolli; solo se chi guarda l'ha scoperto
+  world.hooks.quarry = (i) => {
+    if (!world.shown(i)) return;
+    for (const [x, y, depth] of basePoints(world, i)) crumbleDust(world, cam, x, y, depth - 1);
+    audio.play("rovina", i.x, i.y, 1, false, true);
   };
   // nebbia: scoperta (stato, aggiornata a ogni passo) e disegno (fog.js)
   fog.update(world.worldFor(null)); // §9.155: chi guarda (dal blu, i suoi)

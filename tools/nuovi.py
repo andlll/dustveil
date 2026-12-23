@@ -19,6 +19,8 @@ Per ogni sprite:
   [§9.40, il fiume e il ponte del livello 4]
   maschera  "alpha": maschera precisa dai pixel non trasparenti dello sprite
             (invece di <sprite>_mask.png)
+  maschera_di  il nome di un altro sprite nuovo della stessa misura: la sua
+            maschera serve solo per le fette (gli stadi del Colosseo, §9.369)
   poligono  [[x, y], ...]: sprite di sola maschera (niente immagine, niente
             atlas), un poligono pieno in una tela "misura" [w, h]
   buchi     [{"sprite": s, "a": [x, y]}]: la maschera dello sprite s, messa
@@ -114,7 +116,7 @@ def _mask_of(name, d, im, cache):
     elif d.get("maschera") == "alpha":
         m = im.getchannel("A").point(lambda v: 255 if v > 0 else 0)
     else:
-        m = mask(name)
+        m = mask(d.get("maschera_di", name))
     for h in d.get("buchi", []):
         all_ = load()["sprites"]
         hm = _mask_of(h["sprite"], all_[h["sprite"]], None, cache)

@@ -22,7 +22,7 @@ Metodo e convenzioni da [andlll/n_redux](https://github.com/andlll/n_redux)
 | `game/assets/`, `game/dist/` | no | atlas, maschere, scene (tools 05–07) e bundle JS: si rigenerano |
 | `mappe/` | sì | le mappe del gioco, tutte fatte o aperte con l'editor del gioco (file `.dvmap`, §9.259, §9.271-§9.272): il tutorial (`match`), i livelli 1-8 e le cinque schermaglie (`sk_*`) |
 | `scenari/` | sì | le stesse mappe convertite per il gioco (tools 24); la CI controlla che corrispondano |
-| `nuovi/` | sì | sprite e oggetti nuovi dell'autore (il monastero, il faro): `nuovi.json`, `sprites/` |
+| `nuovi/` | sì | sprite e oggetti nuovi dell'autore (il monastero, il faro, il Colosseo): `nuovi.json`, `sprites/` |
 
 ## Rigenerare
 
@@ -153,6 +153,7 @@ node game/test/browser/ambience.mjs                     # nuvole, alba e tramont
 node game/test/browser/rivers.mjs                       # fiumi, strade e ponti a linee: acqua, ostacolo, pioggia, ponte
 node game/test/browser/damage.mjs                       # stadi di danno di edifici nemici di pietra, mura e porte
 node game/test/browser/crumble.mjs                      # crollo di edifici e mura distrutti: discesa, rovina che compare
+node game/test/browser/colosseo.mjs                    # Colosseo: posti attorno all'ellisse, stadi, limite e grido, salvataggio (§9.369)
 node game/test/browser/attackorder.mjs                  # gruppo misto mandato ad attaccare: tutti arrivano a colpire
 node game/test/browser/burn.mjs                         # edifici di legno: fiamme visibili e frecce incendiarie
 node game/test/browser/bridge.mjs                       # livello 4: i civili riparano il ponte, i soldati lo attraversano

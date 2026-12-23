@@ -3,6 +3,51 @@
   "versione": 1,
   "descrizione": "Sprite e oggetti nuovi, fatti dall'autore dopo il progetto GameMaker (STUDIO.md §9.10). Le immagini sono in nuovi/sprites/: <sprite>.png e, se c'e', <sprite>_mask.png (maschera di collisione precisa, stessa misura). origin 'maschera' = baricentro dei pixel della maschera. fette = larghezza in px delle fette verticali disegnate ognuna con la depth del bordo anteriore della maschera in quella colonna (edifici lunghi e in diagonale). kit: false = non va nel kit di Tiled (lo crea il gioco). sprite null = oggetto senza sprite (regia, dialoghi). derivati: sprite ricavati da uno sprite nuovo, rimpiccioliti a 'lato' px di larghezza (origine al centro), nel gruppo di atlas 'gruppo'. [§9.40] maschera 'alpha', poligono (sprite di sola maschera), buchi, acqua, pezzi, gruppo, differenza: vedi tools/nuovi.py.",
   "sprites": {
+    "colosseo": {
+      "origin": [
+        635,
+        525
+      ],
+      "fette": 64,
+      "gruppo": "colosseo",
+      "nota": "[§9.369] il Colosseo intero, disegnato dall'autore; gli stadi _2.._5 sulla stessa tela, con la sua maschera"
+    },
+    "colosseo_2": {
+      "origin": [
+        635,
+        525
+      ],
+      "maschera_di": "colosseo",
+      "fette": 64,
+      "gruppo": "colosseo"
+    },
+    "colosseo_3": {
+      "origin": [
+        635,
+        525
+      ],
+      "maschera_di": "colosseo",
+      "fette": 64,
+      "gruppo": "colosseo"
+    },
+    "colosseo_4": {
+      "origin": [
+        635,
+        525
+      ],
+      "maschera_di": "colosseo",
+      "fette": 64,
+      "gruppo": "colosseo"
+    },
+    "colosseo_5": {
+      "origin": [
+        635,
+        525
+      ],
+      "maschera_di": "colosseo",
+      "fette": 64,
+      "gruppo": "colosseo"
+    },
     "nn1": {
       "origin": "centro",
       "gruppo": "ambiente",
@@ -4227,6 +4272,31 @@
     }
   },
   "objects": {
+    "colosseo": {
+      "sprite": "colosseo",
+      "mask": "colosseo",
+      "parents": [
+        "stone_parent",
+        "natural_parent"
+      ],
+      "solid": true,
+      "depth": {
+        "y": 0
+      },
+      "nota": "[§9.369] la cava di pietra del livello 10 (game/src/colosseo.js)"
+    },
+    "colosseo_rovina": {
+      "sprite": "colosseo_5",
+      "mask": "colosseo",
+      "parents": [
+        "natural_parent"
+      ],
+      "solid": true,
+      "depth": {
+        "y": 0
+      },
+      "nota": "[§9.369] quello che resta del Colosseo: non si zappa piu'; lo crea il gioco"
+    },
     "monastero_corpo": {
       "sprite": "monastero_corpo",
       "parents": [
@@ -4720,6 +4790,15 @@
       "kit": false
     },
     "dialogo_9_6": {
+      "sprite": null,
+      "parents": [
+        "parent_hint"
+      ],
+      "solid": false,
+      "depth": -9999,
+      "kit": false
+    },
+    "dialogo_colosseo": {
       "sprite": null,
       "parents": [
         "parent_hint"
