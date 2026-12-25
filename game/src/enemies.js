@@ -238,11 +238,17 @@ const enemyAtRest = (u) => u.alive && !NOT_SETTLED.has(u.object) && u.action ===
 export function settleEnemies(w, p) {
   if (w._stepNo % SETTLE_EVERY !== 5) return;
   const rest = [...w.all("enemy_unit")].filter(enemyAtRest);
+  const box = new Map(rest.map((u) => [u, w.bbox(u)]));
   const moved = new Set();
   for (const u of rest) {
     if (moved.has(u) || (u.settleUntil || 0) > w._stepNo) continue;
+    const bu = box.get(u);
+    if (!bu) continue;
     for (const o of rest) {
-      if (o === u || moved.has(o) || !w.overlap(u, u.x, u.y, o)) continue;
+      if (o === u) continue;
+      const bo = box.get(o); // §9.373: le scatole prima delle maschere (qui nessuno si muove)
+      if (!bo || bo[0] >= bu[2] || bu[0] >= bo[2] || bo[1] >= bu[3] || bu[1] >= bo[3]) continue;
+      if (moved.has(o) || !w.overlap(u, u.x, u.y, o)) continue;
       const lower = (o.ordo ?? 0) < (u.ordo ?? 0) || ((o.ordo ?? 0) === (u.ordo ?? 0) && o.id < u.id) ? o : u;
       const other = lower === u ? o : u;
       if ((lower.settleUntil || 0) > w._stepNo) continue;

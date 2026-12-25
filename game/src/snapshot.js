@@ -21,10 +21,11 @@ import { isUiObject, indexNames } from "./world.js"; // §9.152
 import { RETIRED_OBJECTS } from "./mapfile.js"; // §9.310
 
 const isInstance = (o) => typeof o.object === "string" && typeof o.id === "number" && o.alarm instanceof Alarms;
-const OPTS = { isInstance, skipInstanceKeys: ["parents", "cells", "_qs", "steerField", "chaseFf", "lmc", "_far", "_bb", "_tStep", "_tSum", "_trk", "edgeT"], classes: { Alarms }, roundKeys: ["parts"] };
+const OPTS = { isInstance, skipInstanceKeys: ["parents", "cells", "_qs", "steerField", "chaseFf", "lmc", "_far", "_bb", "_tStep", "_tSum", "_trk", "_slot", "edgeT"], classes: { Alarms }, roundKeys: ["parts"] };
 
 export function captureGame({ world, g, manager, path, fog, cam, room }) {
   const P = world.particles;
+  P.syncAll(); // §9.373: le eta' dei sistemi fermi
   const state = encodeGraph({
     instances: world.instances.filter((i) => i.alive && !i.fx), // §9.152: non le cosmetiche
     nextId: world.nextId,

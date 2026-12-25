@@ -2425,6 +2425,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
   const drawTuft = (key, x, y, dim) => {
     if (!tufts) return;
     const ps = tufts[key];
+    uiParts.wake(ps); // §9.373
     for (const q of ps.parts) { q.x = x + q.dx; q.y = y + q.dy; }
     for (const t of ps.types) t.alpha = [dim ? 0.28 : 0.95]; // (a 0: sbiadito)
     uiParts.draw(ps, r, assets, ALL);

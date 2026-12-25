@@ -923,6 +923,7 @@ export class EditScene {
       for (const k of i.kids || []) { this.world.setPos(k, k.x + ddx, k.y + ddy); k.depth -= ddy; }
       // [§9.195] le particelle (macchie, spighe del campo) seguono la voce
       for (const ps of [...(i.grass_rows || []), ...(i.crop_rows || [])]) {
+        this.world.particles.wake(ps); // §9.373
         for (const q of ps.parts) { q.x += ddx; q.y += ddy; }
         ps.depth -= ddy;
       }

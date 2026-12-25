@@ -178,7 +178,7 @@ export function setupMultiplayer(world, local) {
   for (const n of twins) if (world.behaviours[n]) world.behaviours[twinName(n)] = world.behaviours[n];
   world.mp = { twins: new Set(twins), m1, m2, mirror1: mirrorWorld(world, m1, false), mirror2: mirrorWorld(world, m2, true),
                local, actor: null, truce: false, noTruce: false };
-  world._collMaps = null;
+  world.behavioursChanged?.(); // §9.373 (e le mappe delle collisioni; le prove hanno un mondo finto)
   return world.mp;
 }
 
