@@ -40,7 +40,8 @@ export const TR = {
 // L'elenco: id (non si cambia: e' la chiave del salvataggio), tab (la pagina),
 // grade, icon, name e desc (testi inglesi, chiavi di texts.js; vars i
 // segnaposto), own: il nome e' dell'autore e resta uguale in tutte le lingue;
-// need e count(stat): l'avanzamento; secret: nascosto finche' non si ottiene.
+// need e count(stat): l'avanzamento; secret: nascosto finche' non si ottiene;
+// level: del livello della campagna, nascosto finche' non e' sbloccato.
 // I nomi senza `own` sono provvisori: l'autore ci sta pensando.
 const LEVEL_NAMES = ["Shove the sun aside", "A long walk", "The monastery", "Crossing a bridge", "The siege",
   "One hundred towers", "Fog", "Raiders on the Storm", "King of Two Hills"];
@@ -58,9 +59,9 @@ const CHALLENGES = [
 export const TROPHIES = [
   { id: "tutorial", tab: 0, grade: "bronze", icon: "ico_omino", name: "Tutorial", desc: "Destroy the three enemy bases of the tutorial" },
   ...LEVEL_NAMES.map((name, k) => ({ id: "lvl0" + (k + 1), tab: 0, grade: "bronze", icon: "ico_attacco", name,
-                                     desc: "Complete level {n}", vars: { n: k + 1 } })),
+                                     desc: "Complete level {n}", vars: { n: k + 1 }, level: k + 1 })),
   ...CHALLENGES.map(([grade, icon, desc, vars], k) => ({ id: "lvl0" + (k + 1) + "_plus", tab: 0, grade, icon,
-                                                         name: "Level {n}: challenge", nameVars: { n: k + 1 }, desc, vars })),
+                                                         name: "Level {n}: challenge", nameVars: { n: k + 1 }, desc, vars, level: k + 1 })),
   { id: "sk_win", tab: 1, grade: "bronze", icon: "ico_catapulta", name: "Spaccamacchine", own: true, desc: "Win a skirmish against the CPU" },
   { id: "sk_maps", tab: 1, grade: "silver", icon: "ico_view_small", name: "Farflung", own: true, desc: "Win a skirmish on each of the {n} maps",
     vars: { n: SK_ROOMS.length }, need: SK_ROOMS.length, count: (s) => s.maps.length },
@@ -85,6 +86,11 @@ export const TROPHIES = [
   { id: "platinum", tab: 1, grade: "platinum", icon: "ico_trofeo", name: "Platinum", desc: "Earn all the other trophies" },
 ];
 export const byId = new Map(TROPHIES.map((t) => [t.id, t]));
+
+// [Richiesta dell'autore] "???" nella pagina: i segreti, e quelli di un
+// livello della campagna non ancora sbloccato (`unlock`, progress.js: vinto
+// il precedente o col codice del lucchetto). Quelli ottenuti si vedono sempre
+export const isHidden = (t, p, unlock) => !p.got[t.id] && (!!t.secret || (!!t.level && t.level > Math.max(1, unlock || 1)));
 
 // ------------------------------------------------- quello che resta nel browser
 // { v, got: { id: data }, fresh: [id non ancora mostrati], stat }

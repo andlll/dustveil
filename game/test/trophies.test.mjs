@@ -2,7 +2,7 @@
 // contatori della partita, i trucchi, il salvataggio nel browser, i testi.
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import { TROPHIES, GRADES, Trophies, victoryTrophies, newTally, loadTrophies, wallBetween } from "../src/trophies.js";
+import { TROPHIES, GRADES, Trophies, victoryTrophies, newTally, loadTrophies, wallBetween, isHidden } from "../src/trophies.js";
 import { TROPHY_LABELS, trophyLayout } from "../src/trophyui.js";
 import { TEXTS } from "../src/texts.js";
 import { newGlobals } from "../src/state.js";
@@ -36,6 +36,18 @@ test("elenco: id unici, gradi noti, un platino solo, testi tradotti, due pagine 
     const L = trophyLayout(W, H, tab);
     assert.ok(L.cards.every((q) => q.x1 >= 0 && q.x2 <= W && q.y2 <= L.tabs[0].y1 && q.y2 - q.y1 >= 60), `${W}x${H} ${tab}`);
   }
+});
+
+test("nascosti: i segreti e i livelli non sbloccati, finche' non si ottengono", () => {
+  const seen = (unlock, got = {}) => TROPHIES.filter((t) => t.tab === 0 && !isHidden(t, { got }, unlock)).map((t) => t.id);
+  assert.deepEqual(seen(1), ["tutorial", "lvl01", "lvl01_plus"]);
+  assert.deepEqual(seen(undefined), seen(1));
+  assert.deepEqual(seen(3), ["tutorial", "lvl01", "lvl02", "lvl03", "lvl01_plus", "lvl02_plus", "lvl03_plus"]);
+  assert.equal(seen(9).length, 19);
+  assert.ok(seen(1, { lvl05: 1 }).includes("lvl05"));
+  // schermaglia e carriera: solo il segreto, qualunque sia lo sblocco
+  assert.deepEqual(TROPHIES.filter((t) => t.tab === 1 && isHidden(t, { got: {} }, 1)).map((t) => t.id), ["no_losses"]);
+  assert.ok(!isHidden(TROPHIES.find((t) => t.secret), { got: { no_losses: 1 } }, 1));
 });
 
 test("i nomi dell'autore", () => {

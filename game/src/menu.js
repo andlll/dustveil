@@ -526,7 +526,7 @@ export function enemyManagerMenu() {
     drawGUI(i, w, d) {
       const g = w.g, W = w.cam.cssW, H = w.cam.cssH;
       d.setBlend("normal");
-      if (g.campagna === 0 && i.loadmenu === 0 && i.skmenu === 0) drawTitle(i, d, W, H, w.trophies ? w.trophies.p : loadTrophies());
+      if (g.campagna === 0 && i.loadmenu === 0 && i.skmenu === 0) drawTitle(i, d, W, H, w.trophies ? w.trophies.p : loadTrophies(), g.unlock);
       if (g.campagna === 0 && i.skmenu === 1) drawSkirmish(i, d, W, H); // §9.118
       if (g.campagna === 0 && i.loadmenu === 1) drawLoad(i, d, W, H);
       if (g.campagna === 1) drawCampaign(i, g, d, W, H);
@@ -561,10 +561,10 @@ function drawStudioLogo(d, W, H) {
 
 // [§9.371] il premio del platino: il DV d'oro in alto a sinistra
 const GOLD_LOGO = { margin: 30, w: 120 };
-function drawTitle(i, d, W, H, trophies) {
+function drawTitle(i, d, W, H, trophies, unlock) {
   const b = titleButtons(W, H, i.page); // §9.157: la pagina della colonna
   if (i.page === "trophies") { // §9.371: senza logo, firma e colonna
-    drawTrophyPage(d, W, H, i.trtab || 0, i.trhover, trophies, glowText);
+    drawTrophyPage(d, W, H, i.trtab || 0, i.trhover, trophies, unlock, glowText);
     if (b.full) drawFullButton(d, ...b.full, i.fullhover);
     drawBack(i, d, b);
     d.setHalign("left");

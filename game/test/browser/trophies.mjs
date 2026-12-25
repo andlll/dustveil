@@ -166,6 +166,20 @@ if (part("menu")) for (const [W, H] of [[1280, 720], [1920, 1080]]) {
   check(`${W}x${H}: la coppa apre la pagina`, (await at())[0] === "trophies", await at());
   await page.evaluate(() => { const p = window.__game.popups; p.shown = []; p.queue = []; });
   await shot(page, `pagina1_${W}`);
+  // i livelli non sbloccati nascosti (UNLOCK_ALL di progress.js li apre tutti:
+  // qui lo sblocco di chi e' al livello 3)
+  const names = () => page.evaluate(() => {
+    const G = window.__game, out = [], P = Object.getPrototypeOf(G.draw), orig = P.textTransformed;
+    P.textTransformed = function (x, y, s, k) { out.push(s); return orig.call(this, x, y, s, k); };
+    G.loop.render(); P.textTransformed = orig;
+    return out;
+  });
+  const all = await names();
+  await page.evaluate(() => { window.__game.g.unlock = 3; });
+  const some3 = await names();
+  check(`${W}x${H}: i livelli dal 4 in su nascosti finche' non sono sbloccati`,
+    !all.includes("???") && some3.filter((s) => s === "???").length === 12 && some3.includes("Il monastero") && !some3.includes("L'assedio"), some3.length);
+  await shot(page, `pagina1_bloccati_${W}`);
   await click(W / 2 + 150, H - 50);
   check(`${W}x${H}: la seconda pagina`, (await at())[1] === 1, await at());
   await shot(page, `pagina2_${W}`);
@@ -192,11 +206,11 @@ if (part("menu")) for (const [W, H] of [[1280, 720], [1920, 1080]]) {
       for (const got of [false, true]) for (const tab of [0, 1]) {
         all.got = got ? Object.fromEntries(T.TROPHIES.map((t) => [t.id, 1])) : {};
         box = U.trophyLayout(W, H, tab).cards;
-        U.drawTrophyPage(d, W, H, tab, -1, all, () => {});
+        for (const unlock of [1, 9]) U.drawTrophyPage(d, W, H, tab, -1, all, unlock, () => {});
       }
     }
     i18n.setLanguage("it");
-    if (seen < 6 * 2 * 34 * 2) out.push(["pochi testi misurati", seen]);
+    if (seen < 6 * 2 * 2 * 34 * 2) out.push(["pochi testi misurati", seen]);
     return out;
   });
   check(`${W}x${H}: i testi nelle schede, sei lingue`, bad.length === 0, bad);

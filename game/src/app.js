@@ -1286,7 +1286,7 @@ async function main() {
   if (!params.has("nostart")) { if (waitGate) waitToStart().then(() => loop.start()); else loop.start(); }
   // Per i test automatici (Playwright): stato leggibile dalla pagina.
   window.__pause = pause;
-  window.__game = { trophies, popups, r, assets, world, path, cam, input, loop, diag, g, manager, fog, pause, capture, settings, eco: ECO, ground, audio, mm: MM, mod: { modWalk, modCells }, ready: true, // (mm: §9.239, le prove della minimappa; mod: §9.245)
+  window.__game = { trophies, popups, draw, r, assets, world, path, cam, input, loop, diag, g, manager, fog, pause, capture, settings, eco: ECO, ground, audio, mm: MM, mod: { modWalk, modCells }, ready: true, // (mm: §9.239, le prove della minimappa; mod: §9.245)
                     skLayout, // §9.190: la schermata della schermaglia, per le prove
                     get reads() { return input.reads || 0; }, // §9.199: le letture dell'input, per le prove
     hash: () => stateHash({ world, g, manager, path }), dump: () => stateDump({ world, g, manager, path }), // §9.152

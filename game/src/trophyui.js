@@ -7,7 +7,7 @@
 import { c, makeColourRgb } from "./colours.js";
 import { tr } from "./i18n.js";
 import { audio } from "./audio.js";
-import { TROPHIES, GRADES, byId, earnedCount } from "./trophies.js";
+import { TROPHIES, GRADES, byId, earnedCount, isHidden } from "./trophies.js";
 
 const METAL = {
   bronze: [makeColourRgb(150, 88, 42), makeColourRgb(214, 154, 102)],
@@ -18,8 +18,9 @@ const METAL = {
 };
 export const GRADE_LABEL = { bronze: "Bronze", silver: "Silver", gold: "Gold", platinum: "Platinum" };
 export const TABS = ["Campaign", "Skirmish and career"];
+const LOCKED_TEXT = "Revealed when you unlock level {n}";
 // tutti i testi dei trofei (per la prova delle traduzioni)
-export const TROPHY_LABELS = [...TABS, ...Object.values(GRADE_LABEL), "Trophies", "Secret trophy", "Trophy earned",
+export const TROPHY_LABELS = [...TABS, ...Object.values(GRADE_LABEL), "Trophies", "Secret trophy", LOCKED_TEXT, "Trophy earned",
   "Cheats used: no more trophies in this game",
   ...TROPHIES.flatMap((t) => [...(t.own ? [] : [t.name]), t.desc])];
 
@@ -134,7 +135,8 @@ export function trophyHit(W, H, tab, x, y) {
   return trophyLayout(W, H, tab).tabs.findIndex((b) => x > b.x1 && x < b.x2 && y > b.y1 && y < b.y2);
 }
 
-export function drawTrophyPage(d, W, H, tab, hover, p, glowText) {
+// p: i trofei; unlock: i livelli sbloccati
+export function drawTrophyPage(d, W, H, tab, hover, p, unlock, glowText) {
   const L = trophyLayout(W, H, tab), k = L.k, got = earnedCount(p), n = TROPHIES.length;
   d.setHalign("center");
   d.setValign("middle");
@@ -158,7 +160,7 @@ export function drawTrophyPage(d, W, H, tab, hover, p, glowText) {
     x -= 24 * k;
   }
   drawBar(d, bx1, by1, bx2, by2, got / n, METAL.gold[0]);
-  for (const cd of L.cards) drawCard(d, cd, p, k);
+  for (const cd of L.cards) drawCard(d, cd, p, k, unlock);
   L.tabs.forEach((b, i) => {
     d.setAlpha(i === tab ? 0.95 : hover === i ? 0.85 : 0.5);
     d.roundrectColourExt(b.x1, b.y1, b.x2, b.y2, 50, 50, c.white, c.white, false);
@@ -180,8 +182,8 @@ function drawBar(d, x1, y1, x2, y2, f, col) {
   if (f > 0) d.rectangleColour(x1, y1, x1 + (x2 - x1) * Math.min(1, f), y2, col, col, col, col, false);
 }
 
-function drawCard(d, { t, x1, y1, x2, y2 }, p, k) {
-  const got = !!p.got[t.id], hidden = t.secret && !got, h = y2 - y1, r = Math.min(26 * k, h * 0.38);
+function drawCard(d, { t, x1, y1, x2, y2 }, p, k, unlock) {
+  const got = !!p.got[t.id], hidden = isHidden(t, p, unlock), h = y2 - y1, r = Math.min(26 * k, h * 0.38);
   d.setAlpha(got ? 0.92 : 0.55);
   d.roundrectColourExt(x1, y1, x2, y2, 36, 36, c.white, c.white, false);
   // da prendere: la medaglia grigia con l'orlo del suo metallo
@@ -192,7 +194,7 @@ function drawCard(d, { t, x1, y1, x2, y2 }, p, k) {
     drawMedal(d, x1 + 12 * k + r, y1 + h / 2, r * 0.9, "locked", hidden ? null : t.icon, 0.8);
   }
   const tx = x1 + 24 * k + 2 * r, tw = x2 - tx - 14 * k;
-  const bar = t.need && !got, name = hidden ? "???" : trophyName(t), desc = hidden ? tr("Secret trophy") : trophyDesc(t);
+  const bar = t.need && !got, name = hidden ? "???" : trophyName(t), desc = !hidden ? trophyDesc(t) : t.level ? tr(LOCKED_TEXT, { n: t.level }) : tr("Secret trophy");
   d.setHalign("left");
   d.setValign("middle");
   d.setColour(c.black);

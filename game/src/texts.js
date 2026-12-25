@@ -1981,6 +1981,12 @@ export const TEXTS = {
   "Trophies": { it: "Trofei", es: "Trofeos", pt: "Troféus", de: "Trophäen", fr: "Trophées" },
   "Trophy earned": { it: "Trofeo ottenuto", es: "Trofeo conseguido", pt: "Troféu conquistado", de: "Trophäe erhalten", fr: "Trophée obtenu" },
   "Secret trophy": { it: "Trofeo segreto", es: "Trofeo secreto", pt: "Troféu secreto", de: "Geheime Trophäe", fr: "Trophée secret" },
+  "Revealed when you unlock level {n}": {
+    it: "Si scopre sbloccando il livello {n}",
+    es: "Se descubre al desbloquear el nivel {n}",
+    pt: "Revelado ao desbloquear o nível {n}",
+    de: "Wird mit dem Freischalten von Level {n} enthüllt",
+    fr: "Révélé en débloquant le niveau {n}" },
   "Bronze": { it: "Bronzo", es: "Bronce", pt: "Bronze", de: "Bronze", fr: "Bronze" },
   "Silver": { it: "Argento", es: "Plata", pt: "Prata", de: "Silber", fr: "Argent" },
   "Gold": { it: "Oro", es: "Oro", pt: "Ouro", de: "Gold", fr: "Or" },

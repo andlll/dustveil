@@ -20752,6 +20752,11 @@ sei trofei, e: "Le farei uscire fuori dal basso a destra".
   pagina e' "???") non vale nel livello 7, dove l'arciere e' solo. Un
   salvataggio di prima dei trofei vale per i completamenti e i totali, non per
   le sfide che non si possono sapere (`g.tr.part`).
+- *Nascosti* ("mettiamo come nascosti quelli legati alla campagna finche' il
+  relativo episodio non viene sbloccato"): completamento e sfida di un livello
+  bloccato sono "???", con "Si scopre sbloccando il livello N" (`isHidden`;
+  lo sblocco della campagna, `g.unlock`). Finche' `UNLOCK_ALL` (progress.js,
+  §9.53) apre tutti i livelli per le prove, non se ne nasconde nessuno.
 - *Dove stanno*: i contatori della partita in `g.tr`, salvati con lei ma fuori
   dall'impronta della rete (`UI_GLOBALS`); trofei e totali nel browser
   (`535.trophies`).
