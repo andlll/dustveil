@@ -190,6 +190,13 @@ async function main() {
   if (r.software) message(t("softwareWarning"), "warning", "softwareWarning");
 
   const assets = new Assets(r);
+  // [§9.373] oggetti, maschere e room si chiedono subito, insieme all'atlas:
+  // prima oggetti e maschere partivano dopo tutte le texture (un'andata e
+  // ritorno in piu' a barra gia' piena). Un errore esce dove si aspettano.
+  const fetchJson = (f) => { const p = fetch("assets/" + f).then((q) => q.json()); p.catch(() => {}); return p; };
+  const askedRoom = params.get("room") || "menu";
+  const tables = askedRoom === "editor" ? null : ["objects.json", "masks.json"].map(fetchJson);
+  const roomAhead = ROOMS.includes(askedRoom) && !["editor", "custom"].includes(askedRoom) ? fetchJson(`rooms/${askedRoom}.json`) : null;
   try {
     await assets.init();
   } catch (e) {
@@ -280,7 +287,7 @@ async function main() {
   if (netMap) net.sk.start = (await import("./mapfile.js")).redStart(netMap.map); // §9.191: il rosso (chi crea) alla partenza rossa
   // (una copia: skirmishPrepare cambia le istanze, e la room della mappa
   // dell'editor va nei salvataggi com'era)
-  const room = custom ? JSON.parse(JSON.stringify(custom.room)) : await (await fetch(`assets/rooms/${roomName}.json`)).json();
+  const room = custom ? JSON.parse(JSON.stringify(custom.room)) : await (roomAhead && askedRoom === roomName ? roomAhead : fetchJson(`rooms/${roomName}.json`));
   expandModItems(room); // §9.253: le caselle dei ponti modulari dei livelli (Tiled) diventano i pezzi
   holdLoading = true; // §9.305: a barra piena la schermata resta, fino a waitToStart
   // [§9.290, proposta dell'autore] nella barra anche la musica della room
@@ -294,8 +301,7 @@ async function main() {
                     [...room.backgrounds.map((b) => b.name), "fiume_acqua", "fiume_sassi", "fiume_carta", ...(room.mountains ? ["monte_roccia", ...room.mountains.map((m) => SKIN_BG[m.skin]).filter(Boolean)] : []), // (§9.237: colline e dune)
                      ...(room.patches || []).map((p) => p.bg || "city2")], barPart("a")), musicReady]); // §9.97, §9.99
 
-  const [objects, masks] = await Promise.all(
-    ["objects.json", "masks.json"].map(async (f) => (await fetch("assets/" + f)).json()));
+  const [objects, masks] = await Promise.all(tables || ["objects.json", "masks.json"].map(fetchJson));
   // [§9.100] i gruppi d'atlas degli sprite degli oggetti della room che TIERS
   // non carica: nel livello 6 la citta' (110 oggetti) era invisibile
   const needed = new Set();

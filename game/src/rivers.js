@@ -387,19 +387,19 @@ export function roadGeometry(rd) {
     const [x, y, tx, ty] = at(s);
     const off = ((r1 + r2 + r3) / 3 - 0.5) * SPREAD * K.spread * widthAt(s);
     const t = r4 * r4 * (3 - 2 * r4); // piu' toni medi che estremi
-    const col = K.dark.map((d, c) => d + (K.light[c] - d) * t);
     let j = 0;
     while (j < AREA_Q.length - 2 && r5 > AREA_Q[j + 1]) j++;
     const area = K.area[j] + (K.area[j + 1] - K.area[j]) * ((r5 - AREA_Q[j]) / (AREA_Q[j + 1] - AREA_Q[j]));
-    stones.push([x - ty * off, (y + tx * off) * ISO, Math.sqrt(area / STONE_AREA), Math.floor(r6 * STONES), t, col]);
+    stones.push([x - ty * off, (y + tx * off) * ISO, Math.sqrt(area / STONE_AREA), Math.floor(r6 * STONES), t]);
   }
   stones.sort((a, b) => a[4] - b[4]);
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const p of stones) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }
   // il colore: la texture e' grigia con media 200, quindi x 255/200
-  const out = stones.map(([x, y, sc, v, , c]) => [x, y, sc, v,
-    pack(((Math.min(255, Math.round(c[2] * 1.275)) << 16) | (Math.min(255, Math.round(c[1] * 1.275)) << 8) | Math.min(255, Math.round(c[0] * 1.275))), K.alpha)]);
-  return { stones: out, bbox: [x0 - STONE, y0 - STONE, x1 + STONE, y1 + STONE] };
+  // ([§9.373] calcolato qui dal tono e messo al suo posto, senza rifare gli array)
+  const ch = (c, t) => Math.min(255, Math.round((K.dark[c] + (K.light[c] - K.dark[c]) * t) * 1.275));
+  for (const p of stones) p[4] = pack((ch(2, p[4]) << 16) | (ch(1, p[4]) << 8) | ch(0, p[4]), K.alpha);
+  return { stones, bbox: [x0 - STONE, y0 - STONE, x1 + STONE, y1 + STONE] };
 }
 
 // Disegna i sassolini della strada che cadono nel riquadro `box`

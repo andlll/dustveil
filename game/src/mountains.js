@@ -65,10 +65,12 @@ function noise2(x, y, l, s) {
 }
 
 // distanza del punto p dal segmento ab, e la frazione sul segmento
-function segDist(p, a, b) {
+// (in `out`, se c'e', per non fare un array a chiamata)
+function segDist(p, a, b, out = [0, 0]) {
   const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy;
   const t = l2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2)) : 0;
-  return [dhypot(p[0] - a[0] - dx * t, p[1] - a[1] - dy * t), t];
+  out[0] = dhypot(p[0] - a[0] - dx * t, p[1] - a[1] - dy * t); out[1] = t;
+  return out;
 }
 function lineDist(p, L) {
   if (L.length === 1) return dhypot(p[0] - L[0][0], p[1] - L[0][1]);
@@ -116,7 +118,7 @@ function simplify(P, tol) {
 // ([§9.237] il rumore si legge spostato di `off` (sul terreno steso): una
 // montagna spostata in blocco ha la stessa base di prima)
 function autoBase(N, spines, width, rough, seed, both = false, off = [0, 0]) {
-  const C = N.map((c) => c.p);
+  const C = N.map((c) => c.p), near = [0, 0];
   const r0 = width / 2, pad = r0 * 1.8 + 2 * CELL;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const p of C) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }
@@ -126,13 +128,11 @@ function autoBase(N, spines, width, rough, seed, both = false, off = [0, 0]) {
   for (let j = 0; j < gh; j++) {
     for (let i = 0; i < gw; i++) {
       const p = [x0 + (i + 0.5) * CELL, y0 + (j + 0.5) * CELL];
-      const nx = p[0] - off[0], ny = p[1] - off[1];
-      const r = r0 * (1 + rough * (0.42 * noise2(nx, ny, r0 * 0.9, seed) + 0.2 * noise2(nx, ny, r0 * 0.3, seed + 7)));
       // la cresta piu' vicina: distanza, e quanto e' alta li'
       let d = Infinity, hq = 0, qy = 0;
       if (N.length === 1) { d = dhypot(p[0] - C[0][0], p[1] - C[0][1]); hq = N[0].h; qy = C[0][1]; }
       for (let k = 0; k < N.length - 1; k++) {
-        const [dk, t] = segDist(p, C[k], C[k + 1]);
+        const [dk, t] = segDist(p, C[k], C[k + 1], near);
         if (dk < d) { d = dk; hq = N[k].h + (N[k + 1].h - N[k].h) * t; qy = C[k][1] + (C[k + 1][1] - C[k][1]) * t; }
       }
       // dietro la cresta (piu' in alto sul terreno) la base resta nascosta
@@ -141,9 +141,15 @@ function autoBase(N, spines, width, rough, seed, both = false, off = [0, 0]) {
       // ([§9.214] con la gemella specchiata in verticale anche davanti: la
       // sua faccia dietro e' questa davanti)
       if (qy - p[1] > 0.8 * hq / ISO || (both && p[1] - qy > 0.8 * hq / ISO)) { continue; }
-      let ins = d < r;
+      // [§9.373] il rumore (in [-1, 1]) solo dove decide: molto oltre la
+      // mezza larghezza non serve
+      let ins = false;
+      if (d <= r0 * (1 + Math.abs(rough) * 0.63)) {
+        const nx = p[0] - off[0], ny = p[1] - off[1];
+        ins = d < r0 * (1 + rough * (0.42 * noise2(nx, ny, r0 * 0.9, seed) + 0.2 * noise2(nx, ny, r0 * 0.3, seed + 7)));
+      }
       for (let s = 0; s < spines.length && !ins; s++) {
-        const [d, t] = segDist(p, spines[s].a, spines[s].b);
+        const [d, t] = segDist(p, spines[s].a, spines[s].b, near);
         ins = d < spines[s].r * (1 - 0.7 * t);
       }
       if (ins) grid[j * gw + i] = 1;
@@ -716,6 +722,7 @@ export function mountainCells(w) {
 // la sagoma di una montagna nella griglia (celle col centro dentro);
 // ([§9.237] baseOnly: solo la base, il contorno sul terreno)
 export function rasterize(g, grid, gw, gh, C, val = 1, baseOnly = false) {
+  const cut = [];
   const fill = (poly, tri) => {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (let i = 0; i < poly.length; i += 2) { x0 = Math.min(x0, poly[i]); x1 = Math.max(x1, poly[i]); y0 = Math.min(y0, poly[i + 1]); y1 = Math.max(y1, poly[i + 1]); }
@@ -723,11 +730,23 @@ export function rasterize(g, grid, gw, gh, C, val = 1, baseOnly = false) {
     const cy0 = Math.max(0, Math.floor(y0 / C)), cy1 = Math.min(gh - 1, Math.floor(y1 / C));
     const q = [];
     for (let i = 0; i < poly.length; i += 2) q.push([poly[i], poly[i + 1]]);
+    // [§9.373] gli stessi conti di insidePoly, ma le x dove la riga taglia i
+    // lati si trovano una volta per riga, non per ogni cella
     for (let cy = cy0; cy <= cy1; cy++) {
+      const py = (cy + 0.5) * C;
+      cut.length = 0;
+      for (let a = 0, b = q.length - 1; a < q.length; b = a++) {
+        const xa = q[a][0], ya = q[a][1], xb = q[b][0], yb = q[b][1];
+        if ((ya > py) !== (yb > py)) cut.push(((xb - xa) * (py - ya)) / (yb - ya) + xa);
+      }
+      if (!cut.length) continue;
       for (let cx = cx0; cx <= cx1; cx++) {
         const k = cy * gw + cx;
         if (grid[k] === val) continue;
-        if (insidePoly((cx + 0.5) * C, (cy + 0.5) * C, q)) grid[k] = val;
+        const px = (cx + 0.5) * C;
+        let ins = false;
+        for (let a = 0; a < cut.length; a++) if (px < cut[a]) ins = !ins;
+        if (ins) grid[k] = val;
       }
     }
   };
