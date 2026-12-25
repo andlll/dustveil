@@ -334,25 +334,30 @@ export class Pathing {
     const shut = (k) => (cost[k] >= 1000 && !(pass && pass[k])) || (block && block[k]) || (wm && wm[k]);
     if (shut(g) && this._seedAround(f, q, g, shut)) tail = this._seeds;
     else { f[g] = 0; q[tail++] = g; }
-    if (!pass && !block && !wm) return this._flood(f, q, head, tail, cost); // §9.373: i casi piu' comuni
-    while (head < tail) {
-      const k = q[head++], v = f[k] + 1, x = k % gw;
-      let n;
-      if (x + 1 < gw && f[n = k + 1] === -1 && !shut(n)) { f[n] = v; q[tail++] = n; }
-      if (x > 0 && f[n = k - 1] === -1 && !shut(n)) { f[n] = v; q[tail++] = n; }
-      if (k >= gw && f[n = k - gw] === -1 && !shut(n)) { f[n] = v; q[tail++] = n; }
-      if (k < N - gw && f[n = k + gw] === -1 && !shut(n)) { f[n] = v; q[tail++] = n; }
-    }
-    return f;
+    return this._flood(f, q, head, tail, cost, pass, block, wm); // §9.373
   }
 
   // [§9.373] La ricerca in ampiezza dalle celle gia' in coda (q, da head a
-  // tail), dove si passa se cost < 1000. La colonna di ogni cella in una
-  // tabella (_col): la divisione a ogni cella era meta' del tempo.
-  _flood(f, q, head, tail, cost) {
+  // tail), dove si passa: cost < 1000 o un varco (pass), e fuori da block e
+  // wide. La colonna di ogni cella in una tabella (_col), senza una
+  // divisione a cella.
+  _flood(f, q, head, tail, cost, pass = null, block = null, wide = null) {
     const { gw } = this, N = f.length, last = gw - 1, end = N - gw;
     let col = this._col;
     if (!col || col.length !== N) { col = this._col = new Uint16Array(N); for (let k = 0; k < N; k++) col[k] = k % gw; }
+    if (pass || block || wide) {
+      const none = this._none && this._none.length === N ? this._none : (this._none = new Uint8Array(N));
+      const P = pass || none, B = block || none, W = wide || none;
+      while (head < tail) {
+        const k = q[head++], v = f[k] + 1, x = col[k];
+        let n;
+        if (x < last && f[n = k + 1] === -1 && (cost[n] < 1000 || P[n]) && !B[n] && !W[n]) { f[n] = v; q[tail++] = n; }
+        if (x > 0 && f[n = k - 1] === -1 && (cost[n] < 1000 || P[n]) && !B[n] && !W[n]) { f[n] = v; q[tail++] = n; }
+        if (k >= gw && f[n = k - gw] === -1 && (cost[n] < 1000 || P[n]) && !B[n] && !W[n]) { f[n] = v; q[tail++] = n; }
+        if (k < end && f[n = k + gw] === -1 && (cost[n] < 1000 || P[n]) && !B[n] && !W[n]) { f[n] = v; q[tail++] = n; }
+      }
+      return f;
+    }
     while (head < tail) {
       const k = q[head++], v = f[k] + 1, x = col[k];
       let n;

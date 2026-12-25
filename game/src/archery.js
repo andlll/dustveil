@@ -24,7 +24,7 @@ export const REPOS_WAIT = 30;   // passi fra una ricerca fallita e la successiva
 // `from`: tira un edificio (i stesso; §6.5).
 export function shootable(w, i, name, inRange, from = null) {
   const c = [];
-  for (const o of w.all(name)) if (inRange(o)) c.push(o);
+  for (const o of w._list ? w._list(name) : w.all(name)) if (o.alive !== false && inRange(o)) c.push(o); // §9.373: senza il generatore
   c.sort((a, b) => (sq(a.x - i.x) + sq(a.y - i.y)) - (sq(b.x - i.x) + sq(b.y - i.y)));
   for (const o of c) if (w.shotClear(i.x, i.y, o.x, o.y, from)) return o;
   return null;

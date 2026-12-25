@@ -47,7 +47,7 @@ const CELL = 128;
 export const FADE = 30;
 // [§6.3 N2] scatole di distanceToInstance, riusate
 const DIST_A = [0, 0, 0, 0], DIST_B = [0, 0, 0, 0];
-const OVER_A = [0, 0, 0, 0], OVER_B = [0, 0, 0, 0]; // §9.373: di overlap e pointIn
+const OVER_A = [0, 0, 0, 0], OVER_B = [0, 0, 0, 0], MOVE_BB = [0, 0, 0, 0]; // §9.373: di overlap e pointIn, e di moved
 // [§6.3 N3] istanze "seguite" dai certificati di lontananza: alleati,
 // nemici, risorse ed elementi naturali (non proiettili, effetti, pulsanti)
 const RETRY = 8; // passi fra un tentativo di certificato fallito e il successivo
@@ -801,13 +801,12 @@ export class World {
 
   // Da chiamare dopo ogni cambio di x, y, sprite o maschera.
   moved(inst) {
-    this._unindex(inst);
     this._ver++;
-    if (!inst.alive) return;
+    if (!inst.alive) { this._unindex(inst); return; }
     const s = this._slotOf(inst); // §9.373
     this._xs[s] = inst.x; this._ys[s] = inst.y;
-    const bb = this.bbox(inst);
-    if (!bb) { if (inst._bb) { inst._bb = null; this._epoch++; } return; }
+    const bb = this._bboxInto(inst, inst.x, inst.y, MOVE_BB) ? MOVE_BB : null;
+    if (!bb) { this._unindex(inst); if (inst._bb) { inst._bb = null; this._epoch++; } return; }
     if (isTracked(inst)) {
       // [§6.3 N3] di quanto si sono spostati i lati della scatola in questo
       // passo (somma delle mosse dell'istanza; il massimo fra le istanze)
@@ -820,6 +819,16 @@ export class World {
         p[0] = bb[0]; p[1] = bb[1]; p[2] = bb[2]; p[3] = bb[3];
       } else inst._bb = [bb[0], bb[1], bb[2], bb[3]];
     }
+    // [§9.373] quasi sempre le celle sono quelle di prima (basta guardare la
+    // prima e l'ultima): resta solo da rimettersi in fondo a ognuna (l'ordine
+    // delle ricerche e' quello di chi si e' mosso per ultimo)
+    const old = inst.cells;
+    if (old && old[0] === Math.floor(bb[1] / CELL) * 65536 + Math.floor(bb[0] / CELL)
+        && old[old.length - 1] === Math.floor(bb[3] / CELL) * 65536 + Math.floor(bb[2] / CELL)) {
+      for (let k = 0; k < old.length; k++) { const s = this.grid.get(old[k]); s.delete(inst); s.add(inst); }
+      return;
+    }
+    this._unindex(inst);
     inst.cells = this._cellsOf(bb);
     for (const k of inst.cells) {
       let s = this.grid.get(k);
