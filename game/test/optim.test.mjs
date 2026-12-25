@@ -7,6 +7,8 @@ import { World } from "../src/world.js";
 import { Particles, partType } from "../src/particles.js";
 import { Pathing } from "../src/pathing.js";
 import { encodeGraph, sign, signedJson } from "../src/save.js";
+import { coverage, pixelsOf, runsOf } from "../src/minimap.js";
+import { dhypot } from "../src/dmath.js";
 
 const box = (w, h) => ({ kind: 1, bbox: [0, 0, w - 1, h - 1], origin: [w >> 1, h >> 1] });
 const objects = {
@@ -85,4 +87,27 @@ test("salvataggio: il testo firmato e' quello di prima, e gli errori dicono dove
   assert.equal(signedJson(d), JSON.stringify(sign(d)));
   assert.throws(() => encodeGraph({ a: { b: [1, () => 1] } }, { isInstance: () => false }), /funzione in \$\.a\.b\[1\]/);
   assert.throws(() => encodeGraph({ q: new Map([[1, new Date()]]) }, { isInstance: () => false }), /classe Date in \$\.q<v>/);
+});
+
+test("minimappa: la copertura e le corse della parte scoperta, come celle e pixel uno per uno", () => {
+  const R = rng(3), T = Float64Array.from({ length: 256 }, (_, k) => k / 255);
+  for (const [W, H, sz, rad] of [[7000, 5000, 28, 40], [3200, 3200, 60, 26.5], [4100, 2300, 13.7, 40]]) {
+    const C = 16, gw = Math.ceil(W / C), gh = Math.ceil(H / C), mw = Math.ceil(W / sz), mh = Math.ceil(H / sz);
+    const grid = Uint8Array.from({ length: gw * gh }, () => (R() < 0.4 ? 0 : R() < 0.5 ? 255 : Math.floor(R() * 256)));
+    const sum = new Float32Array(mw * mh), n = new Uint16Array(mw * mh);
+    for (let cy = 0; cy < gh; cy++) for (let cx = 0; cx < gw; cx++) {
+      const p = Math.min(mh - 1, Math.floor((cy + 0.5) * C / sz)) * mw + Math.min(mw - 1, Math.floor((cx + 0.5) * C / sz));
+      sum[p] += grid[cy * gw + cx] / 255; n[p]++;
+    }
+    for (let p = 0; p < sum.length; p++) sum[p] = n[p] ? sum[p] / n[p] : 0;
+    const cov = coverage(pixelsOf(gw, gh, C, sz, mw, mh), grid, T);
+    assert.deepEqual(cov, sum);
+    const corner = (x, y) => {
+      const qx = x < rad ? rad - x : x > mw - rad ? x - (mw - rad) : 0, qy = y < rad ? rad - y : y > mh - rad ? y - (mh - rad) : 0;
+      return !qx || !qy ? 1 : Math.max(0, Math.min(1, rad + 0.5 - dhypot(qx, qy)));
+    };
+    const drawn = new Float64Array(mw * mh);
+    for (const [x, y, l, a] of runsOf(cov, mw, mh, rad)) drawn.fill(a, y * mw + x, y * mw + x + l);
+    for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++) assert.equal(drawn[y * mw + x], Math.round(sum[y * mw + x] * corner(x + 0.5, y + 0.5) * 16) / 16);
+  }
 });

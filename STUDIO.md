@@ -20786,3 +20786,64 @@ campagna anche dopo una schermaglia. Ora no per le schermaglie, quelle sulle
 mappe dell'editor e in rete comprese; tutorial e livelli come prima.
 *Prove:* endfx.test.mjs, trophies.mjs (il clic sul pulsante), skcustom.mjs.
 Nella stessa versione (0.2629).
+
+### 9.373 Ottimizzazione di tutto il gioco
+
+*Richiesta dell'autore* (25 dicembre 2026): "fatti un giro per tutto il
+codice del gioco e vediamo se possiamo ottimizzarlo". Regola del lavoro: non
+cambia niente di quello che si vede e si gioca; si misura, si cambia, si
+confronta col gioco di prima.
+
+*Misure* (nel container, il gioco di prima e quello nuovo in coppia sulla
+stessa macchina; mediana in ms; il disegno e' la parte JS, **senza la GPU**):
+
+| | passo prima | passo ora | disegno prima | disegno ora |
+|---|---|---|---|---|
+| le 16 mappe, appena partite | 1,4-4,9 | 0,3-2,4 | 3,5-7,8 | 1,8-4,8 |
+| livello 2, assalto con 257 unita' | 7,1 | 1,9 | 10,9 | 6,9 |
+| livello 5, assalto con 229 | 7,4 | 3,2 | 11,2 | 5,3 |
+| livello 8, assalto con 286 | 7,6 | 3,5 | 11,0 | 7,0 |
+| Padus, assalto con 166 | 5,7 | 1,7 | 15,5 | 6,8 |
+
+Il caricamento a cache vuota, su una rete simulata da 50 Mbit/s e 60 ms: il
+menu da 7,2 a 5,7 s, il livello 8 da 10,6 a 8,6 s (media di due prove).
+
+- *Il passo* (world.js, alarms.js, pathing.js, fog.js, civilians.js,
+  effects.js...): i gestori di ogni evento si cercano una volta per oggetto, e
+  ogni fase scorre solo le istanze che ce l'hanno (`having`); posizioni in
+  fila in due array (`_xs`, `_ys`) per le ricerche del piu' vicino; scatole
+  tenute (`_boxOf`), vicini e puntatore dalla griglia; gli alarm spenti si
+  saltano; la ricerca dei percorsi con le tabelle delle colonne (`_flood`).
+- *Le particelle ferme dormono* (particles.js): erba, spighe e macchie sono
+  quasi tutte immobili (85.000 su Padus). Un sistema fermo conta i passi
+  arretrati e si aggiorna quando serve (`wake`, `syncAll` prima di salvare).
+- *Il disegno* (draw.js, gl.js, world.js): l'ordine di disegno si tiene da un
+  fotogramma all'altro; barre, cerchi e pannelli fuori dalla view non si
+  calcolano; poligoni senza array nuovi.
+- *La minimappa* (minimap.js) rifaceva la parte scoperta ogni 30 passi: uno
+  scatto regolare, su Padus un fotogramma da 13-20 ms ogni mezzo secondo. Ora
+  3,4; se non si e' scoperto niente valgono le corse di prima.
+- *Il caricamento* (assets.js, app.js, mountains.js, rivers.js): otto file
+  scaricati insieme invece di tre, i JSON chiesti subito con l'atlas; le celle
+  delle montagne di tutte le mappe da 7,3 a 0,4 s in tutto.
+- *Il salvataggio* (save.js): il testo si scrive una volta e non due, e i
+  percorsi dei campi si costruiscono solo per dire dov'e' un errore. Su Padus
+  (8 MB) la cattura va da circa 150 a 110 ms, e si risparmia una scrittura da
+  45. Lo scatto del salvataggio automatico resta, piu' corto.
+
+*Per chi scrive codice nuovo*: chi sposta un'istanza chiama `setPos` o
+`moved` (come gia' prima, per la griglia), altrimenti `_xs`/`_ys` e la scatola
+restano indietro; chi cambia le particelle di un sistema chiama `wake`.
+
+*Guardato e lasciato*: l'editor (0,1 ms a passo, 6 a fotogramma); le texture
+sempre tre alla volta (`CONCURRENCY`, per la memoria); la musica, come deciso.
+Il profilo del passo ora e' piatto: non c'e' piu' una funzione che pesa.
+
+*Prove:* il gioco di prima e quello nuovo affiancati, stesso seme e stessi
+comandi: stato, pixel, particelle, nebbia e salvataggi identici nelle 16 mappe
+(400-2400 passi) e negli assalti (fino a 1200). Le 90 prove nel browser della
+CI, tutte passate prima delle ultime due modifiche (salvataggio e minimappa);
+dopo, di nuovo saves, replay, soak, minimap, zoom, rivers, netfake, trophies e
+skcustom. Nuovo optim.test.mjs: le scorciatoie contro i conti per intero.
+*Da fare*: misurare su una GPU vera (F3), Firefox e Safari.
+Nella stessa versione (0.2629).
