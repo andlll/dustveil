@@ -54,6 +54,16 @@ if (part("schermaglia")) for (const room of ["sk_padus", "sk_silva", "sk_rivo", 
     const s = await page.evaluate(() => window.__game.popups.shown.length + window.__game.popups.queue.length);
     check("gli avvisi: tre insieme, il quarto aspetta", s === 4, s);
     await shot(page, "avvisi_vittoria");
+    // [§9.372] "Torna al menu", col clic: il menu principale, non la campagna
+    await page.evaluate(() => window.__game.advance(120));
+    await draw(page, 3);
+    await page.mouse.move(640, 555); await page.evaluate(() => window.__game.advance(2));
+    await page.mouse.down(); await page.evaluate(() => window.__game.advance(1));
+    await page.mouse.up(); await page.evaluate(() => { window.__game.advance(2); }).catch(() => {});
+    await page.waitForURL(/room=menu/, { timeout: 30000 });
+    await page.waitForFunction(() => window.__game && window.__game.ready && window.__game.world.room === "menu", null, { timeout: 60000 });
+    const m = await page.evaluate(() => ({ url: location.search, campagna: window.__game.g.campagna }));
+    check("dopo la schermaglia: il menu principale", m.campagna === 0 && !m.url.includes("campaign"), m);
   }
   await page.context().close();
 }

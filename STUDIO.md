@@ -20776,3 +20776,13 @@ sei trofei, e: "Le farei uscire fuori dal basso a destra".
   ricaricata, non da' niente. Le soglie (`TR`: 10 soldati, 75%, 15 minuti)
   non sono provate giocando: da tarare.
 Versione 0.2629.
+
+### 9.372 Dopo una schermaglia, il menu principale
+
+*Richiesta dell'autore* (25 dicembre 2026): "dopo una schermaglia riporta al
+menu principale". Ogni vittoria segnava la partita come della campagna
+(`victoryManager`, `g.campagna`), e "Torna al menu" apriva la mappa della
+campagna anche dopo una schermaglia. Ora no per le schermaglie, quelle sulle
+mappe dell'editor e in rete comprese; tutorial e livelli come prima.
+*Prove:* endfx.test.mjs, trophies.mjs (il clic sul pulsante), skcustom.mjs.
+Nella stessa versione (0.2629).

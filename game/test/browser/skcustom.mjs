@@ -204,7 +204,6 @@ const noTrophies = () => page.evaluate(() => {
   G.g.pop = 99; G.advance(1);
   for (const n of ["enemy_unit", "enemy_build"]) for (const e of [...w.all(n)]) { e.life = 0; w.destroy(e); }
   G.advance(40);
-  G.g.campagna = 0; // (una vittoria fa aprire il menu sulla campagna, endgame.js: qui serve il titolo)
   return { killed: before, won: w.number("victory_manager") > 0, on: G.trophies.on, got: Object.keys(G.trophies.p.got).length,
            kills: G.trophies.p.stat.kills, maps: G.trophies.p.stat.maps.length, saved: localStorage.getItem("535.trophies") };
 });
@@ -220,7 +219,7 @@ res.ricomincia = game;
 check("Ricomincia", game.room === "custom" && game.sk === "hard" && game.step < 180);
 res.trofeiNuova = await noTrophies();
 check("niente trofei: la partita nuova, vinta", none(res.trofeiNuova));
-// il menu
+// il menu (§9.372: vinta, si torna al titolo e non alla campagna)
 await page.evaluate(() => window.__game.pause.actions.menu());
 await page.waitForURL(/room=menu/, { timeout: 30000 });
 await ready();

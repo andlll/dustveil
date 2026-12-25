@@ -110,7 +110,9 @@ export function victoryManager() {
     create(i, w) {
       i.sprite_index = null;
       i.t = 0;
-      w.g.campagna = 1;
+      // il menu si riapre sulla mappa della campagna; [§9.372, richiesta
+      // dell'autore] dopo una schermaglia sul menu principale
+      w.g.campagna = isSkirmish(w.room) ? 0 : 1;
     },
     // [§9.294] la musica sfuma mentre la scena si sfoca (VICTORY.blurIn
     // passi, 60 al secondo), poi il suono della vittoria (audio.js victory:
