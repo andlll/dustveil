@@ -46,6 +46,7 @@ python3 tools/25_glifo.py <gif> <nome>   # un glifo animato (GIF) -> nuovi/sprit
 python3 tools/28_mura.py                 # mura nuove: disegni nuovi/mura/ -> nuovi/sprites/cinta_*, game/src/cintageo.js (§9.337; solo se cambiano i disegni)
 python3 tools/29_varianti.py             # mura nuove: stendardi, danni, cantieri (nuovi/mura/varianti/) -> nuovi/sprites/cinta_*_<variante> (§9.353; dopo ogni 28_mura.py, che le toglie)
 python3 tools/30_palizzata.py            # palizzata: disegni nuovi/mura/palizzata/ -> nuovi/sprites/paliz_*, game/src/palizgeo.js (§9.356; [§9.360] anche la porta di legno, nuovi/mura/palizzata/porta/ -> paliz_porta_*; solo se cambiano i disegni)
+python3 tools/31_trofei.py               # trofei: la coppa e il DV d'oro -> nuovi/sprites/ico_trofeo, logo_dv_oro, nuovi/nitide/ico_trofeo (§9.371; provvisori: solo per rifarli)
 cd game && npm install && npm run build   # bundle -> game/dist/
 python3 -m http.server 8000 --directory game
 ```
@@ -154,6 +155,7 @@ node game/test/browser/rivers.mjs                       # fiumi, strade e ponti 
 node game/test/browser/damage.mjs                       # stadi di danno di edifici nemici di pietra, mura e porte
 node game/test/browser/crumble.mjs                      # crollo di edifici e mura distrutti: discesa, rovina che compare
 node game/test/browser/colosseo.mjs                    # Colosseo: posti attorno all'ellisse, stadi, limite e grido, salvataggio (§9.369)
+node game/test/browser/trophies.mjs                    # trofei: vittoria, cucchiaio, incendi, trucchi, salvataggio, avvisi, pagina del menu (§9.371; a parti: schermaglia livelli trucchi menu)
 node game/test/browser/attackorder.mjs                  # gruppo misto mandato ad attaccare: tutti arrivano a colpire
 node game/test/browser/burn.mjs                         # edifici di legno: fiamme visibili e frecce incendiarie
 node game/test/browser/bridge.mjs                       # livello 4: i civili riparano il ponte, i soldati lo attraversano

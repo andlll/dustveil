@@ -20726,3 +20726,45 @@ suggerimento della legna (`hint_legna`) e il primo dialogo del livello 1
 inseriscono piu' (`HIDDEN_OBJECTS`); restano nelle mappe che li hanno (il
 tutorial e i livelli 1, 2, 4, 5 e 6), che si aprono e si giocano come prima.
 *Prove:* dvmap.test.mjs, edinsert.mjs. Nella stessa PR (0.2628).
+
+### 9.371 I trofei
+
+*Richiesta dell'autore* (25 dicembre 2026): "Dobbiamo inserire un sistema di
+obiettivi per "platinare" il gioco." Approvate le regole generali, i nomi di
+sei trofei, e: "Le farei uscire fuori dal basso a destra".
+
+- *L'elenco* (game/src/trophies.js `TROPHIES`, 34): il tutorial e i nove
+  livelli (bronzo), una sfida per livello, quindici fra schermaglia e
+  carriera, col platino ("tutti gli altri"). Dell'autore, uguali in tutte le
+  lingue (`own`): "Spaccamacchine" (prima vittoria contro la CPU), "Farflung"
+  (tutte e 5 le mappe), "Asasino" (100 nemici), "Piromane" (25 edifici
+  incendiati), "Alla faccia della denatalita'" (99 di popolazione; a schermo
+  con l'accento), "Mo je faccio er cucchiaio" (un castello con la catapulta,
+  le mura in mezzo). Gli altri nomi sono **provvisori**: "ci ragiono".
+- *Le regole*: niente trofei nelle mappe dell'editor, nella partita a due e in
+  rete; un trucco (V + Alt, la nebbia) li toglie a quella partita, anche
+  salvata e ricaricata, e un avviso lo dice. Le sfide si danno alla vittoria.
+- *Le scelte*: "le mura in mezzo" sono quelle del nemico, palizzata compresa,
+  sulla linea dal lancio al castello; un edificio incendiato conta una volta,
+  e non contano campi, mura e palizzate; "nessuna perdita" (segreto: nella
+  pagina e' "???") non vale nel livello 7, dove l'arciere e' solo. Un
+  salvataggio di prima dei trofei vale per i completamenti e i totali, non per
+  le sfide che non si possono sapere (`g.tr.part`).
+- *Dove stanno*: i contatori della partita in `g.tr`, salvati con lei ma fuori
+  dall'impronta della rete (`UI_GLOBALS`); trofei e totali nel browser
+  (`535.trophies`).
+- *Gli avvisi* (trophyui.js): schede dal bordo basso a destra, al piu' tre
+  insieme, col suono dell'obiettivo; quell'angolo in partita e' libero. Chi
+  esce prima di vederli li ritrova nel menu, li' sopra i cerchi.
+- *La pagina*: la coppa in basso a destra nel menu principale, accanto allo
+  schermo intero; due pagine, percentuale, conti per metallo e barre. Col
+  platino compare il DV d'oro in alto a sinistra. Coppa e DV (tools/31),
+  icone delle medaglie e suono sono provvisori.
+- *Da fare*: i trofei del livello 10, col livello.
+- *Prove*: trophies.test.mjs; trophies.mjs (le cinque mappe partono senza
+  torri ne' mura; vittoria; il sasso da fuori e da dentro le mura; incendi; la
+  vista nel livello 7; salvataggio; trucchi; i testi disegnati dentro le
+  schede nelle sei lingue a 1280 e 1920). Le 28 casse del livello 1 si
+  raggiungono tutte. Le soglie (`TR`: 10 soldati, 75%, 15 minuti) non sono
+  provate giocando: da tarare.
+Versione 0.2629.

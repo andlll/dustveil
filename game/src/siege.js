@@ -594,6 +594,7 @@ export function catapultBullet(enemySide) {
         const b = w.nearest(i.x, i.y, build);
         if (!enemySide) { b.hit = 1; b.alarm.set(2, 50); }
         b.life -= 40;
+        if (!enemySide && b.life <= 0 && b.life > -40 && w.hooks.stoneKill) w.hooks.stoneKill(b, i); // §9.371: i trofei
         if (b.visible !== false) audio.play("crollo", i.x, i.y, 1, false, true); // §9.168: il sasso sull'edificio (§9.175: anche lontano)
       }
       if (onUnit) {
@@ -650,7 +651,7 @@ const FIRE_HIT = { casa: 5, barn: 5, caserma: 5, magazzino: 5, stalla: 5, centro
 export function fireBullet() {
   const collisions = {};
   for (const [name, dmg] of Object.entries(FIRE_HIT)) {
-    collisions[name] = (i, w, other) => { other.onfire = 1; other.life -= dmg; fireFlare(w, i.x, i.y); w.destroy(i); };
+    collisions[name] = (i, w, other) => { if (w.hooks.ignited) w.hooks.ignited(other); other.onfire = 1; other.life -= dmg; fireFlare(w, i.x, i.y); w.destroy(i); };
   }
   // [§9.11] il monastero del livello 3: brucia, col suo danno (fireHit)
   collisions.monastero = (i, w, other) => { other.onfire = 1; other.life -= other.fireHit; fireFlare(w, i.x, i.y); w.destroy(i); };

@@ -23,7 +23,7 @@ import { complexOf, complexPoint, complexNear } from "./complex.js";
 import { REPOS_WAIT, shootable, firingSpot, aimArrow } from "./archery.js";
 import { garrisonWalk } from "./enemygarrison.js";
 import { lmStep } from "./lastmile.js";
-import { stealthOn, sees, ST, messengerFor, fogDensity } from "./stealth.js"; // §9.148, §9.205
+import { stealthOn, sees, spotted, ST, messengerFor, fogDensity } from "./stealth.js"; // §9.148, §9.205
 import { nearestFoe, seenFoe } from "./lvl07.js"; // §9.178: di notte le macchine non si vedono
 import { phaseOf, swingOn, swingVictim, unitRing, stepOver } from "./units.js";
 import { dcos, dhypot, dsin } from "./dmath.js"; // §9.152
@@ -459,6 +459,7 @@ function enemyAttack(i, w, T) {
     if (stealthOn(w)) {
       if (i.messenger) return true; // corre alla torre
       if (!sees(w, i, n, lim)) return false;
+      spotted(w, n); // §9.371
       i.alertUntil = w._stepNo + ST.alert; i.alertX = n.x; i.alertY = n.y; i.searching = 0;
       if (messengerFor(w, i)) return true; // solo: corre alla torre, non insegue
     }
@@ -774,6 +775,7 @@ export function enemyArcher(p) {
     if (stealthOn(w) && i.messenger) return; // §9.148: corre alla torre
     const seen = !stealthOn(w) || sees(w, i, n0, range); // §9.148
     if (seen && stealthOn(w)) {
+      spotted(w, n0); // §9.371
       i.alertUntil = w._stepNo + ST.alert; i.alertX = n0.x; i.alertY = n0.y;
       if (messengerFor(w, i)) return; // solo: corre alla torre, non tira
     }
@@ -799,6 +801,7 @@ export function enemyArcher(p) {
       const n = nearestFoe(w, i);
       if (!(w.distanceToInstance(i, n) < 600 * (1 - 0.5 * night) * k * fs && (!needStill || i.action !== 1))) return;
       if (stealthOn(w) && !sees(w, i, n, 600 * (1 - 0.5 * night) * k * fs)) return; // §9.148
+      if (stealthOn(w)) spotted(w, n); // §9.371
       if (i.warwork === 0 || i.warwork === 1) {
         if (i.action !== 1) i.alarm.set(0, 15);
         i.action = 1; i.warwork = 1; i.dirox = n.x; i.diroy = n.y;

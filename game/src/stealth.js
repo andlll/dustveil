@@ -129,6 +129,10 @@ export function sees(w, e, a, lim) {
   return angDiff(e.direction, pointDirection(e.x, e.y, a.x, a.y)) <= ST.front;
 }
 
+// [§9.371] un nemico ha visto l'arciere (i trofei: il livello 7 senza farsi
+// mai vedere); non il rumore di un colpo, che lo fa solo cercare
+export const spotted = (w, a) => { if (a.hunter && w.hooks.spotted) w.hooks.spotted(); };
+
 // `e` in allarme verso (x, y): se non sta gia' combattendo ci va a guardare
 export function alert(w, e, x, y) {
   e.alertUntil = w._stepNo + ST.alert;

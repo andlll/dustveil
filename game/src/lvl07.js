@@ -23,7 +23,7 @@
 //    porta ancora in piedi.
 import { pointDistance } from "./gm.js";
 import { dhypot } from "./dmath.js"; // §9.152
-import { ST, alert, alerted, sees, stealthStep } from "./stealth.js";
+import { ST, alert, alerted, sees, spotted, stealthStep } from "./stealth.js";
 import { orderWork } from "./civilians.js";
 import { dialogOpen } from "./hints.js";
 import { veilPalo } from "./props.js"; // §9.211
@@ -289,6 +289,7 @@ function workersStep(w, L, a) {
       continue;
     }
     if (sees(w, o, a, LV7.workerSee * (1 - 0.5 * night))) {
+      spotted(w, a); // §9.371
       // la guardia piu' vicina (non un altro lavoratore)
       let t = null, bd = LV7.workerRun;
       for (const e of w.all("enemy_unit")) {

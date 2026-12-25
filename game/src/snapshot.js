@@ -66,6 +66,7 @@ export const UI_GLOBALS = ["scaleview", "sz", "sele", "multi", "startx", "starty
                            // nessun altro aperto), non sono della partita
                            "multihint", "woodhint", "goldhint", "stonehint", "foodhint", "casahint", "firehint",
                            "attackhint", "presidiohint", "nighthint", "resourcehint", "hintata",
+                           "tr", // §9.371: i contatori dei trofei (trophies.js)
                            "objSig"]; // §9.172: le righe degli obiettivi viste da chi guarda (endgame.js)
 // [§9.154] i campi delle istanze che sono della selezione di chi guarda (il
 // selezionato, il doppio clic in corso, il gruppo di controllo)
