@@ -20741,9 +20741,11 @@ sei trofei, e: "Le farei uscire fuori dal basso a destra".
   incendiati), "Alla faccia della denatalita'" (99 di popolazione; a schermo
   con l'accento), "Mo je faccio er cucchiaio" (un castello con la catapulta,
   le mura in mezzo). Gli altri nomi sono **provvisori**: "ci ragiono".
-- *Le regole*: niente trofei nelle mappe dell'editor, nella partita a due e in
-  rete; un trucco (V + Alt, la nebbia) li toglie a quella partita, anche
-  salvata e ricaricata, e un avviso lo dice. Le sfide si danno alla vittoria.
+- *Le regole*: niente trofei (ne' uccisi e incendi nei totali) nelle mappe
+  dell'editor, anche aperte da file o ricaricate ("altrimenti i giocatori se
+  le creano apposta per vincerli"), nella partita a due e in rete; un trucco
+  (V + Alt, la nebbia) li toglie a quella partita, anche salvata e ricaricata,
+  e un avviso lo dice. Le sfide si danno alla vittoria.
 - *Le scelte*: "le mura in mezzo" sono quelle del nemico, palizzata compresa,
   sulla linea dal lancio al castello; un edificio incendiato conta una volta,
   e non contano campi, mura e palizzate; "nessuna perdita" (segreto: nella
@@ -20765,6 +20767,7 @@ sei trofei, e: "Le farei uscire fuori dal basso a destra".
   torri ne' mura; vittoria; il sasso da fuori e da dentro le mura; incendi; la
   vista nel livello 7; salvataggio; trucchi; i testi disegnati dentro le
   schede nelle sei lingue a 1280 e 1920). Le 28 casse del livello 1 si
-  raggiungono tutte. Le soglie (`TR`: 10 soldati, 75%, 15 minuti) non sono
-  provate giocando: da tarare.
+  raggiungono tutte. skcustom.mjs: una mappa dell'editor vinta, nuova o
+  ricaricata, non da' niente. Le soglie (`TR`: 10 soldati, 75%, 15 minuti)
+  non sono provate giocando: da tarare.
 Versione 0.2629.
