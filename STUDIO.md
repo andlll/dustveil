@@ -26,6 +26,8 @@ La lista di prima, ferma al 20 ottobre, resta qui sotto come storico.
   `game/test/browser/lvl10.mjs` in CI.
 - [ ] *Autore*: il livello 1 rifatto (restyling della mappa).
   *Claude* poi riconverte la mappa (`tools/24`) e ricontrolla regia e prove.
+- [ ] *Autore*: le icone del faro e del Colosseo per la minimappa (§9.374).
+  *Claude* poi le mette in `minimap.js`.
 - [ ] *Autore, da decidere*: un inizio e una fine della campagna (oggi la
   campagna parte dalla mappa e, vinto il 9, la vittoria rimanda al
   "livello dopo", `endgame.js`). Che cosa succede vinto il 10.
@@ -9349,7 +9351,8 @@ tetto di popolazione scelto, fine della tregua (global.en.hold), vittoria e
 sconfitta. Conquista: vince chi distrugge tutti gli edifici dell'altro (il
 centro distrutto non fa perdere, buildings.js; il "mulino" invisibile del
 centro non conta); Municipio: il centro; Punteggio: allo scadere il
-valore di edifici, unita' e risorse (a pari punteggio vince la CPU),
+valore di edifici, unita' e risorse (a pari punteggio vinceva la CPU; dal
+§9.374 e' pareggio),
 prima come Conquista. Gli obiettivi in alto a destra: la condizione, la
 tregua che scade, tempo e punteggi, difficolta' e stile del nemico.
 
@@ -11080,7 +11083,7 @@ giocatore e ogni edificio finito ha il suo blu).
   usano.
 - La fine (skirmish.js pvpCheck, pvpEnd): chi vince e' un dato comune
   (global.skWinner), deciso da sk_manager per conquista, municipio o
-  punteggio (a tempo; a pari vince il rosso, provvisorio); il rosso vede la
+  punteggio (a tempo; a pari vinceva il rosso, dal §9.374 e' pareggio); il rosso vede la
   vittoria e il blu la sconfitta (o il contrario), schermate cosmetiche (fx).
   Il centro distrutto e "nessuna mossa" (noMovesCheck) non decidono da soli
   nella partita a due. Dopo la fine le pagine possono differire
@@ -20468,7 +20471,7 @@ direzione).
 *Nel gioco:* oggetti `cinta_paliz_porta` (e `_fond`, il cantiere, e quelli
 nemici), di legno: si aprono per chi passa come quelle di pietra, bruciano
 (il fuoco come i pezzi di palizzata, si spegne riparando), il cantiere col
-varco chiuso e tre disegni. Proposte da confermare: costo 60 di legno (la
+varco chiuso e tre disegni. Valori confermati dall'autore (§9.374): costo 60 di legno (la
 porta di pietra 100 d'oro), vita 400 (pietra 900), cantiere 150 (pietra
 350). Si mette come quella di pietra: Y (il pulsante della porta) scorre
 anche sui pezzi di palizzata, Q su un pezzo scelto apre lo stesso modo
@@ -20726,3 +20729,252 @@ suggerimento della legna (`hint_legna`) e il primo dialogo del livello 1
 inseriscono piu' (`HIDDEN_OBJECTS`); restano nelle mappe che li hanno (il
 tutorial e i livelli 1, 2, 4, 5 e 6), che si aprono e si giocano come prima.
 *Prove:* dvmap.test.mjs, edinsert.mjs. Nella stessa PR (0.2628).
+
+### 9.371 I trofei
+
+*Richiesta dell'autore* (25 dicembre 2026): "Dobbiamo inserire un sistema di
+obiettivi per "platinare" il gioco." Approvate le regole generali, i nomi di
+sei trofei, e: "Le farei uscire fuori dal basso a destra".
+
+- *L'elenco* (game/src/trophies.js `TROPHIES`, 34): il tutorial e i nove
+  livelli (bronzo), una sfida per livello, quindici fra schermaglia e
+  carriera, col platino ("tutti gli altri"). Dell'autore, uguali in tutte le
+  lingue (`own`): "Spaccamacchine" (prima vittoria contro la CPU), "Farflung"
+  (tutte e 5 le mappe), "Asasino" (100 nemici), "Piromane" (25 edifici
+  incendiati), "Alla faccia della denatalita'" (99 di popolazione; a schermo
+  con l'accento), "Mo je faccio er cucchiaio" (un castello con la catapulta,
+  le mura in mezzo). Gli altri nomi sono **provvisori**: "ci ragiono".
+- *Le regole*: niente trofei (ne' uccisi e incendi nei totali) nelle mappe
+  dell'editor, anche aperte da file o ricaricate ("altrimenti i giocatori se
+  le creano apposta per vincerli"), nella partita a due e in rete; un trucco
+  (V + Alt, la nebbia) li toglie a quella partita, anche salvata e ricaricata,
+  e un avviso lo dice. Le sfide si danno alla vittoria.
+- *Le scelte*: "le mura in mezzo" sono quelle del nemico, palizzata compresa,
+  sulla linea dal lancio al castello; un edificio incendiato conta una volta,
+  e non contano campi, mura e palizzate; "nessuna perdita" (segreto: nella
+  pagina e' "???") non vale nel livello 7, dove l'arciere e' solo. Un
+  salvataggio di prima dei trofei vale per i completamenti e i totali, non per
+  le sfide che non si possono sapere (`g.tr.part`).
+- *Nascosti* ("mettiamo come nascosti quelli legati alla campagna finche' il
+  relativo episodio non viene sbloccato"): completamento e sfida di un livello
+  bloccato sono "???", con "Si scopre sbloccando il livello N" (`isHidden`;
+  lo sblocco della campagna, `g.unlock`). Finche' `UNLOCK_ALL` (progress.js,
+  §9.53) apre tutti i livelli per le prove, non se ne nasconde nessuno.
+- *Dove stanno*: i contatori della partita in `g.tr`, salvati con lei ma fuori
+  dall'impronta della rete (`UI_GLOBALS`); trofei e totali nel browser
+  (`535.trophies`).
+- *Gli avvisi* (trophyui.js): schede dal bordo basso a destra, al piu' tre
+  insieme, col suono dell'obiettivo; quell'angolo in partita e' libero. Chi
+  esce prima di vederli li ritrova nel menu, li' sopra i cerchi.
+- *La pagina*: la coppa in basso a destra nel menu principale, accanto allo
+  schermo intero; due pagine, percentuale, conti per metallo e barre. Col
+  platino compare il DV d'oro in alto a sinistra. Coppa e DV (tools/31),
+  icone delle medaglie e suono sono provvisori.
+- *Da fare*: i trofei del livello 10, col livello.
+- *Prove*: trophies.test.mjs; trophies.mjs (le cinque mappe partono senza
+  torri ne' mura; vittoria; il sasso da fuori e da dentro le mura; incendi; la
+  vista nel livello 7; salvataggio; trucchi; i testi disegnati dentro le
+  schede nelle sei lingue a 1280 e 1920). Le 28 casse del livello 1 si
+  raggiungono tutte. skcustom.mjs: una mappa dell'editor vinta, nuova o
+  ricaricata, non da' niente. Le soglie (`TR`: 10 soldati, 75%, 15 minuti)
+  non sono provate giocando: da tarare.
+Versione 0.2629.
+
+### 9.372 Dopo una schermaglia, il menu principale
+
+*Richiesta dell'autore* (25 dicembre 2026): "dopo una schermaglia riporta al
+menu principale". Ogni vittoria segnava la partita come della campagna
+(`victoryManager`, `g.campagna`), e "Torna al menu" apriva la mappa della
+campagna anche dopo una schermaglia. Ora no per le schermaglie, quelle sulle
+mappe dell'editor e in rete comprese; tutorial e livelli come prima.
+*Prove:* endfx.test.mjs, trophies.mjs (il clic sul pulsante), skcustom.mjs.
+Nella stessa versione (0.2629).
+
+### 9.373 Ottimizzazione di tutto il gioco
+
+*Richiesta dell'autore* (25 dicembre 2026): "fatti un giro per tutto il
+codice del gioco e vediamo se possiamo ottimizzarlo". Regola del lavoro: non
+cambia niente di quello che si vede e si gioca; si misura, si cambia, si
+confronta col gioco di prima.
+
+*Misure* (nel container, il gioco di prima e quello nuovo in coppia sulla
+stessa macchina; mediana in ms; il disegno e' la parte JS, **senza la GPU**):
+
+| | passo prima | passo ora | disegno prima | disegno ora |
+|---|---|---|---|---|
+| le 16 mappe, appena partite | 1,4-4,9 | 0,3-2,4 | 3,5-7,8 | 1,8-4,8 |
+| livello 2, assalto con 257 unita' | 7,1 | 1,9 | 10,9 | 6,9 |
+| livello 5, assalto con 229 | 7,4 | 3,2 | 11,2 | 5,3 |
+| livello 8, assalto con 286 | 7,6 | 3,5 | 11,0 | 7,0 |
+| Padus, assalto con 166 | 5,7 | 1,7 | 15,5 | 6,8 |
+
+Il caricamento a cache vuota, su una rete simulata da 50 Mbit/s e 60 ms: il
+menu da 7,2 a 5,7 s, il livello 8 da 10,6 a 8,6 s (media di due prove).
+
+- *Il passo* (world.js, alarms.js, pathing.js, fog.js, civilians.js,
+  effects.js...): i gestori di ogni evento si cercano una volta per oggetto, e
+  ogni fase scorre solo le istanze che ce l'hanno (`having`); posizioni in
+  fila in due array (`_xs`, `_ys`) per le ricerche del piu' vicino; scatole
+  tenute (`_boxOf`), vicini e puntatore dalla griglia; gli alarm spenti si
+  saltano; la ricerca dei percorsi con le tabelle delle colonne (`_flood`).
+- *Le particelle ferme dormono* (particles.js): erba, spighe e macchie sono
+  quasi tutte immobili (85.000 su Padus). Un sistema fermo conta i passi
+  arretrati e si aggiorna quando serve (`wake`, `syncAll` prima di salvare).
+- *Il disegno* (draw.js, gl.js, world.js): l'ordine di disegno si tiene da un
+  fotogramma all'altro; barre, cerchi e pannelli fuori dalla view non si
+  calcolano; poligoni senza array nuovi.
+- *La minimappa* (minimap.js) rifaceva la parte scoperta ogni 30 passi: uno
+  scatto regolare, su Padus un fotogramma da 13-20 ms ogni mezzo secondo. Ora
+  3,4; se non si e' scoperto niente valgono le corse di prima.
+- *Il caricamento* (assets.js, app.js, mountains.js, rivers.js): otto file
+  scaricati insieme invece di tre, i JSON chiesti subito con l'atlas; le celle
+  delle montagne di tutte le mappe da 7,3 a 0,4 s in tutto.
+- *Il salvataggio* (save.js): il testo si scrive una volta e non due, e i
+  percorsi dei campi si costruiscono solo per dire dov'e' un errore. Su Padus
+  (8 MB) la cattura va da circa 150 a 110 ms, e si risparmia una scrittura da
+  45. Lo scatto del salvataggio automatico resta, piu' corto.
+
+*Per chi scrive codice nuovo*: chi sposta un'istanza chiama `setPos` o
+`moved` (come gia' prima, per la griglia), altrimenti `_xs`/`_ys` e la scatola
+restano indietro; chi cambia le particelle di un sistema chiama `wake`.
+
+*Guardato e lasciato*: l'editor (0,1 ms a passo, 6 a fotogramma); le texture
+sempre tre alla volta (`CONCURRENCY`, per la memoria); la musica, come deciso.
+Il profilo del passo ora e' piatto: non c'e' piu' una funzione che pesa.
+
+*Prove:* il gioco di prima e quello nuovo affiancati, stesso seme e stessi
+comandi: stato, pixel, particelle, nebbia e salvataggi identici nelle 16 mappe
+(400-2400 passi) e negli assalti (fino a 1200). Le 90 prove nel browser della
+CI, tutte passate prima delle ultime due modifiche (salvataggio e minimappa);
+dopo, di nuovo saves, replay, soak, minimap, zoom, rivers, netfake, trophies e
+skcustom. Nuovo optim.test.mjs: le scorciatoie contro i conti per intero.
+*Da fare*: misurare su una GPU vera (F3), Firefox e Safari.
+Nella stessa versione (0.2629).
+
+### 9.374 Il pareggio, e le piccole decisioni
+
+*Richiesta dell'autore* (26 dicembre 2026), sulle cose rimaste da decidere:
+"porta di legno ok, nel pareggio deve comparire una scritta dedicata, crollo
+in che senso non vale per il monastero? [...] Ok che non valga per casse e
+campi. Icona del faro e del colosseo: te le carico appena disponibile".
+
+- *Il pareggio*: una schermaglia a punteggio che scade coi punteggi uguali
+  mostra "PAREGGIO" e sotto "N punti" (sei lingue; l'autore: "basta scrivere
+  620 punti senza il resto"), nella partita a due a tutti e due i giocatori. Prima nella partita a due vinceva
+  il rosso (provvisorio) e contro la CPU si perdeva: vale adesso per
+  entrambe. Il velo e i pulsanti sono quelli della sconfitta, senza il glifo,
+  il fuoco e il suono (la musica sfuma e basta). Non e' una vittoria: niente
+  trofei. (`skLost` "draw", `skWinner` 3; skirmish.js, endgame.js.)
+- *La porta di legno*: confermati 60 di legno, vita 400, cantiere 150.
+- *Il crollo*: casse e campi restano fuori, deciso. Il monastero (quello del
+  livello 3) non ne ha bisogno: non viene mai distrutto. Il livello si perde
+  quando scende sotto meta' della vita, ancora in piedi; quello che si mette
+  dall'editor (`monastero_corpo`) e' solo un ostacolo, senza vita.
+- *Icone nella minimappa*: le manda l'autore. Il faro oggi non ne ha; il
+  Colosseo usa quella delle rovine.
+
+*Prove:* pareggio.test.mjs; pareggio.mjs (nuova, in CI: contro la CPU e a due
+dalle due parti, i testi dentro lo schermo, "Torna al menu"); pvp, netfake,
+trophies (schermaglia). Nella stessa versione (0.2629).
+
+### 9.375 Cinque mappe nuove per la schermaglia; laghi e pennello dell'acqua
+
+*Richiesta dell'autore* (26 dicembre 2026): "aggiungiamo al gioco altre
+cinque mappe per la schermaglia che devi creare tu, concordiamo prima i nomi e
+come sono fatte, in modo da garantire piu' varieta' possibile, ambientazione
+sempre Italia dell'alto medioevo". Poi: "Nomi e disegni ok, Farflung a 10,
+nebbia uguale per tutti", "per l'acqua potremmo inserirla oltre che nella
+polilinea anche tra i pennelli?", "per le statue: nella schermaglia facciamole
+solo estetiche".
+
+| mappa | misure | com'e' |
+|---|---|---|
+| Salento | 5000 x 9000 | fra due mari, un fronte solo; poco legno, il bosco grande in mezzo; un faro per parte |
+| Comacina | 8000 x 8000 | l'isola nel lago (oro e rovine) con due ponti; attorno la strada lunga |
+| Paludi Pontine | 7000 x 7000 | la via Appia dritta fra 130 stagni, banchi di nebbia |
+| Val di Susa | 10000 x 5000 | le Chiuse: un muro di pietra con la porta per parte, e un sentiero che lo aggira |
+| Sannio | 4500 x 4500 | piccola, colline verdi, si combatte presto |
+
+- *Come sono fatte*: `.dvmap` come le altre, si aprono e si modificano con
+  l'editor (che le offre anche fra i modelli: dieci righe piu' basse nella
+  finestra "Apri mappa"). Simmetriche per rotazione, con le stesse risorse per
+  le due parti. Nomi e descrizioni nelle sei lingue.
+- *I laghi* (rivers.js, mapfile.js): un fiume che finisce sul suo primo punto
+  e' un anello d'acqua con l'isola dentro; con `fill: true` e' tutta acqua.
+  Nell'editor il primo si fa con la polilinea (l'ultimo clic sul primo punto),
+  il secondo col pennello, scheda "Acqua": una pennellata, uno specchio
+  d'acqua; via gli alberi sotto, un ponte dove passa una strada; il destro lo
+  toglie, col suo ponte; vale la simmetria.
+- *Le mura gia' sulla mappa* (cinta.js): prendono il colore di chi parte da
+  quella parte, anche scambiando le partenze. Non contano come mura costruite
+  dal giocatore (`given`): il trofeo delle citta' aperte li' si vince.
+- *La nebbia dei banchi*: nella schermaglia dimezza la vista di tutti, dentro
+  il banco (il giocatore, la CPU, i due avversari online): una regola sola
+  (stealth.js `fogBoth`). La campagna, col livello 7, non cambia.
+- *Le statue*: nella schermaglia non si accendono, non curano e non aprono la
+  vista. Vale per tutte e dieci le mappe.
+- *La CPU e le mura*: l'edificio piu' vicino poteva essere una torretta delle
+  Chiuse, e i soldati non partivano mai. Adesso il bersaglio e' l'edificio vero
+  piu' vicino a cui si arriva a piedi (economy.js `attackTarget`).
+- *Farflung*: una vittoria su ognuna delle dieci mappe.
+
+### 9.376 La CPU usa le macchine d'assedio
+
+*Richiesta dell'autore* (26 dicembre 2026): "in che senso la CPU non usa
+macchine d'assedio in schermaglia? Facciamo in modo che le usi". Arieti e
+catapulte blu c'erano solo nella campagna, messi dalle regie dei livelli.
+
+- *Le regole sono quelle del giocatore* (siegecpu.js): si fanno nel castello,
+  una alla volta, stesso costo, stesso tempo, 3 di popolazione. Un ariete, poi
+  una catapulta, e cosi' via.
+- *Quante insieme*: facile 1, normale 2, difficile 3, truccata 4; una in piu'
+  lo stile aggressivo, nessuna quello statico. Il predone fa il castello solo
+  contro chi si chiude dentro le mura.
+- *L'attacco*: vanno a meta' della velocita' dei soldati, quindi partono
+  prima, di quanto serve per arrivare insieme. Mirano all'edificio piu' vicino
+  a cui arrivano; se le mura chiudono tutto, al pezzo di mura piu' vicino, e
+  aperta la breccia agli edifici.
+- *Contro chi si chiude*: la CPU mette il castello davanti a tutto e
+  l'ondata aspetta una macchina, al piu' 5 minuti. Prima i soldati restavano
+  fuori dalle mura senza fare niente.
+- *La pietra*: col castello in fondo all'ordine e uno o due lavoratori alla
+  cava, in mezz'ora la CPU non ci arrivava, con migliaia di legno fermi. Ora
+  il castello viene prima della chiesa e, quando la pietra manca, fino a quattro
+  lavoratori su dieci passano alla cava (economy.js `quarry`), anche lontana,
+  con un deposito in piu'. Si vede anche nelle mura e nelle torri: la CPU le
+  finisce prima, ma solo se le altre scorte passano 600. A Normale il castello
+  arriva fra il 12' e il 15'.
+- *Dove non passano*: se fra le due basi non c'e' una strada per loro, la CPU
+  non ne fa. Era cosi' a Padus e Rivoaltus, per i ponti: vedi §9.377.
+
+*Prove* (§9.375 e §9.376): lakes.test.mjs e siegecpu.test.mjs; edwater.mjs e
+cpusiege.mjs (nuove, in CI: la breccia, il salvataggio a meta' assedio); le 89
+prove della CI, tutte passate (una, meadows.mjs, alla seconda: un filo d'erba
+a caso sul bordo di una montagna, gia' cosi' prima). Contro un giocatore fermo,
+a Normale, la CPU vince in 10-12 minuti su tutte e cinque le mappe nuove.
+*Da provare a mano*: la difficolta', adesso che la CPU assedia. Nella stessa
+versione (0.2629).
+
+### 9.377 Le macchine d'assedio passano sui ponti
+
+*Richiesta dell'autore* (26 dicembre 2026): "si rischia che se un giocatore si
+barrica dietro a mura di pietra o castelli vicino al ponte la mappa diventi
+impossibile". Misurato prima di cambiare: a Padus, col giocatore in un anello
+di pietra, in 8 minuti 19 soldati fermi davanti alle mura e nessun danno.
+Poi: "si' falle passare".
+
+- *Perche' non passavano*: una macchina tiene una cella libera attorno a se'
+  (`SIEGE_CLEAR`), e quei ponti sono larghi quanto lei. Nel disegno ci sta, fra
+  le due ringhiere.
+- *Adesso*, nella schermaglia: sul piano dei ponti modulari e per due celle
+  attorno, l'acqua e le ringhiere non stringono piu' (pathing.js `deckArea`).
+  Mura, torri ed edifici si': il ponte si puo' ancora sbarrare, e chi ci
+  arriva deve batterli. Vale per la CPU, per il giocatore, per la partita a due
+  e per le mappe dell'editor.
+- *La campagna no*: resta com'era, col ponte del livello 4 (§9.41).
+
+*Prove*: siegecpu.test.mjs (Padus: con le macchine si passa nella schermaglia,
+nella campagna no; fuori dai ponti la griglia e' identica); cpusiege.mjs, parte
+"ponti" (Padus: ponte, breccia, centro; tre macchine del giocatore insieme).
+A mano: due gruppi che si incrociano sullo stesso ponte si danno il cambio in
+una decina di secondi. Nella stessa versione (0.2629).

@@ -20,7 +20,7 @@
 import { Alarms } from "./alarms.js";
 import { drawSprite, drawSway, spriteBounds, setSpriteRemap } from "./sprites.js";
 import { lengthdirX, lengthdirY, pointDirection } from "./gm.js";
-import { dcos, dhypot, dsin, sq } from "./dmath.js"; // §9.152
+import { dcos, dhypot, dsin } from "./dmath.js"; // §9.152
 import { simRandom, vrand } from "./rng.js"; // §9.152
 import { unitFam } from "./multiplayer.js"; // §9.155
 import { mountainCells, mountainAt } from "./mountains.js"; // §9.214
@@ -47,6 +47,7 @@ const CELL = 128;
 export const FADE = 30;
 // [§6.3 N2] scatole di distanceToInstance, riusate
 const DIST_A = [0, 0, 0, 0], DIST_B = [0, 0, 0, 0];
+const OVER_A = [0, 0, 0, 0], OVER_B = [0, 0, 0, 0], MOVE_BB = [0, 0, 0, 0]; // §9.373: di overlap e pointIn, e di moved
 // [§6.3 N3] istanze "seguite" dai certificati di lontananza: alleati,
 // nemici, risorse ed elementi naturali (non proiettili, effetti, pulsanti)
 const RETRY = 8; // passi fra un tentativo di certificato fallito e il successivo
@@ -55,6 +56,8 @@ function isTracked(inst) {
   if (inst._trk === undefined) inst._trk = TRACKED.some((n) => inst.object === n || inst.parents.includes(n));
   return inst._trk;
 }
+// l'ordine di disegno (sorted)
+const byDepth = (a, b) => b.depth - a.depth || a.id - b.id;
 // intervalli di una riga di maschera (overlap, pointIn): coppie inizio/fine
 const SPANS_A = new Float64Array(512), SPANS_B = new Float64Array(512);
 
@@ -72,6 +75,24 @@ export class World {
     // risultati); le istanze distrutte si tolgono a fine passo.
     this.byName = new Map();
     this.behaviours = {};
+    // [§9.373, ottimizzazione] il gestore di ogni evento per oggetto
+    // (handler), le istanze che hanno un certo evento (having), quelle morte
+    // in questo passo (_compact), l'ultimo ordine di disegno (sorted)
+    this._handlers = new Map();
+    this._having = new Map();
+    this._burning = null; // §9.373: gli edifici accesi (effects.js, fireNoise)
+    this._dead = [];
+    this._order = null;
+    this._born = [];
+    // [§9.373] le posizioni delle istanze vive in due array di numeri, al
+    // posto _slot dell'istanza (nearest le scorre senza toccare gli oggetti;
+    // NaN: morta); per nome, i posti delle istanze della lista (_near)
+    this._xs = new Float64Array(1024);
+    this._ys = new Float64Array(1024);
+    this._slots = 0;
+    this._freeSlots = [];
+    this._near = new Map();
+    this._overNow = null; // chi ha il puntatore sopra (_mouseEvents)
     this.nextId = 100001;
     // [§9.152] gli id delle istanze cosmetiche (opts.fx: i mattoni di un
     // crollo, che nascono solo se il crollo e' sullo schermo): negativi e a
@@ -135,11 +156,26 @@ export class World {
 
   register(name, behaviour) {
     this.behaviours[name] = behaviour;
+    this.behavioursChanged();
+  }
+  // i comportamenti sono cambiati: via tutto quello che se ne ricorda
+  behavioursChanged() {
     this._collMaps = null;
+    this._handlers.clear();
+    this._having.clear();
+    this._overNow = null;
   }
 
   // Gestore di un evento per l'istanza, risalendo i parent.
+  // [§9.373] cercato una volta per oggetto ed evento (register lo azzera):
+  // si chiede per ogni istanza, piu' volte a passo e a fotogramma
   handler(inst, ev) {
+    let t = this._handlers.get(inst.object);
+    if (!t) this._handlers.set(inst.object, (t = Object.create(null)));
+    const h = t[ev];
+    return h !== undefined ? h : (t[ev] = this._findHandler(inst, ev));
+  }
+  _findHandler(inst, ev) {
     let b = this.behaviours[inst.object];
     if (b && b[ev]) return b[ev];
     for (const p of inst.parents) {
@@ -147,6 +183,29 @@ export class World {
       if (b && b[ev]) return b[ev];
     }
     return null;
+  }
+
+  // [§9.373] Le istanze con un gestore di `ev`, in ordine di creazione (come
+  // this.instances): un evento che hanno in pochi non scorre migliaia di
+  // alberi. L'elenco cresce con le istanze nuove (_alloc) e perde le morte a
+  // fine passo (_compact): dentro il passo ci sono anche loro, chi lo scorre
+  // guarda alive; chi non deve vedere le nate mentre scorre si ferma alla
+  // lunghezza di partenza.
+  having(ev) {
+    let l = this._having.get(ev);
+    if (!l) this._having.set(ev, (l = this.instances.filter((i) => this._has(i, ev))));
+    return l;
+  }
+  _has(inst, ev) {
+    if (ev === "collisions") return !!this._collisionMap(inst);
+    if (ev === "mouseOver") return !!(this.handler(inst, "mouseEnter") || this.handler(inst, "mouseLeave"));
+    if (ev === "mouseOverFree") return this._has(inst, "mouseOver") && !this._gridHover(inst); // (_mouseEvents)
+    return !!this.handler(inst, ev);
+  }
+  // l'evento `ev` a chi lo ha, vivo all'inizio (le nate nel frattempo no)
+  _fireAll(ev) {
+    const l = this.having(ev);
+    for (let k = 0, n = l.length; k < n; k++) if (l[k].alive) this.fire(l[k], ev);
   }
 
   fire(inst, ev, ...args) {
@@ -247,7 +306,7 @@ export class World {
   // correzioni che anticipano un'assegnazione fatta dopo nell'originale).
   create(object, x, y, opts = {}) {
     const inst = this._alloc(object, x, y, opts);
-    if (inst.ui && this._foreignUi()) { inst.alive = false; this._unindex(inst); return inst; } // §9.163
+    if (inst.ui && this._foreignUi()) { this._kill(inst); return inst; } // §9.163
     if (opts.init) { opts.init(inst); this.moved(inst); }
     this.fire(inst, "create");
     return inst;
@@ -274,9 +333,11 @@ export class World {
       visible: o.visible || (!!o.reveal && !this.behaviours[object]), solid: o.solid, persistentDraw: o.draw,
       direction: 0, speed: 0,
       alarm: new Alarms(12),
-      cells: null,
+      cells: null, _slot: -1,
     };
     this.instances.push(inst);
+    this._born.push(inst);
+    for (const [ev, l] of this._having) if (this._has(inst, ev)) l.push(inst); // §9.373
     this._ver++;
     if (isTracked(inst)) this._epoch++;
     for (const n of indexNames(inst)) {
@@ -298,25 +359,49 @@ export class World {
   }
 
   // a fine passo: via le istanze distrutte dalle liste dell'indice
+  // ([§9.373] solo da quelle dove ce n'e' una, §9.154: indexNames)
   _compact() {
-    for (const [n, l] of this.byName) {
-      if (l.some((i) => !i.alive)) this.byName.set(n, l.filter((i) => i.alive));
+    if (!this._dead.length) return;
+    const names = new Set(), dead = this._dead;
+    for (const i of dead) {
+      for (const n of indexNames(i)) names.add(n);
+      if (i._slot >= 0) { this._freeSlots.push(i._slot); i._slot = -1; }
     }
+    this._dead = [];
+    if (this._born.length) this._born = this._born.filter((i) => i.alive); // (se non si disegna mai)
+    for (const n of names) {
+      const l = this.byName.get(n);
+      if (l) this.byName.set(n, l.filter((i) => i.alive));
+    }
+    for (const [ev, l] of this._having) if (dead.some((i) => this._has(i, ev))) this._having.set(ev, l.filter((i) => i.alive));
+  }
+
+  // l'istanza muore: fuori dalle ricerche subito, dagli elenchi a fine passo
+  _kill(inst) {
+    inst.alive = false;
+    this._dead.push(inst);
+    if (inst._slot >= 0) this._xs[inst._slot] = NaN;
+    this._unindex(inst);
   }
 
   destroy(inst) {
     if (!inst.alive || (inst.ui && this._foreignUi())) return; // §9.163
     this.fire(inst, "destroy");
     if (this.hooks.destroyed) this.hooks.destroyed(inst); // §9.170 (app.js: il crollo degli edifici)
-    inst.alive = false;
+    this._kill(inst);
     this._ver++;
-    this._unindex(inst);
   }
 
   // Dopo un ripristino (snapshot.js): niente risposte ricordate valgono piu'.
   invalidateQueries() {
     this._ver++;
     this._epoch++;
+    this._having.clear(); // §9.373
+    this._dead = [];
+    this._order = null;
+    this._born = [];
+    this._overNow = null;
+    this._burning = null;
   }
 
   is(inst, name) {
@@ -356,15 +441,58 @@ export class World {
   nearest(x, y, name) {
     const m = this._nmemo.get(name);
     if (m && m.ver === this._ver && m.x === x && m.y === y) return m.res;
-    let best = null, bd = Infinity;
-    for (const i of this._list(name)) {
-      if (!i.alive) continue;
-      const d = sq(i.x - x) + sq(i.y - y);
-      if (d < bd) { bd = d; best = i; }
+    // [§9.373] le distanze sulle posizioni in fila (_xs, _ys): la prima piu'
+    // vicina nell'ordine della lista, come prima
+    const list = this.byName.get(name);
+    let best = null;
+    if (list) {
+      let s = this._near.get(name);
+      if (!s || s.list !== list || s.n < list.length) s = this._nearSlots(name, list, s);
+      const xs = this._xs, ys = this._ys, slots = s.slots;
+      let bd = Infinity, bk = -1;
+      for (let k = 0, n = s.n; k < n; k++) {
+        const q = slots[k], dx = xs[q] - x, dy = ys[q] - y, d = dx * dx + dy * dy;
+        if (d < bd) { bd = d; bk = k; }
+      }
+      if (bk >= 0) best = list[bk];
     }
     if (m) { m.ver = this._ver; m.x = x; m.y = y; m.res = best; }
     else this._nmemo.set(name, { ver: this._ver, x, y, res: best });
     return best;
+  }
+
+  // [§9.373] le istanze vive di `name` con l'origine dentro il rettangolo
+  // (bordi esclusi), nell'ordine della lista, in un array nuovo
+  inRect(name, x0, y0, x1, y1) {
+    const out = [], list = this.byName.get(name);
+    if (!list) return out;
+    let s = this._near.get(name);
+    if (!s || s.list !== list || s.n < list.length) s = this._nearSlots(name, list, s);
+    const xs = this._xs, ys = this._ys, slots = s.slots;
+    for (let k = 0, n = s.n; k < n; k++) {
+      const q = slots[k], x = xs[q], y = ys[q];
+      if (x > x0 && x < x1 && y > y0 && y < y1) out.push(list[k]);
+    }
+    return out;
+  }
+
+  // i posti (_slot) delle istanze di una lista: rifatti se la lista e' un'altra
+  // (_compact), se no si aggiungono le nate dopo
+  _nearSlots(name, list, s) {
+    if (!s || s.list !== list) this._near.set(name, (s = { list, n: 0, slots: s && s.slots.length >= list.length ? s.slots : new Int32Array(list.length + 32) }));
+    if (s.slots.length < list.length) { const a = new Int32Array(list.length * 2); a.set(s.slots); s.slots = a; }
+    for (; s.n < list.length; s.n++) s.slots[s.n] = this._slotOf(list[s.n]);
+    return s;
+  }
+  _slotOf(inst) {
+    if (inst._slot >= 0) return inst._slot;
+    if (!this._freeSlots.length && this._slots === this._xs.length) {
+      for (const k of ["_xs", "_ys"]) { const a = new Float64Array(this._slots * 2); a.set(this[k]); this[k] = a; }
+    }
+    const s = inst._slot = this._freeSlots.length ? this._freeSlots.pop() : this._slots++;
+    this._xs[s] = inst.alive ? inst.x : NaN;
+    this._ys[s] = inst.y;
+    return s;
   }
 
   // [§6.4, richiesta dell'autore] Gli edifici fermano le frecce degli arcieri:
@@ -459,6 +587,26 @@ export class World {
     return hit;
   }
 
+  // [§9.373] nearWithin(inst, n, r) e' "no" per certo per tutti i `names`: un
+  // confronto solo (le migliaia di alberi non ancora visti lo chiedono a ogni
+  // passo). Vale finche' valgono tutti i certificati (nearWithin li fa); un
+  // millesimo di px di margine per gli arrotondamenti. false: non si sa,
+  // tocca a nearWithin.
+  farFromAll(inst, names, r) {
+    const cs = inst._far;
+    if (!cs) return false;
+    const t = this._travel + this._stepMax, q = cs.quiet;
+    if (q && q.epoch === this._epoch && q.r === r && t < q.until) return true;
+    let until = Infinity;
+    for (const n of names) {
+      const c = cs[n];
+      if (!c || !c.margin || c.epoch !== this._epoch || r > c.rmax) return false;
+      until = Math.min(until, c.travel + c.margin / 3 - 0.001);
+    }
+    cs.quiet = { epoch: this._epoch, until, r };
+    return t < until;
+  }
+
   // "girati verso il bersaglio quando attacchi" [C, blocco sprite di
   // guerriero/picchiere/cavaliere; tools/08_anim.py]: alleati col versore
   // (il piu' vicino al punto 30 px davanti), nemici col piu' vicino.
@@ -512,6 +660,14 @@ export class World {
     }
     out[0] = x0; out[1] = y0; out[2] = x1; out[3] = y1;
     return true;
+  }
+
+  // [§9.373] la scatola di inst dov'e' adesso: quella tenuta da moved() se la
+  // maschera e' fissa e l'istanza e' seguita (isTracked), se no calcolata in
+  // `out`; null senza maschera. Da leggere e basta, e subito.
+  _boxOf(inst, out) {
+    if (inst._bb && inst.mask_index) return inst._bb;
+    return this._bboxInto(inst, inst.x, inst.y, out) ? out : null;
   }
 
   // Intervalli pieni della maschera di inst (posta in ix, iy) sulla riga y
@@ -600,7 +756,7 @@ export class World {
 
   // Le due maschere si toccano? a e b nelle posizioni (ax, ay), (b.x, b.y).
   overlap(a, ax, ay, b) {
-    const ba = this.bbox(a, ax, ay), bb = this.bbox(b);
+    const ba = this._bboxInto(a, ax, ay, OVER_A) ? OVER_A : null, bb = ba && this._boxOf(b, OVER_B); // §9.373: senza array nuovi
     if (!ba || !bb) return false;
     const x0 = Math.max(ba[0], bb[0]), x1 = Math.min(ba[2], bb[2]);
     const y0 = Math.max(ba[1], bb[1]), y1 = Math.min(ba[3], bb[3]);
@@ -617,7 +773,7 @@ export class World {
   }
 
   pointIn(inst, px, py) {
-    const bb = this.bbox(inst);
+    const bb = this._boxOf(inst, OVER_A);
     if (!bb || px < bb[0] || px >= bb[2] || py < bb[1] || py >= bb[3]) return false;
     const n = this._spans(inst, inst.x, inst.y, bb, Math.floor(py), px, px + 1, SPANS_A);
     for (let i = 0; i < n; i += 2) if (SPANS_A[i] <= px && px < SPANS_A[i + 1]) return true;
@@ -645,11 +801,12 @@ export class World {
 
   // Da chiamare dopo ogni cambio di x, y, sprite o maschera.
   moved(inst) {
-    this._unindex(inst);
     this._ver++;
-    if (!inst.alive) return;
-    const bb = this.bbox(inst);
-    if (!bb) return;
+    if (!inst.alive) { this._unindex(inst); return; }
+    const s = this._slotOf(inst); // §9.373
+    this._xs[s] = inst.x; this._ys[s] = inst.y;
+    const bb = this._bboxInto(inst, inst.x, inst.y, MOVE_BB) ? MOVE_BB : null;
+    if (!bb) { this._unindex(inst); if (inst._bb) { inst._bb = null; this._epoch++; } return; }
     if (isTracked(inst)) {
       // [§6.3 N3] di quanto si sono spostati i lati della scatola in questo
       // passo (somma delle mosse dell'istanza; il massimo fra le istanze)
@@ -662,6 +819,16 @@ export class World {
         p[0] = bb[0]; p[1] = bb[1]; p[2] = bb[2]; p[3] = bb[3];
       } else inst._bb = [bb[0], bb[1], bb[2], bb[3]];
     }
+    // [§9.373] quasi sempre le celle sono quelle di prima (basta guardare la
+    // prima e l'ultima): resta solo da rimettersi in fondo a ognuna (l'ordine
+    // delle ricerche e' quello di chi si e' mosso per ultimo)
+    const old = inst.cells;
+    if (old && old[0] === Math.floor(bb[1] / CELL) * 65536 + Math.floor(bb[0] / CELL)
+        && old[old.length - 1] === Math.floor(bb[3] / CELL) * 65536 + Math.floor(bb[2] / CELL)) {
+      for (let k = 0; k < old.length; k++) { const s = this.grid.get(old[k]); s.delete(inst); s.add(inst); }
+      return;
+    }
+    this._unindex(inst);
     inst.cells = this._cellsOf(bb);
     for (const k of inst.cells) {
       let s = this.grid.get(k);
@@ -786,12 +953,12 @@ export class World {
   // distance_to_object: distanza fra i bbox (0 se si toccano) dall'istanza
   // di `name` piu' vicina [I].
   distanceToObject(inst, name) {
-    const a = this.bbox(inst);
+    const a = this._boxOf(inst, DIST_A); // §9.373
     if (!a) return Infinity;
     let best = Infinity;
     for (const o of this._list(name)) {
       if (o === inst || !o.alive) continue;
-      const b = this.bbox(o);
+      const b = this._boxOf(o, DIST_B);
       if (!b) continue;
       const dx = Math.max(0, b[0] - a[2], a[0] - b[2]);
       const dy = Math.max(0, b[1] - a[3], a[1] - b[3]);
@@ -802,8 +969,8 @@ export class World {
   }
 
   distanceToInstance(inst, o) {
-    const a = DIST_A, b = DIST_B;
-    if (!this._bboxInto(inst, inst.x, inst.y, a) || !o || !this._bboxInto(o, o.x, o.y, b)) return Infinity;
+    const a = this._boxOf(inst, DIST_A), b = a && o ? this._boxOf(o, DIST_B) : null; // §9.373
+    if (!b) return Infinity;
     return dhypot(Math.max(0, b[0] - a[2], a[0] - b[2]), Math.max(0, b[1] - a[3], a[1] - b[3]));
   }
 
@@ -811,9 +978,15 @@ export class World {
 
   step(input, mouseX, mouseY) {
     this.mouse = { x: mouseX, y: mouseY };
-    const live = () => this.instances.filter((i) => i.alive);
-    for (const i of live()) this.fire(i, "stepBegin");
-    for (const i of live()) i.alarm.tick((n) => this.fire(i, "alarm" + n));
+    // [§9.373] ogni fase vale per le istanze vive al suo inizio: `n` e'
+    // quante ce n'erano (le nuove si aggiungono in fondo, le morte restano
+    // fino a fine passo). Prima ogni fase si faceva l'elenco delle vive, sei
+    // volte a passo, e chiedeva a tutte un evento che hanno in pochi.
+    this._fireAll("stepBegin");
+    for (let k = 0, l = this.instances, n = l.length; k < n; k++) {
+      const i = l[k];
+      if (i.alive && !i.alarm.idle) i.alarm.tick((a) => this.fire(i, "alarm" + a));
+    }
     // [§9.154] i comandi di questo passo (le azioni dei giocatori): dove
     // nell'originale giravano tastiera e mouse, dopo Begin Step e allarmi (in
     // testa al passo, prima degli allarmi, le unita' si fermavano accanto al
@@ -824,13 +997,17 @@ export class World {
     // manager e' la prima istanza [C]: il suo Step (pulsanti di costruzione)
     // gira prima di quello delle altre (app.js, hooks.step).
     if (this.hooks.step) this.hooks.step();
-    for (const i of live()) {
+    for (let k = 0, l = this.instances, n = l.length; k < n; k++) {
+      const i = l[k];
+      if (!i.alive) continue;
       i.xprevious = i.x;
       i.yprevious = i.y;
       this.fire(i, "step");
     }
     // moto automatico da speed/direction, applicato dopo Step [I]
-    for (const i of live()) {
+    for (let k = 0, l = this.instances, n = l.length; k < n; k++) {
+      const i = l[k];
+      if (!i.alive) continue;
       if (i.speed) this.setPos(i, i.x + lengthdirX(i.speed, i.direction), i.y + lengthdirY(i.speed, i.direction));
       if (i.fadeT > 0 && --i.fadeT === 0) i.fadeFrom = null;
       if (i.persistentDraw && i.sprite_index) {
@@ -839,8 +1016,8 @@ export class World {
       }
     }
     this._collisions();
-    for (const i of live()) this.fire(i, "stepEnd");
-    this.instances = live();
+    this._fireAll("stepEnd");
+    if (this._dead.length) this.instances = this.instances.filter((i) => i.alive);
     this._compact();
     this._travel += this._stepMax;
     this._stepMax = 0;
@@ -853,17 +1030,20 @@ export class World {
   // (La regola dei "solidi" che riportano indietro chi si muove non serve
   // ancora: nessuna collisione portata finora coinvolge due solidi.)
   _collisions() {
-    for (const i of this.instances) {
+    for (const i of this.having("collisions")) { // (§9.373; anche chi nasce qui)
       if (!i.alive) continue;
       const map = this._collisionMap(i);
-      if (!map) continue;
       for (const [name, fn, hostile] of map) {
         if (hostile && this.mp.truce) continue; // §9.156: la tregua della partita a due
-        const bb = this.bbox(i);
+        const bb = this._boxOf(i, DIST_A);
         if (!bb) continue;
-        for (const o of this._nearList(bb)) {
+        // (§9.373: la fotografia dei vicini solo con quelli che contano; fn
+        // puo' spostare e distruggere)
+        let near = null;
+        this._eachNear(bb, (o) => { if (o !== i && this._hits(o, name)) (near || (near = [])).push(o); });
+        if (near) for (const o of near) {
           if (!i.alive) break;
-          if (o === i || !o.alive || !this._hits(o, name)) continue;
+          if (!o.alive) continue;
           if (this.overlap(i, i.x, i.y, o)) fn(i, this.mp ? this.worldFor(i) : this, o);
         }
       }
@@ -961,7 +1141,10 @@ export class World {
   // GlobalRightReleased decida cosa fare (src/objects/albero, ally_omino).
   _mouseEvents(input, mx, my) {
     const [pL, pR] = input.mousePressed, [rL, rR] = input.mouseReleased;
-    const live = this.instances.filter((i) => i.alive && this._takesInput(i));
+    // [§9.373] l'elenco intero solo quando c'e' un tasto; per il puntatore
+    // che entra ed esce bastano quelle che lo ascoltano
+    const live = pL || pR || rL || rR ? this.instances.filter((i) => i.alive && this._takesInput(i)) : [];
+    const all = this.having("mouseOver"), free = this.having("mouseOverFree"), na = all.length, nf = free.length;
     const isOver = this._overTest(input.inside, mx, my);
     const local = (flag, ev, list = live) => {
       if (!flag) return;
@@ -977,19 +1160,41 @@ export class World {
     // guarda. Qui restano solo quelli delle istanze dell'interfaccia.
     if (rR) this.act("ordine", { ids: this.selectedIds(), x: mx, y: my, over: !!input.inside });
     local(rR, "rightReleased", live.filter((i) => i.ui || i.fx));
-    for (const i of live) {
-      if (!i.alive || !(this.handler(i, "mouseEnter") || this.handler(i, "mouseLeave"))) continue;
+    // [§9.373] chi si trova con la griglia (_gridHover) si guarda uno per uno
+    // solo se il puntatore e' entrato o uscito da qualcuno di loro
+    const steady = this._hoverSteady(input.inside, mx, my, isOver), hov = steady ? free : all;
+    for (let k = 0, n = steady ? nf : na; k < n; k++) {
+      const i = hov[k];
+      if (!i.alive || !this._takesInput(i)) continue;
       const o = isOver(i);
       if (o && !i._mouseOver) this.fire(i, "mouseEnter");
       if (!o && i._mouseOver) this.fire(i, "mouseLeave");
       i._mouseOver = o;
     }
+    if (!steady) this._overNow = all.filter((i) => i.alive && i._mouseOver && this._gridHover(i));
     const global = (flag, ev) => {
       if (!flag) return;
       for (const i of live) if (i.alive) this.fire(i, ev);
     };
     global(pL, "globalLeftPressed");
     global(rL, "globalLeftReleased");
+  }
+
+  // [§9.373] il puntatore puo' essere sopra i solo se i e' nella cella del
+  // puntatore: chi ha una maschera fissa (moved() la tiene nelle celle
+  // giuste) e nessun modo suo di dire se e' sotto (pointOver). Non
+  // l'interfaccia, che segue la vista.
+  _gridHover(i) {
+    const b = this.behaviours[i.object];
+    return !!i.mask_index && !i.ui && !i.fx && !(b && b.pointOver);
+  }
+  // nessuno di loro e' entrato o uscito dal puntatore dall'ultima volta?
+  _hoverSteady(inside, mx, my, isOver) {
+    if (!this._overNow) return false;
+    for (const i of this._overNow) if (!i.alive || !isOver(i)) return false;
+    const s = inside ? this.grid.get(Math.floor(my / CELL) * 65536 + Math.floor(mx / CELL)) : null;
+    if (s) for (const i of s) if (!i._mouseOver && this._has(i, "mouseOver") && this._gridHover(i) && this._takesInput(i) && isOver(i)) return false;
+    return true;
   }
 
   // ------------------------------------------- azioni del giocatore (comandi)
@@ -1075,8 +1280,30 @@ export class World {
 
   // Ordine di disegno: depth piu' alta prima, a pari depth ordine di
   // creazione [I].
+  // [§9.373] l'ordine cambia poco da un fotogramma all'altro (si muovono
+  // solo le unita') e si chiede tre volte a fotogramma: si parte dall'ultimo,
+  // con le nate in fondo, e si riordina solo se non e' gia' a posto. L'ordine
+  // e' totale (gli id sono unici), quindi il risultato e' lo stesso.
+  // L'elenco restituito non si modifica.
   sorted() {
-    return this.instances.filter((i) => i.alive).sort((a, b) => b.depth - a.depth || a.id - b.id);
+    let o = this._order;
+    if (!o) o = this.instances;
+    else if (this._born.length) o = o.concat(this._born);
+    if (this._born.length) this._born = [];
+    let ok = o !== this.instances;
+    for (let k = 0, p = null; ok && k < o.length; k++) {
+      const i = o[k];
+      if (!i.alive || (p && byDepth(p, i) > 0)) ok = false;
+      p = i;
+    }
+    if (!ok) o = o.filter((i) => i.alive).sort(byDepth);
+    return (this._order = o);
+  }
+  // le istanze da disegnare che hanno l'evento `ev`, nello stesso ordine
+  // (in tanti, come gli alberi: dall'ordine gia' fatto)
+  _sortedHaving(ev) {
+    const l = this.having(ev);
+    return l.length > 200 ? this.sorted().filter((i) => this.handler(i, ev)) : l.filter((i) => i.alive).sort(byDepth);
   }
 
   // `manager`: il Draw End del manager, che non e' un'istanza del mondo
@@ -1092,7 +1319,7 @@ export class World {
   draw(r, d, cam, manager = null, shade = null) {
     const vx0 = cam.x, vy0 = cam.y, vx1 = cam.x + cam.w, vy1 = cam.y + cam.h;
     const list = this.sorted();
-    const P = this.particles, systems = P ? P.sorted() : [];
+    const P = this.particles, systems = P ? P.sorted(cam) : [];
     let drawn = 0, si = 0;
     // [§9.337] i pezzi disegnati da un sistema invece che da un'istanza (le
     // fette delle mura nuove, cinta.js): { depth, inst, x, y, fn(r) }, fra le
@@ -1124,18 +1351,26 @@ export class World {
     const blue = this.p2Sprites || null;
     const tint = (i) => setSpriteRemap(blue && i.object.startsWith("p2_") ? blue : null);
     const shown = (i) => this.shown(i);
-    for (const i of list) if (shown(i)) { tint(i); this.fire(i, "drawBelow", d); }
+    const last = this._sortedHaving("drawEnd"); // (§9.373: l'ordine di adesso, come list)
+    for (const i of this._sortedHaving("drawBelow")) if (shown(i)) { tint(i); this.fire(i, "drawBelow", d); }
     for (const i of list) {
       between(i.depth);
       if (!shown(i) || (skip && skip.has(i))) continue; // skip: il suolo cotto (ground.js)
-      tint(i);
-      r.shade = shade ? shade(i.x, i.y) : 1;
-      if (this.fire(i, "draw", d)) continue;
+      // [§9.373] chi si disegna da solo ed e' fuori dalla view non chiede
+      // l'ombra delle nuvole
+      if (this.handler(i, "draw")) {
+        tint(i);
+        r.shade = shade ? shade(i.x, i.y) : 1;
+        this.fire(i, "draw", d);
+        continue;
+      }
       if (!i.persistentDraw || !i.sprite_index) continue;
       const bb = spriteBounds(this.assets, i.sprite_index, i.x, i.y, i.image_xscale, i.image_yscale);
       const fade = i.fadeT > 0 && i.fadeFrom;
       const out = (b) => !b || b[2] < vx0 || b[0] > vx1 || b[3] < vy0 || b[1] > vy1;
       if (out(bb) && !(fade && !out(spriteBounds(this.assets, i.fadeFrom, i.x, i.y, i.image_xscale, i.image_yscale)))) continue;
+      tint(i);
+      r.shade = shade ? shade(i.x, i.y) : 1;
       if (fade) {
         // dissolvenza (swapSprite): nella prima meta' il nuovo compare sopra
         // il vecchio, nella seconda il vecchio sparisce sotto il nuovo
@@ -1158,7 +1393,7 @@ export class World {
     r.shade = 1;
     setSpriteRemap(null);
     let managerDone = !manager;
-    for (const i of list) {
+    for (const i of last) {
       if (!managerDone && i.depth <= -1) { setSpriteRemap(null); manager(); managerDone = true; }
       if (shown(i)) { tint(i); this.fire(i, "drawEnd", d); }
     }
@@ -1179,13 +1414,13 @@ export class World {
   // con la nebbia il civile o il centro selezionati, lontani da lui, non
   // disegnavano la loro scheda ne' i pulsanti. Da soli shown e' visible)
   drawGUI(d) {
-    const list = this.sorted();
+    const list = this._sortedHaving("drawGUI"), top = this._sortedHaving("drawGUITop"); // §9.373
     for (const i of list) if (this.shown(i)) this.fire(i, "drawGUI", d);
-    for (const i of list) if (this.shown(i)) this.fire(i, "drawGUITop", d);
+    for (const i of top) if (this.shown(i)) this.fire(i, "drawGUITop", d);
   }
 
   // Draw GUI End [I]: dopo il Draw GUI di tutte le istanze (i *_blink).
   drawGUIEnd(d) {
-    for (const i of this.sorted()) if (this.shown(i)) this.fire(i, "drawGUIEnd", d);
+    for (const i of this._sortedHaving("drawGUIEnd")) if (this.shown(i)) this.fire(i, "drawGUIEnd", d);
   }
 }

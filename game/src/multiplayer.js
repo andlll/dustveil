@@ -20,6 +20,8 @@
 // Chi usa questo modulo: world.js (fire: lo specchio di chi riceve l'evento;
 // le collisioni tradotte), app.js (i gemelli nella partita a due).
 
+import { nearView } from "./stealth.js"; // §9.375
+
 // gli oggetti che hanno un gemello: la famiglia del giocatore (ally_* e gli
 // oggetti con un genitore ally*) e quello che porta il colore o la parte
 // (frecce e proiettili, cadaveri, bandiere, il cibo portato al granaio)
@@ -178,7 +180,7 @@ export function setupMultiplayer(world, local) {
   for (const n of twins) if (world.behaviours[n]) world.behaviours[twinName(n)] = world.behaviours[n];
   world.mp = { twins: new Set(twins), m1, m2, mirror1: mirrorWorld(world, m1, false), mirror2: mirrorWorld(world, m2, true),
                local, actor: null, truce: false, noTruce: false };
-  world._collMaps = null;
+  world.behavioursChanged?.(); // §9.373 (e le mappe delle collisioni; le prove hanno un mondo finto)
   return world.mp;
 }
 
@@ -197,7 +199,7 @@ export function pvpVisibility(world, sightK) {
   const g = world.g;
   for (const [side, opp] of [[1, mp.mirror2], [2, mp.mirror1]]) {
     const n = sightK(opp);
-    const near = (i, obj, r) => opp.nearWithin(i, obj, r + r * n, 2.01 * r);
+    const near = (i, obj, r) => nearView(opp, i, obj, r + r * n, 2.01 * r); // §9.375
     for (const i of world.instances) {
       if (!i.alive || i.ui || i.fx || world.sideOf(i) !== side) continue;
       const def = world.objects[i.object];

@@ -33,21 +33,18 @@ function kcos(r) {
   return 1 - 0.5 * z + z * z * (C1 + z * (C2 + z * (C3 + z * (C4 + z * (C5 + z * C6)))));
 }
 
-// x = n * pi/2 + r: [n mod 4, r]
-function reduce(x) {
-  const n = Math.round(x * INV_PIO2);
-  return [((n % 4) + 4) % 4, (x - n * PIO2_HI) - n * PIO2_LO];
-}
+// x = n * pi/2 + r; il quadrante e' n mod 4 (n & 3, anche per n negativo:
+// [§9.373] la riduzione scritta nelle due funzioni, senza un array a chiamata)
 
 export function dsin(x) {
   if (!Number.isFinite(x)) return NaN;
-  const [q, r] = reduce(x);
+  const n = Math.round(x * INV_PIO2), q = n & 3, r = (x - n * PIO2_HI) - n * PIO2_LO;
   return q === 0 ? ksin(r) : q === 1 ? kcos(r) : q === 2 ? -ksin(r) : -kcos(r);
 }
 
 export function dcos(x) {
   if (!Number.isFinite(x)) return NaN;
-  const [q, r] = reduce(x);
+  const n = Math.round(x * INV_PIO2), q = n & 3, r = (x - n * PIO2_HI) - n * PIO2_LO;
   return q === 0 ? kcos(r) : q === 1 ? -ksin(r) : q === 2 ? -kcos(r) : ksin(r);
 }
 

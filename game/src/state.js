@@ -1,5 +1,6 @@
 import { ZOOM_DEFAULT } from "./camera.js";
 import { simRandom } from "./rng.js"; // §9.152
+import { newTally } from "./trophies.js"; // §9.371
 // Le variabili global.* dell'originale che servono ai sistemi portati
 // finora. I nomi restano quelli di GameMaker per poterli ritrovare in src/.
 // Valori iniziali da manager Create [C], salvo dove l'autore ha deciso
@@ -55,6 +56,7 @@ export function newGlobals(room) {
     // manager Create: livelli (tutorial di match, porte del livello 1,
     // liberazioni del livello 2) e casse del livello 1
     waves: 0, bloc1: 0, bloc2: 0, bloc3: 0, base1b: 7, base2b: 4, base3b: 7, base1d: 0, base2d: 0, base3d: 0,
+    tr: newTally(), // [§9.371] i contatori dei trofei
     basidistrutte: 0, lvl01_gate: 0, liberati: 0, dialogochest: 0,
     // mouser Create: cosa c'e' sotto il puntatore (colore del cerchio)
     minierahover: 0, alberhover: 0, farmhover: 0, stonehover: 0, buildhover: 0, preshover: 0,

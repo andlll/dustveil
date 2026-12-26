@@ -127,7 +127,7 @@ const isSite = (obj) => /_fond$|cantiere/.test(obj);
 // prima l'acqua era piena o vuota, a scalini). La copertura si moltiplica per
 // quella degli angoli arrotondati della minimappa (raggio R), cosi' niente
 // esce dalla sua forma.
-function runsOf(cov, mw, mh, R) {
+export function runsOf(cov, mw, mh, R) {
   const runs = [];
   const corner = (x, y) => {
     const cx = x + 0.5, cy = y + 0.5;
@@ -138,8 +138,9 @@ function runsOf(cov, mw, mh, R) {
   };
   for (let y = 0; y < mh; y++) {
     let x0 = 0, a0 = 0;
+    const edge = y + 0.5 < R || y + 0.5 > mh - R; // (gli angoli solo nelle righe di sopra e di sotto)
     for (let x = 0; x <= mw; x++) {
-      const a = x < mw ? Math.round(cov[y * mw + x] * corner(x, y) * 16) / 16 : 0;
+      const a = x < mw ? Math.round((edge ? cov[y * mw + x] * corner(x, y) : cov[y * mw + x]) * 16) / 16 : 0;
       if (a !== a0) {
         if (a0 > 0) runs.push([x0, y, x - x0, a0]);
         x0 = x; a0 = a;
@@ -161,19 +162,29 @@ function drawRuns(d, runs, ox, oy, col, alpha, k = 1) {
 }
 
 // la copertura per pixel della minimappa di una griglia di room (celle da
-// C px; value(k) 0-1): la media delle celle col centro nel pixel
-function coverage(gw, gh, C, sz, mw, mh, value) {
-  const sum = new Float32Array(mw * mh), n = new Uint16Array(mw * mh);
+// C px; T: il valore 0-1 di ogni byte della griglia): la media delle celle
+// col centro nel pixel. [§9.373] In quale pixel cade ogni cella dipende solo
+// dalle misure: si tiene in `m` (pixelsOf), e a ogni giro restano le somme
+export function pixelsOf(gw, gh, C, sz, mw, mh) {
+  const X = new Int32Array(gw), Y = new Int32Array(gh), n = new Uint16Array(mw * mh);
+  for (let cx = 0; cx < gw; cx++) X[cx] = Math.min(mw - 1, Math.floor((cx + 0.5) * C / sz));
   for (let cy = 0; cy < gh; cy++) {
-    const y = Math.min(mh - 1, Math.floor((cy + 0.5) * C / sz));
-    for (let cx = 0; cx < gw; cx++) {
-      const p = y * mw + Math.min(mw - 1, Math.floor((cx + 0.5) * C / sz));
-      sum[p] += value(cy * gw + cx); n[p]++;
-    }
+    Y[cy] = Math.min(mh - 1, Math.floor((cy + 0.5) * C / sz)) * mw;
+    for (let cx = 0; cx < gw; cx++) n[Y[cy] + X[cx]]++;
   }
-  for (let p = 0; p < sum.length; p++) sum[p] = n[p] ? sum[p] / n[p] : 0;
+  return { X, Y, n, gw, gh, size: mw * mh };
+}
+export function coverage({ X, Y, n, gw, gh, size }, grid, T) {
+  const sum = new Float32Array(size);
+  for (let cy = 0, k = 0; cy < gh; cy++) {
+    const y = Y[cy];
+    for (let cx = 0; cx < gw; cx++, k++) { const v = grid[k]; if (v) sum[y + X[cx]] += T[v]; }
+  }
+  for (let p = 0; p < size; p++) sum[p] = n[p] ? sum[p] / n[p] : 0;
   return sum;
 }
+const BYTE = Float64Array.from({ length: 256 }, (_, k) => k / 255), FLAG = Float64Array.from({ length: 256 }, (_, k) => k);
+const sameCov = (a, b) => { for (let p = 0; p < a.length; p++) if (a[p] !== b[p]) return false; return a.length === b.length; };
 
 const dims = (w, sz) => [Math.ceil(w.roomW / sz), Math.ceil(w.roomH / sz)];
 
@@ -190,8 +201,11 @@ function exploredCov(w, szT, fogOn) {
   let c = EXPLORED.get(w);
   if (!c || c.sz !== szT || w._stepNo - c.at >= EXPLORED_EVERY || w._stepNo < c.at) {
     const [mw, mh] = dims(w, szT);
-    const cov = coverage(F.gw, F.gh, F.cell, szT, mw, mh, (k) => F.explored[k] / 255);
-    EXPLORED.set(w, (c = { sz: szT, at: w._stepNo, cov, runs: runsOf(cov, mw, mh, radiusAt(w, szT)) }));
+    const m = c && c.sz === szT ? c.m : pixelsOf(F.gw, F.gh, F.cell, szT, mw, mh);
+    const cov = coverage(m, F.explored, BYTE);
+    // (§9.373: niente di nuovo scoperto, valgono le corse di prima)
+    if (c && c.m === m && sameCov(cov, c.cov)) c.at = w._stepNo;
+    else EXPLORED.set(w, (c = { sz: szT, at: w._stepNo, m, cov, runs: runsOf(cov, mw, mh, radiusAt(w, szT)) }));
   }
   return c;
 }
@@ -207,7 +221,7 @@ export function drawWater(d, w, ox, oy, sz, szT = sz, fogOn = false) {
   let c = WATER.get(w);
   if (!c || c.sz !== szT) {
     const wm = waterMap(w), [mw, mh] = dims(w, szT);
-    WATER.set(w, (c = { sz: szT, cov: wm ? coverage(wm.gw, wm.gh, wm.C, szT, mw, mh, (k) => wm.grid[k]) : null, runs: null, ex: undefined }));
+    WATER.set(w, (c = { sz: szT, cov: wm ? coverage(pixelsOf(wm.gw, wm.gh, wm.C, szT, mw, mh), wm.grid, FLAG) : null, runs: null, ex: undefined }));
   }
   if (!c.cov) return;
   const ex = exploredCov(w, szT, fogOn);

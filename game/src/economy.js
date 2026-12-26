@@ -42,6 +42,8 @@ import { skirmishEco } from "./skirmish.js";
 import { dcos, dhypot, dsin } from "./dmath.js"; // §9.152
 import { shapeProbe, enemyCintaSite, shapeCost } from "./cinta.js"; // §9.355
 import { planRing, ringGroup } from "./cintacpu.js"; // §9.355
+import { GRID } from "./pathing.js"; // §9.375
+import { SIEGE_CPU, isWall, openTarget, nearestWall, cpuSiege, siegePop, siegeProduce, siegeOrders, siegeJoin, siegeTarget, convoy } from "./siegecpu.js"; // §9.376
 
 export const ECO = {
   default: {
@@ -73,6 +75,8 @@ export const ECO = {
     anyTroop: false,                             // senza le risorse per la truppa di turno, un'altra che si puo' pagare
     // §9.189
     passive: false,                              // la CPU statica (schermaglia, editor): solo la difesa, niente economia
+    // §9.376
+    siege: 0,                                    // macchine d'assedio insieme, al massimo (dal castello; schermaglia)
   },
   // [Decisione dell'autore] livello 4: solo ricostruzione degli edifici
   // persi (e riparazioni), niente edifici nuovi; il resto da tarare con la
@@ -314,7 +318,9 @@ const RES = { wood: "albero", gold: "miniera_oro", stone: "stone_parent" };
 // che ci lavora gia' (si spargono invece di accalcarsi sullo stesso); la
 // risorsa da cui il lavoratore si e' appena bloccato (avoid) solo se non
 // ce ne sono altre.
-function targetFor(w, i, kind, wide, workers = []) {
+// `far` ([§9.376] la CPU che cerca la pietra): vicino a qualunque deposito,
+// non solo al piu' vicino al lavoratore, e fino a FAR_QUARRY.
+function targetFor(w, i, kind, wide, workers = [], far = false) {
   if (kind === "food") {
     for (const c of w.all("enemy_campo")) if (c.foodwork === 0 && !threatened(w, c.x, c.y, ecoOf(w).defendR)) return c; // §9.116
     return null;
@@ -331,16 +337,17 @@ function targetFor(w, i, kind, wide, workers = []) {
     }
     return n * CROWD;
   };
-  let best = null, bd = Infinity, far = null, fd = Infinity, avoided = null;
+  let best = null, bd = Infinity, away = null, fd = Infinity, avoided = null;
   const R = ecoOf(w).defendR;
   for (const r of w.all(RES[kind])) {
     if (r.id === av) { avoided = r; continue; }
     if (threatened(w, r.x, r.y, R)) continue; // §9.116: non dove sono i soldati del giocatore
     const di = dhypot(r.x - i.x, r.y - i.y);
-    if (dep && dhypot(r.x - dep.x, r.y - dep.y) <= RANGE) { const c = di + crowd(r); if (c < bd) { bd = c; best = r; } }
-    else if (wide && di < SEARCH && di < fd) { fd = di; far = r; }
+    const q = far ? w.nearest(r.x, r.y, "enemy_magazza") : dep;
+    if (q && dhypot(r.x - q.x, r.y - q.y) <= RANGE) { const c = di + crowd(r); if (c < bd) { bd = c; best = r; } }
+    else if (wide && di < (far ? FAR_QUARRY : SEARCH) && di < fd) { fd = di; away = r; }
   }
-  return best || far || avoided;
+  return best || away || avoided;
 }
 
 // ------------------------------------------------- ricostruzione (§9.45)
@@ -443,7 +450,9 @@ function placeCantiere(w, P, spot, en) {
 // risorsa senza deposito (centro o magazzino) entro FAR; un mulino se un
 // campo nemico non ha un granaio (centro o mulino) entro FAR. Non se lo
 // stesso deposito e' gia' fra quelli persi (lo rifa' la ricostruzione).
-function depositNeed(w, workers, lost) {
+// `stone` ([§9.376] il deposito in piu' della CPU che cerca la pietra): solo
+// per le cave.
+function depositNeed(w, workers, lost, stone = false) {
   // [§9.116] un deposito perso in un punto occupato dal giocatore non si
   // aspetta: se ne fa uno nuovo altrove
   const R = ecoOf(w).defendR;
@@ -452,12 +461,12 @@ function depositNeed(w, workers, lost) {
   if (!lostHas("enemy_magazzino")) {
     for (const o of workers) {
       const j = jobOf(o);
-      if (!j || j === "food") continue;
+      if (!j || j === "food" || (stone && j !== "stone")) continue;
       const [x, y] = j === "wood" ? [o.woodx, o.woody] : j === "gold" ? [o.goldx, o.goldy] : [o.stonex, o.stoney];
       if (far(x, y, "enemy_magazza") && !threatened(w, x, y, R)) return { o: "enemy_magazzino", x, y, from: o };
     }
   }
-  if (!lostHas("enemy_mulino")) {
+  if (!stone && !lostHas("enemy_mulino")) {
     for (const c of w.all("enemy_campo")) if (far(c.x, c.y, "enemy_barn") && !threatened(w, c.x, c.y, R)) return { o: "enemy_mulino", x: c.x, y: c.y, from: c };
   }
   return null;
@@ -653,7 +662,8 @@ function pull(w, workers, t, now) {
   return null;
 }
 
-const soldiers = (w) => [...w.all("enemy_unit")].filter((e) => e.object !== "enemy_omino");
+// ([§9.376] non le macchine d'assedio della CPU: hanno la loro regia)
+const soldiers = (w) => [...w.all("enemy_unit")].filter((e) => e.object !== "enemy_omino" && !(e.eco === 1 && SIEGE_CPU.has(e.object)));
 
 // [§9.116, segnalazione dell'autore] "Il nemico ricostruisce i magazzini
 // dove li ho appena distrutti, coi miei soldati ancora li'". Un punto e'
@@ -668,7 +678,29 @@ function threatened(w, x, y, r) {
 
 // Il bersaglio di un attacco: l'edificio alleato piu' vicino alla base
 // nemica (il centro, o un edificio nemico), se no l'unita' alleata
-function attackTarget(w, from) {
+// [§9.375] Nella schermaglia le mura non sono un bersaglio per i soldati:
+// contro una torretta i guerrieri non fanno niente (e attaccata ai monti,
+// senza celle libere attorno, il campo verso di lei non c'era nemmeno: non
+// partivano). L'ondata va all'edificio vero piu' vicino fra quelli che si
+// raggiungono a piedi: gira attorno alle mura, se c'e' un passaggio. Col
+// giocatore chiuso del tutto, davanti alle mura che le macchine d'assedio
+// stanno battendo (siegecpu.js, §9.376), o alle piu' vicine: OFF_WALL px
+// piu' indietro, senza stare fra i piedi dell'ariete. La campagna come prima.
+// `who`: chi ci deve andare (from e' il centro della CPU quando parte
+// l'ondata: le distanze da li', la strada da dove sono i soldati).
+const OFF_WALL = 260;
+function attackTarget(w, from, who = from) {
+  if (w.g.sk && w.path) {
+    const b = openTarget(w, from, who);
+    if (b) return b;
+    const m = cpuSiege(w).find((e) => e.siegeGo && e.ramTarget && e.ramTarget.alive && isWall(w, e.ramTarget));
+    const wall = m ? m.ramTarget : nearestWall(w, from);
+    if (wall) {
+      const d = dhypot(who.x - wall.x, who.y - wall.y), k = d > 1 ? Math.min(1, OFF_WALL / d) : 0, p = w.path;
+      const c = p.nearestReachableCell(who.x, who.y, wall.x + (who.x - wall.x) * k, wall.y + (who.y - wall.y) * k, true);
+      if (c >= 0) return { x: (c % p.gw) * GRID + GRID / 2, y: Math.floor(c / p.gw) * GRID + GRID / 2 };
+    }
+  }
   return w.nearest(from.x, from.y, "ally_build") || w.nearest(from.x, from.y, "ally_unit");
 }
 // [§9.131, richiesta dell'autore] Nella schermaglia arcieri e cavalieri non
@@ -679,7 +711,17 @@ function attackTarget(w, from) {
 // piu' vicina al bersaglio dell'ondata, o a loro una volta arrivati.
 const HUNTERS = new Set(["enemy_arciere", "enemy_cavaliere"]);
 const hunts = (w, e) => !!w.g.sk && HUNTERS.has(e.object);
-const huntTarget = (w, from) => w.nearest(from.x, from.y, "ally_unit");
+// ([§9.375] fra quelle che `who` raggiunge a piedi: verso un lavoratore
+// chiuso dentro le mura il campo non c'e', e restavano a casa)
+function huntTarget(w, from, who = from, fam = "ally_unit") {
+  if (!w.path) return w.nearest(from.x, from.y, fam);
+  let best = null, bd = Infinity;
+  for (const u of w.all(fam)) {
+    const d = dhypot(u.x - from.x, u.y - from.y);
+    if (u.alive && d < bd && w.path.reachable(who.x, who.y, u.x, u.y, true)) { bd = d; best = u; }
+  }
+  return best;
+}
 
 // [§9.118] Il tetto di popolazione della CPU nella schermaglia
 function popCap(w, E) {
@@ -691,8 +733,11 @@ function popCap(w, E) {
 function nextBuild(w, E, nWorkers, home) {
   const have = (o) => (o === "cinta" ? (w.g.en.ring ? 1 : 0) : 0) + w.number(o) + [...w.all("enemy_cantiere")].filter((f) => f.target === o).length
     + (o === "enemy_campo" ? w.number("enemy_campo_fond") : 0); // §9.237
-  const pop = nWorkers + soldiers(w).length, cap = popCap(w, E);
+  const pop = nWorkers + soldiers(w).length + siegePop(w), cap = popCap(w, E);
   if (E.houses && pop + 3 >= cap && cap < (E.popMax || 99) && ![...w.all("enemy_cantiere")].some((f) => f.target === "enemy_house")) return "enemy_house";
+  // [§9.376] il giocatore si e' chiuso dentro le mura: il castello subito,
+  // per le macchine d'assedio (dopo la prima caserma)
+  if (E.siege && w.g.en.shut && w.exists("enemy_caserma") && !have("enemy_castello")) return "enemy_castello";
   const seen = {};
   for (const o of E.buildOrder) {
     seen[o] = (seen[o] || 0) + 1;
@@ -700,6 +745,31 @@ function nextBuild(w, E, nWorkers, home) {
   }
   return null;
 }
+// [§9.376] La pietra. Il castello ne costa 850, e con uno o due lavoratori
+// alla cava (mix) la CPU ne metteva da parte una trentina al minuto: in
+// mezz'ora non ci arrivava, con migliaia di legno e di cibo fermi. Quando la
+// pietra manca per il prossimo edificio (en.quarry: il castello, oppure mura
+// e torri se le altre scorte passano SURPLUS) i lavoratori si spostano alla
+// cava, uno ogni 2 s, fino a QUARRY di loro, presi da dove le scorte sono
+// piu' alte; poi tornano, uno alla volta, a quello che manca di piu'. Se le
+// cave vicine sono finite ne cerca una piu' lontana, e puo' fare un deposito
+// in piu' (depositsLeft).
+const QUARRY = 0.4;
+const SURPLUS = 600;
+const FAR_QUARRY = 4500;
+const depositsLeft = (E, en) => E.newDeposits + (en.quarry ? 1 : 0) > (en.newDeposits || 0);
+function quarry(w, p, E, en, workers, count, total) {
+  const base = Math.max(1, Math.round((E.mix.stone / total) * workers.length));
+  const want = Math.max(base, Math.round(workers.length * QUARRY));
+  const kinds = ["wood", "food", "gold"];
+  let from = null, to = "stone";
+  if (en.quarry && count.stone < want) from = kinds.filter((k) => count[k] > 1).sort((a, b) => en[b] - en[a])[0];
+  else if (!en.quarry && count.stone > base + 1) { from = "stone"; to = kinds.sort((a, b) => en[a] - en[b])[0]; }
+  const o = from && workers.find((q) => jobOf(q) === from && !(q.fleeUntil > w._stepNo));
+  const t = o && targetFor(w, o, to, depositsLeft(E, en), workers, to === "stone");
+  if (t) orderWork(w, p, o, to, t);
+}
+
 // Il posto di un edificio nuovo attorno alla base (home): su anelli da 260
 // a 1100 px, libero (site: anche dai fiumi e dalle montagne), a BASE_GAP px da altri
 // edifici e dalle risorse (non chiude miniere e boschi), non dove ci sono
@@ -843,7 +913,7 @@ export function enemyEco(p) {
       let keep = {};
       const opening = () => w.exists("enemy_fondamenta") || w.exists("enemy_campo_fond"); // §9.237: anche il campo da seminare
       if (!opening() && workers.length) {
-        const need = E.newDeposits > (en.newDeposits || 0) ? depositNeed(w, workers, lost) : null;
+        const need = depositsLeft(E, en) ? depositNeed(w, workers, lost, E.newDeposits <= (en.newDeposits || 0)) : null;
         const P = need && plan(w, need.o);
         const spot = P && canPay(en, P.cost) ? findSpot(w, p, P, need, workers) : null;
         if (spot) {
@@ -881,7 +951,8 @@ export function enemyEco(p) {
           // servono, prima). Un pezzo con un solido sotto (un edificio fatto
           // dopo il piano) si salta; con un'unita' sotto si aspetta.
           if (o === "cinta" && !en.ring) en.ring = planRing(w, home);
-          const grp = o !== "enemy_house" ? ringGroup(en.ring) : null;
+          // ([§9.376] col giocatore chiuso il castello passa davanti anche a lei)
+          const grp = o !== "enemy_house" && !(o === "enemy_castello" && en.shut) ? ringGroup(en.ring) : null;
           if (grp) {
             const why = grp.shapes.map((sh) => cintaSpot(w, sh));
             if (why.includes("solid")) en.ring.groups[en.ring.next] = grp.shapes.filter((sh, k) => why[k] !== "solid");
@@ -897,6 +968,8 @@ export function enemyEco(p) {
             if (s3) placeCantiere(w, P3, s3, en);
             else keep = P3.cost;
           }
+          // [§9.376] la pietra che manca
+          en.quarry = E.siege && keep.stone > en.stone && (o === "enemy_castello" || Math.max(en.wood, en.food, en.gold) > SURPLUS) ? 1 : 0;
         }
       }
       // al cantiere
@@ -932,6 +1005,7 @@ export function enemyEco(p) {
       const count = { wood: 0, gold: 0, stone: 0, food: 0 };
       for (const o of workers) { const j = jobOf(o); if (j) count[j]++; }
       const total = Object.values(E.mix).reduce((a, b) => a + b, 0);
+      if (E.siege && now % 120 === 0) quarry(w, p, E, en, workers, count, total);
       for (const o of workers) {
         if (o.action !== 0 || o.fleeUntil > now) continue;
         const kinds = Object.keys(E.mix).sort((a, b) =>
@@ -967,6 +1041,14 @@ export function enemyEco(p) {
       // §9.107: i rinforzi che restano a casa (stay) fuori dal tetto
       let army = (E.armyEco ? soldiers(w).filter((e) => e.eco === 1) : soldiers(w)).filter((e) => !e.stay).length; // §9.76: armyEco
       const enough = n >= (E.soldiersAt ?? E.workers) || !c;
+      if (E.siege) { // §9.376: le macchine d'assedio
+        if (now % 600 === 0 || en.shut === undefined) en.shut = home && nearestWall(w, home) && !openTarget(w, home) && siegeTarget(w, home) ? 1 : 0;
+        const save = siegeProduce(w, E, en, now, keep, canPay, pay, cap - n - army - siegePop(w), army * 2 >= E.army);
+        if (save) keep = { ...keep, ...Object.fromEntries(Object.entries(save).map(([r, v]) => [r, v + (keep[r] || 0)])) };
+        n += siegePop(w); // (nel tetto di popolazione: 3 l'una)
+        siegeJoin(w, en, soldiers(w));
+        siegeOrders(w, now);
+      }
       for (const b of [...w.all("enemy_caserma"), ...w.all("enemy_stalla")]) {
         if (b.noEco === 1) continue; // §9.52: un'altra base (la regia del livello)
         if (b.prodUntil && now >= b.prodUntil) {
@@ -1002,12 +1084,12 @@ export function enemyEco(p) {
       }
       const need = Math.min(E.attackAt + (en.wave || 0) * E.attackGrow, E.army - E.guard);
       const ready = !en.hold && now - (en.since || 0) >= E.firstAttack && now >= (en.nextAttack || 0); // hold: §9.52
-      const t = home && !intruder && E.attackAt > 0 && ready && waiting.length >= need
-        ? (E.raid && w.nearest(home.x, home.y, "ally_omino")) || attackTarget(w, home) : null; // §9.118: il predone punta ai lavoratori
+      const t = home && !intruder && E.attackAt > 0 && ready && waiting.length >= need && !(E.siege && convoy(w, E, en, now)) // §9.376
+        ? (E.raid && huntTarget(w, home, waiting[0], "ally_omino")) || attackTarget(w, home, waiting[0]) : null; // §9.118: il predone punta ai lavoratori
       if (t) {
         const ff = p.flowField(p.goalField(t.x, t.y, true, false, true)); // §9.82: fixed
         // §9.131: arcieri e cavalieri verso l'unita' del giocatore piu' vicina al bersaglio
-        const prey = waiting.some((e) => hunts(w, e)) ? huntTarget(w, t) : null;
+        const prey = waiting.some((e) => hunts(w, e)) ? huntTarget(w, t, waiting[0]) : null;
         const hff = prey && prey !== t ? p.flowField(p.goalField(prey.x, prey.y, true, false, true)) : ff;
         for (const e of waiting) {
           const q = prey && hunts(w, e) ? prey : t;

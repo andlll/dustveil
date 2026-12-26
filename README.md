@@ -20,7 +20,7 @@ Metodo e convenzioni da [andlll/n_redux](https://github.com/andlll/n_redux)
 | `tools/` | sì | la pipeline (Python 3 + Pillow) |
 | `game/` | sì | il motore: `index.html`, `src/` (moduli JS), `package.json` (esbuild), PWA (`manifest.webmanifest`, `sw.js`, `icons/` da `tools/09_icons.py`, dal logo DV `nuovi/logo/dv.png`) |
 | `game/assets/`, `game/dist/` | no | atlas, maschere, scene (tools 05–07) e bundle JS: si rigenerano |
-| `mappe/` | sì | le mappe del gioco, tutte fatte o aperte con l'editor del gioco (file `.dvmap`, §9.259, §9.271-§9.272): il tutorial (`match`), i livelli 1-8 e le cinque schermaglie (`sk_*`) |
+| `mappe/` | sì | le mappe del gioco, tutte fatte o aperte con l'editor del gioco (file `.dvmap`, §9.259, §9.271-§9.272): il tutorial (`match`), i livelli 1-8 e le dieci schermaglie (`sk_*`, §9.375) |
 | `scenari/` | sì | le stesse mappe convertite per il gioco (tools 24); la CI controlla che corrispondano |
 | `nuovi/` | sì | sprite e oggetti nuovi dell'autore (il monastero, il faro, il Colosseo): `nuovi.json`, `sprites/` |
 
@@ -46,6 +46,7 @@ python3 tools/25_glifo.py <gif> <nome>   # un glifo animato (GIF) -> nuovi/sprit
 python3 tools/28_mura.py                 # mura nuove: disegni nuovi/mura/ -> nuovi/sprites/cinta_*, game/src/cintageo.js (§9.337; solo se cambiano i disegni)
 python3 tools/29_varianti.py             # mura nuove: stendardi, danni, cantieri (nuovi/mura/varianti/) -> nuovi/sprites/cinta_*_<variante> (§9.353; dopo ogni 28_mura.py, che le toglie)
 python3 tools/30_palizzata.py            # palizzata: disegni nuovi/mura/palizzata/ -> nuovi/sprites/paliz_*, game/src/palizgeo.js (§9.356; [§9.360] anche la porta di legno, nuovi/mura/palizzata/porta/ -> paliz_porta_*; solo se cambiano i disegni)
+python3 tools/31_trofei.py               # trofei: la coppa e il DV d'oro -> nuovi/sprites/ico_trofeo, logo_dv_oro, nuovi/nitide/ico_trofeo (§9.371; provvisori: solo per rifarli)
 cd game && npm install && npm run build   # bundle -> game/dist/
 python3 -m http.server 8000 --directory game
 ```
@@ -134,11 +135,13 @@ node game/test/browser/enemygarrison.mjs                # presidio nemico in tor
 node game/test/browser/cinta.mjs                        # mura nuove inclinate (§9.337): linea, cantieri, porta che si apre (§9.345: in anticipo per il cavaliere), torretta a meta' tratto, presidio (§9.348: con la bandiera, anche nella torretta nemica), salvataggio
 node game/test/browser/fillet.mjs                       # mura nuove (§9.354): il fillet che chiude il giro (fuso o tratto in piu'), i tratti da una torretta in tutte le direzioni
 node game/test/browser/enemycinta.mjs                   # la CPU con le mura nuove (§9.355): cinta della schermaglia, ricostruzione, riparazione, vittoria senza contare le mura
+node game/test/browser/cpusiege.mjs                     # le macchine d'assedio della CPU nella schermaglia (§9.376): giocatore chiuso, breccia, centro; i ponti di Padus (§9.377); l'ondata con le mura gia' sulla mappa; statue solo estetiche
 node game/test/browser/palizzata.mjs                    # la palizzata di legno (§9.356): pali a moduli e giunti, linea tirata, capo, fillet, fuoco, nemica, tasti H e P (§9.357), la porta di legno (§9.360), editor
 node game/test/browser/hintgap.mjs                      # suggerimenti del tutorial a 20 px dalle finestre dell'interfaccia
 node game/test/browser/hover.mjs                        # pulsanti col puntatore evidenziati anche sotto i pannelli di vetro
 node game/test/browser/editor.mjs                       # editor di mappe: vista, modelli, Inserisci, Sposta, stili, simmetria, salva e apri (file collegati), pennello, copertina, polilinea, Prova mappa, schieramenti, mura, gomma
 node game/test/browser/skcustom.mjs                     # le mappe dell'editor nella schermaglia: elenco, copertina o disegno, CPU fissata, partita, salvataggio, Ricomincia, file
+node game/test/browser/edwater.mjs                      # l'acqua dell'editor (§9.375): pennello, gomma, lago ad anello, ponte della strada, annulla, simmetria, salva e rileggi
 node game/test/browser/edstyles.mjs                     # le mappe dell'editor nella partita: stili di case e alberi, municipi in piu', la sconfitta con l'ultimo, la nebbia
 node game/test/browser/nocentro.mjs                     # una mappa dell'editor senza centri citta' (le bandierine solo per la vista) e di misure qualsiasi
 node game/test/browser/pausevol.mjs                     # il menu di pausa: i cursori del volume di musica ed effetti, il contatore FPS fra le opzioni grafiche
@@ -154,6 +157,8 @@ node game/test/browser/rivers.mjs                       # fiumi, strade e ponti 
 node game/test/browser/damage.mjs                       # stadi di danno di edifici nemici di pietra, mura e porte
 node game/test/browser/crumble.mjs                      # crollo di edifici e mura distrutti: discesa, rovina che compare
 node game/test/browser/colosseo.mjs                    # Colosseo: posti attorno all'ellisse, stadi, limite e grido, salvataggio (§9.369)
+node game/test/browser/trophies.mjs                    # trofei: vittoria, cucchiaio, incendi, trucchi, salvataggio, avvisi, pagina del menu (§9.371; a parti: schermaglia livelli trucchi menu)
+node game/test/browser/pareggio.mjs                    # schermaglia a punteggio finita pari: "PAREGGIO" contro la CPU e a due (§9.374)
 node game/test/browser/attackorder.mjs                  # gruppo misto mandato ad attaccare: tutti arrivano a colpire
 node game/test/browser/burn.mjs                         # edifici di legno: fiamme visibili e frecce incendiarie
 node game/test/browser/bridge.mjs                       # livello 4: i civili riparano il ponte, i soldati lo attraversano

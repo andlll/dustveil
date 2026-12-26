@@ -24,6 +24,7 @@ import { counterArcher } from "./ranged.js";
 import { infantryFire, holdStill, SIEGE_FOOT } from "./siege.js";
 import { dcos, dhypot, dsin } from "./dmath.js"; // §9.152
 import { baseOf } from "./multiplayer.js"; // §9.155
+import { fogView } from "./stealth.js"; // §9.375
 
 // "direzione" [C, Step azione 4 di ogni unita']: 8 settori da 45 gradi
 export function phaseOf(direction) {
@@ -938,14 +939,15 @@ function autoAttack(i, w, p, { move100 = false, faceTarget = false } = {}) {
     }
     if (swingOn(i)) return "exit"; // §9.28
     if (i.warwork === 2) { i.action = 0; i.warwork = 0; i.step = 0; p.occupy(i); i.speed = 0; return "exit"; }
-    if (i.warwork === 1 && dist >= i.comp * k) { i.action = 0; i.warwork = 0; i.step = 0; p.occupy(i); i.speed = 0; return "exit"; }
-    if (dist < i.comp * k && valid && (i.warwork === 0 || i.warwork === 1)) {
+    const reach = i.comp * k * fogView(w, i); // (§9.375: nella nebbia a meta')
+    if (i.warwork === 1 && dist >= reach) { i.action = 0; i.warwork = 0; i.step = 0; p.occupy(i); i.speed = 0; return "exit"; }
+    if (dist < reach && valid && (i.warwork === 0 || i.warwork === 1)) {
       // [§9.71] il piu' vicino non si raggiunge (chiuso da edifici, alberi,
       // acqua): un altro che si raggiunge diventa il bersaglio; se non ce
       // n'e', fermo dov'e', e si riprova ogni WAIT_RETRY passi
       if (waiting(w, i) && (i.action === 0 || i.warwork !== 1)) return null;
       if (!canReach(w, i, ta)) {
-        const alt = nearestReachable(w, i, "enemy_unit", i.comp * k, (o) => o.visible === true);
+        const alt = nearestReachable(w, i, "enemy_unit", reach, (o) => o.visible === true);
         if (alt) i.target_eu = alt;
         else if (i.warwork === 1) waitHere(w, p, i);
         else i.waitUntil = w._stepNo + WAIT_RETRY;
@@ -1295,11 +1297,17 @@ function settleSpot(w, u, o) {
 export function settleOverlaps(w, p) {
   if (w._stepNo % SETTLE_EVERY !== 0) return;
   const rest = [...w.all("ally_militare")].filter(atRest);
+  const box = new Map(rest.map((u) => [u, w.bbox(u)]));
   const moved = new Set();
   for (const u of rest) {
     if (moved.has(u) || (u.settleUntil || 0) > w._stepNo) continue;
+    const bu = box.get(u);
+    if (!bu) continue;
     for (const o of rest) {
-      if (o === u || moved.has(o) || !w.overlap(u, u.x, u.y, o)) continue;
+      if (o === u) continue;
+      const bo = box.get(o); // §9.373: le scatole prima delle maschere (qui nessuno si muove)
+      if (!bo || bo[0] >= bu[2] || bu[0] >= bo[2] || bo[1] >= bu[3] || bu[1] >= bo[3]) continue;
+      if (moved.has(o) || !w.overlap(u, u.x, u.y, o)) continue;
       const lower = (o.ordo ?? 0) < (u.ordo ?? 0) || ((o.ordo ?? 0) === (u.ordo ?? 0) && o.id < u.id) ? o : u;
       const other = lower === u ? o : u;
       if ((lower.settleUntil || 0) > w._stepNo) continue;

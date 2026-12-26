@@ -114,7 +114,10 @@ export class Manager {
     const act = (res) => (this.world ? this.world.act("trucco", { res }) : this.cheat(res));
     for (const [key, k] of [[70, "food"], [81, "gold"], [83, "stone"], [87, "wood"], [80, "popcap"]]) if (P(key) && cheat) act(k);
     // KeyRelease_Delete con Ctrl + V: nebbia on/off
-    if (R(46) && g.sele === 1 && g.visia === 1) g.fogville = g.fogville ? 0 : 1;
+    if (R(46) && g.sele === 1 && g.visia === 1) {
+      g.fogville = g.fogville ? 0 : 1;
+      if (this.world && this.world.hooks && this.world.hooks.cheated) this.world.hooks.cheated(); // §9.371
+    }
     if (P(77)) g.minim = g.minim ? 0 : 1;          // M: minimappa
     if (P(79)) g.obj = g.obj ? 0 : 1;              // O: obiettivi
     // [§9.357, richiesta dell'autore: "Metti h come pulsante e suggerimenti

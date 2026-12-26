@@ -139,6 +139,10 @@ export function statue() {
       w.g.hintata = 0;
     },
     step(i, w) {
+      // [§9.375, decisione dell'autore: "nella schermaglia facciamole solo
+      // estetiche"] nelle schermaglie (anche a due e nelle mappe dell'editor)
+      // non si attivano: niente vista, cure ne' dialogo
+      if (w.g.sk) { i.attiva = 0; return; }
       if (w.distanceToObject(i, "ally_unit") < 300 && i.attiva === 0) {
         i.attiva = 1;
         if (w.g.hintata === 0) {

@@ -80,8 +80,8 @@ import { EditScene, CATALOG, START, STARTS, SYSTEM, groupsFor, tightBounds, pale
          mirrorDelta, mirrorPoint, TREES, paletteCount, sideLook, boxTouches, boxInside, FLAG_SCALE, FAKE, fakeMark,
          FOG_OBJECTS, fogLook, FOG_SPAN } from "./editmap.js";
 import { saveMap, listMaps, loadMap, deleteMap, openMapFile, makeCover, saveMapAs, writeMapFile, putService, takeService } from "./mapstore.js";
-import { ISO, riverGeometry, riverCells, riverIn } from "./rivers.js";
-import { MOD_ITEMS, MOD_PIECES, MOD_RAILS, modLayoutBest, expandModItems, bridgeGroups, bridgeCenter, restyleBridge, roadBridge, crossings,
+import { ISO, riverGeometry, riverCells, riverIn, isLake } from "./rivers.js";
+import { MOD_ITEMS, MOD_PIECES, MOD_RAILS, modLayoutBest, expandModItems, bridgeGroups, bridgeCenter, restyleBridge, roadBridge, waterCrossings,
          waterOnly, styleOf, itemOfStyle } from "./modbridge.js"; // §9.245, §9.247, §9.253, §9.255 (§9.258: le ringhiere)
 import { CINTA_SIDES, cintaNet, nextNodes, nodeNear, segmentAt, defaultFaces, placeGate, gateAt, gateEnds, underChain, wallBlocked, roadGates, mirrorChain, twinChain, isWoodChain, turretAt, mannedNodes, toggleArcher, filletAt, extendEnd } from "./editcinta.js"; // §9.337; §9.356: la palizzata
 import { drawShadowsOf } from "./cinta.js"; // §9.337: le ombre delle mura
@@ -187,7 +187,7 @@ export const LABEL = {
   line: "Polyline: rivers, roads",
   mountain: "Mountain: crest and base", // §9.214
   // (§9.337 "Walls: turrets and gates": tolto col §9.358, le mura non sono piu' nella colonna)
-  brush: "Area brush: forests, bouquets, textures", // §9.216: anche l'erba (§9.219: il bouquet)
+  brush: "Area brush: forests, bouquets, water, textures", // §9.216: anche l'erba (§9.219: il bouquet)
   insert: "Insert: units, resources, buildings…",
   erase: "Area eraser: delete objects",
   undo: "Undo (Ctrl+Z)",
@@ -203,10 +203,10 @@ export const LABEL = {
 };
 export const DESC = {
   select: "Select objects with a click or a box and drag them to move them; copy and paste, mirror or delete the selection.",
-  line: "Draw rivers and roads point by point, with their width; drag the points to change their course. Bridges go across rivers.",
+  line: "Draw rivers and roads point by point, with their width; drag the points to change their course. Bridges go across rivers. A river that ends on its first point becomes a lake around an island.",
   cinta: "Draw stone walls point by point in the six directions, with a turret at every corner; put gates on the stretches and choose the side.", // §9.337
   mountain: "Draw a mountain in two steps: the crest, peak by peak, then its base on the ground (or the automatic one). Objects underneath are removed, rivers and roads go around it.",
-  brush: "Paint forests, bouquets of grass and flowers with the particles you choose, and ground textures (city paving, stone, meadow, sand) with a round brush; the right button erases them.",
+  brush: "Paint forests, bouquets of grass and flowers with the particles you choose, water, and ground textures (city paving, stone, meadow, sand) with a round brush; the right button erases them.",
   insert: "Choose an object by category (units, buildings, resources, nature, city…) and place it on the map.",
   erase: "Delete all the objects under the brush, holding the left button down.",
 };
@@ -308,7 +308,7 @@ export const EDITOR_TEXTS = ["Map editor", "Coming soon", "Open map", "This map 
                              "Trees removed from the river: {n}", // §9.204
                              "Bridges added: {n}", "Gates added: {n}", "Bridge style", ...Object.values(BRIDGE_STYLE_LABEL), // §9.255
                              "Random style: on", "Random style: off", // §9.227
-                             "Bouquet", "Particles every 100 x 100 px", ...Object.values(MEADOW_LABEL), "Choose at least one kind of particle.", // §9.216
+                             "Bouquet", "Water", "Particles every 100 x 100 px", ...Object.values(MEADOW_LABEL), "Choose at least one kind of particle.", // §9.216
                              "Too much grass on this map: erase some first.",
                              ...MTN_TEXTS, // §9.214
                              CINTA_HINTS, "Walls", // §9.337; §9.358: la scheda di Inserisci
@@ -328,6 +328,7 @@ export const EDITOR_TEXTS = ["Map editor", "Coming soon", "Open map", "This map 
                              // [§9.187] la polilinea, l'avviso prima di uscire
                              "River", "Road", "Track", "End width", "Same", "Save the changes to this map?", "Save", "Don't save",
                              "Click: new line. Click on a line: select it.", "Click: add a point. Right click or Enter: finish. Esc: cancel.",
+                             "Click: add a point; on the first one: a lake. Right click or Enter: finish. Esc: cancel.", // §9.375
                              "Drag the points. Double click: new point. Del: delete the line. Backspace: delete the point.",
                              // [§9.188] i salvataggi su file, "Prova mappa"
                              "A skirmish map needs a red and a blue starting position (Insert, Setup).",
@@ -569,7 +570,7 @@ export function mapLabel(room) {
 // y2; del: il cerchio [x, y, r]; i titoli delle colonne e del pannello.
 const OPEN = { w: 400, h: 46, gap: 10, colGap: 40, mine: 8 };
 export function openLayout(W, H, nMine = 0, scroll = 0) {
-  const n = Math.max(OPEN.mine, TEMPLATES.length), h = n * OPEN.h + (n - 1) * OPEN.gap;
+  const n = OPEN.mine, h = n * OPEN.h + (n - 1) * OPEN.gap;
   const top = Math.max(200, (H - h) / 2 - 10), L = W / 2 - OPEN.w - OPEN.colGap / 2, R = W / 2 + OPEN.colGap / 2;
   const row = (x, k) => ({ x1: x, y1: top + k * (OPEN.h + OPEN.gap), x2: x + OPEN.w, y2: top + k * (OPEN.h + OPEN.gap) + OPEN.h });
   const first = Math.max(0, Math.min(scroll, nMine - OPEN.mine));
@@ -579,7 +580,10 @@ export function openLayout(W, H, nMine = 0, scroll = 0) {
     q.del = [q.x2 - OPEN.h / 2, (q.y1 + q.y2) / 2, 14];
     mine.push(q);
   }
-  const rows = TEMPLATES.map((room, k) => ({ room, ...row(R, k) }));
+  // ([§9.375] i modelli sono dieci: alti quanto basta per stare accanto alle
+  // otto righe delle mappe salvate, anche su uno schermo di 720 px)
+  const m = TEMPLATES.length, tight = m > n, rh = tight ? (h - (m - 1) * 6) / m : OPEN.h, pitch = rh + (tight ? 6 : OPEN.gap);
+  const rows = TEMPLATES.map((room, k) => ({ room, x1: R, y1: top + k * pitch, x2: R + OPEN.w, y2: top + k * pitch + rh }));
   // "Apri un file" sotto le mappe salvate (o sotto "Ancora nessuna mappa")
   const fy = top + Math.max(1, mine.length) * (OPEN.h + OPEN.gap) + 6;
   return { mine, rows, first, file: [L + 40, fy, L + OPEN.w - 40, fy + OPEN.h], title: [W / 2, top - 95],
@@ -702,7 +706,11 @@ export function paletteLayout(panel, cat, scroll, idx = null) {
 // px come il pennello bosco di Tiled, tools/12)
 // ([§9.216] "grass": le chiazze d'erba, meadows.js)
 // ([§9.219] la sabbia dopo il prato; "grass" e' il bouquet)
-export const BRUSH_KINDS = ["forest", "city2", "city1", "green1", "sabbia", "grass"]; // (in fondo: le schede di prima restano al loro posto)
+// ([§9.375, richiesta dell'autore: "per l'acqua potremmo inserirla oltre che
+// nella polilinea anche tra i pennelli"] "water": laghi e stagni di
+// qualsiasi forma, rivers.js `fill`; il lago con l'isola e' la polilinea)
+export const BRUSH_KINDS = ["forest", "city2", "city1", "green1", "sabbia", "grass", "water"]; // (in fondo: le schede di prima restano al loro posto)
+const LAKE_EDGE = 60; // px: mezza larghezza della riva dipinta (la linea sta tanto dentro la pennellata: gli angoli si arrotondano)
 // ([§9.263] larghezza e densita' senza passi: la larghezza fra BRUSH_W[0] e
 // BRUSH_W[1] px, la densita' da 1 a 6 anche coi decimali, la distanza fra
 // gli alberi fra quelle di BRUSH_SPACING)
@@ -712,7 +720,7 @@ export const brushSpacing = (d) => {
   const k = Math.max(0, Math.min(BRUSH_SPACING.length - 1, d)), i = Math.min(BRUSH_SPACING.length - 2, Math.floor(k)), t = k - i;
   return BRUSH_SPACING[i] + (BRUSH_SPACING[i + 1] - BRUSH_SPACING[i]) * t;
 };
-const BRUSH_TINT = { city2: 0x8a96a2, city1: 0xc2c8cc, green1: 0x4f8a5e, forest: 0x3c7a46, grass: 0x58b070, sabbia: 0x8abace };
+const BRUSH_TINT = { city2: 0x8a96a2, city1: 0xc2c8cc, green1: 0x4f8a5e, forest: 0x3c7a46, grass: 0x58b070, sabbia: 0x8abace, water: 0x7a8a64 };
 // [§9.216] le chiazze d'erba: il riquadro di vetro sopra il pannello (come
 // quello della nebbia, §9.206) con le particelle e la densita' di ognuna
 export const MEADOW_TITLE = "Particles every 100 x 100 px";
@@ -1421,6 +1429,12 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
       if (list.length) scene.removeFeatures("meadows", list);
       return;
     }
+    if (st.kind === "water" && st.erase) { // [§9.375] gomma: via i laghi dipinti toccati dall'ovale (e i loro ponti)
+      const hit = (p) => spots.some(([sx, sy]) => pointInPoly(sx, sy, p.pts) || p.pts.some(([px, py]) => inOval(px, py, sx, sy, r, ry)));
+      const list = (scene.map.rivers || []).filter((p) => p.fill && hit(p));
+      if (list.length) withBridges("rivers", list, () => scene.removeFeatures("rivers", list));
+      return;
+    }
     if (st.erase) { // gomma: via le macchie di questa texture toccate dall'ovale
       const hit = (p) => spots.some(([sx, sy]) => pointInPoly(sx, sy, p.pts) || p.pts.some(([px, py]) => inOval(px, py, sx, sy, r, ry)));
       const list = (scene.map.patches || []).filter((p) => (p.bg || "city2") === st.kind && hit(p));
@@ -1435,7 +1449,9 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     const st = ed.stroke;
     ed.stroke = null;
     if (st.dabs.length) {
-      const r = brushR(), ry = brushRY(), polys = strokeOutlines(st.dabs, r, ry);
+      // ([§9.375] l'acqua: la linea del lago sta dentro la pennellata di mezza larghezza)
+      const edge = st.kind === "water" ? Math.min(LAKE_EDGE, brushR() * 0.4) : 0;
+      const r = brushR() - edge, ry = brushRY() - edge * ISO, polys = strokeOutlines(st.dabs, r, ry);
       if (symOn()) {
         const mirrored = strokeOutlines(st.dabs.map(([x, y]) => twinPoint(x, y)), r, ry);
         polys.push(...mirrored);
@@ -1448,7 +1464,8 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
         if (!Object.keys(mix).length) toast(tr("Choose at least one kind of particle."), "warning");
         else if (now + more > MEADOW_LIMITS.map) toast(tr("Too much grass on this map: erase some first."), "warning");
         else scene.addFeatures("meadows", list);
-      } else scene.addFeatures("patches", polys.map((pts) => ({ pts, bg: st.kind, feather: 40 })));
+      } else if (st.kind === "water") waterAdd(polys.map((pts) => ({ pts: [...pts, pts[0].slice()], width: Math.round(2 * edge), fill: true })));
+      else scene.addFeatures("patches", polys.map((pts) => ({ pts, bg: st.kind, feather: 40 })));
     }
     scene.end();
   };
@@ -1660,6 +1677,17 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     return e;
   };
   const mirrorPts = (pts) => pts.map(([x, y]) => mirrorPoint(symMode(), scene.map.width, scene.map.height, x, y).map(Math.round));
+  // [§9.375] i laghi del pennello: come un fiume nuovo (lineFinish), via gli
+  // alberi coi piedi nell'acqua e un ponte dove passa una strada
+  const waterAdd = (list) => {
+    scene.addFeatures("rivers", list);
+    const trees = scene.treesInRivers(list);
+    if (trees.length) scene.remove(trees);
+    const bridges = autoBridges("rivers", list);
+    tidySel();
+    if (trees.length) toast(tr("Trees removed from the river: {n}", { n: trees.length }));
+    if (bridges) toast(tr("Bridges added: {n}", { n: bridges }));
+  };
   const lineFinish = () => {
     const d = ed.drawing;
     ed.drawing = null;
@@ -1713,7 +1741,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     const wet = waterOnly(scene.world), made = bridgeGroups(scene.map.instances).map(bridgeCenter);
     let n = 0;
     for (const [r, v] of pairs) {
-      for (const c of crossings(r.pts, v.pts)) {
+      for (const c of waterCrossings(r.pts, v)) {
         if (made.some(([x, y]) => dhypot(x - c.x, y - c.y) < BRIDGE_NEAR)) continue;
         const L = roadBridge(r.kind === 2 ? "ponte_m1" : "ponte_m2", c.x, c.y, c.dx, c.dy, wet);
         if (!L.length || !L.every((q) => inMap(q.x, q.y))) continue;
@@ -1733,7 +1761,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
   // il fiume adesso; senza piu' incrocio vanno via; gli incroci nuovi hanno
   // il loro ponte (come una linea nuova). Tutto in un passo da annullare.
   const withBridges = (key, lines, fn) => {
-    const olds = lines.map((e) => ({ pts: e.pts.map((q) => q.slice()), kind: e.kind }));
+    const olds = lines.map((e) => ({ pts: e.pts.map((q) => q.slice()), kind: e.kind, fill: e.fill }));
     scene.begin();
     fn();
     syncBridges(key, lines, olds);
@@ -1744,7 +1772,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     const others = scene.map[key === "roads" ? "rivers" : "roads"] || [], live = scene.map[key] || [];
     const cross = (d, i) => others.flatMap((o, j) => {
       const [r, v] = key === "roads" ? [d, o] : [o, d];
-      return crossings(r.pts, v.pts).map((c) => ({ ...c, id: i + ":" + j, kind: r.kind }));
+      return waterCrossings(r.pts, v).map((c) => ({ ...c, id: i + ":" + j, kind: r.kind }));
     });
     const oldC = olds.flatMap(cross), newC = lines.flatMap((e, i) => (live.includes(e) ? cross(e, i) : []));
     if (!oldC.length && !newC.length) return;
@@ -1790,6 +1818,19 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
   };
   // la linea scelta e la gemella (con la simmetria dello strumento)
   const lineAndTwin = (key, e) => { const t = scene.twinLine(key, e, symMode()); return t ? [e, t] : [e]; };
+  // [§9.375] un fiume col quarto clic (o dopo) sul suo primo punto si chiude:
+  // un lago (rivers.js isLake); e il punto della giunta, che e' due punti
+  // (il primo e l'ultimo), si trascina con tutti e due
+  const lakeCloses = (x, y) => {
+    const d = ed.drawing;
+    return !!d && d.kind === "river" && d.pts.length >= 3 && dhypot(x - d.pts[0][0], y - d.pts[0][1]) <= 12 * view.scale;
+  };
+  const dragPt = (pts, vi, q) => {
+    const seam = isLake(pts) && (vi === 0 || vi === pts.length - 1);
+    pts[vi] = q;
+    if (seam) pts[vi ? 0 : pts.length - 1] = q.slice();
+    return pts;
+  };
   // un cambio ai punti: alla linea e, a specchio, alla gemella
   // ([§9.256] e i ponti sui suoi incroci la seguono)
   const linePts = (key, e, fn) => {
@@ -2425,6 +2466,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
   const drawTuft = (key, x, y, dim) => {
     if (!tufts) return;
     const ps = tufts[key];
+    uiParts.wake(ps); // §9.373
     for (const q of ps.parts) { q.x = x + q.dx; q.y = y + q.dy; }
     for (const t of ps.types) t.alpha = [dim ? 0.28 : 0.95]; // (a 0: sbiadito)
     uiParts.draw(ps, r, assets, ALL);
@@ -2505,7 +2547,9 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
       if (K(27)) { ed.lsel = null; return; }
       if (K(46)) { const L = lineAndTwin(key, e); withBridges(key, L, () => scene.removeFeatures(key, L)); ed.lsel = null; return; } // Canc: via la linea (§9.256: e i suoi ponti)
       if (K(8) && vi !== null && e.pts.length > 2) { // Backspace: via il punto
-        linePts(key, e, (pts) => { pts.splice(vi, 1); return pts; });
+        const lake = isLake(e.pts); // [§9.375] in un lago almeno tre punti; via il primo, si chiude sul secondo
+        if (lake && e.pts.length <= 4) return;
+        linePts(key, e, (pts) => { pts.splice(lake && vi === pts.length - 1 ? 0 : vi, 1); if (lake) pts[pts.length - 1] = pts[0].slice(); return pts; });
         ed.lsel = { key, e, vi: null };
         return;
       }
@@ -2814,6 +2858,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
         if (onMap && input.mousePressed[1]) { lineFinish(); return; }
         if (onMap && input.mousePressed[0]) {
           const pts = ed.drawing.pts, last = pts[pts.length - 1];
+          if (lakeCloses(rx, ry)) { pts.push(pts[0].slice()); lineFinish(); return; } // §9.375
           if (!last || dhypot(px0 - last[0], py0 - last[1]) > 6 * view.scale) pts.push([px0, py0]);
           // il doppio clic finisce: il punto l'ha gia' messo il primo clic
           // (qui sopra non si ripete), o questo se i due clic sono caduti nello
@@ -2828,7 +2873,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
         if (D.on) D.cur = [px0, py0];
         if (!input.mouseDown[0]) {
           ed.ldrag = null;
-          if (D.on) linePts(D.key, D.e, (pts, twin) => { pts[D.vi] = twin ? mirrorPts([D.cur])[0] : D.cur; return pts; });
+          if (D.on) linePts(D.key, D.e, (pts, twin) => dragPt(pts, D.vi, twin ? mirrorPts([D.cur])[0] : D.cur));
         }
         return;
       }
@@ -3199,7 +3244,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
         }
         draw.setAlpha(Math.min(1, a * 2.2));
         for (const E of [L, R]) for (let k = 1; k < E.length; k++) draw.lineWidthColour(E[k - 1].x, E[k - 1].y, E[k].x, E[k].y, 2 * px, tint, tint);
-        for (const k of [0, L.length - 1]) draw.lineWidthColour(L[k].x, L[k].y, R[k].x, R[k].y, 2 * px, tint, tint);
+        if (!isLake(pts)) for (const k of [0, L.length - 1]) draw.lineWidthColour(L[k].x, L[k].y, R[k].x, R[k].y, 2 * px, tint, tint);
       };
       const dots = (pts, r, col, a) => { draw.setAlpha(a); for (const [x, y] of pts) draw.circleColour(x, y, r * px, col, col, false); };
       for (const key of ["rivers", "roads"]) for (const e of scene.map[key] || []) dots(e.pts, 4, c.white, 0.55);
@@ -3214,13 +3259,13 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
       }
       if (ed.ldrag && ed.ldrag.cur) {
         const D = ed.ldrag, pts = D.e.pts.map((q) => q.slice());
-        pts[D.vi] = D.cur;
+        dragPt(pts, D.vi, D.cur);
         band(pts, lineKind(D.key, D.e), D.e.width, D.e.widthEnd ?? D.e.width, 0.4);
         dots([D.cur], 6, c.white, 1);
       }
       if (ed.drawing) {
         const d = ed.drawing, pts = [...d.pts], [gx, gy] = view.toRoom(input.x, input.y);
-        if (input.inside) pts.push([gx, gy]);
+        if (input.inside) pts.push(lakeCloses(gx, gy) ? pts[0].slice() : [gx, gy]); // (§9.375: sul primo punto, il lago com'e')
         const all = symOn() ? [pts, mirrorPts(pts)] : [pts];
         for (const q of all) { band(q, d.kind, lineW(d.kind), lineWE(d.kind), 0.4); dots(q.slice(0, d.pts.length), 6, c.white, 0.95); }
       }
@@ -3594,7 +3639,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     const state = !READY.has(ed.tool) ? tr("Coming soon")
       : ed.tool === "brush" ? tr("Left: paint. Right: erase.")
       : ed.tool === "erase" ? tr("Left: erase. Shift + wheel: width.") // §9.194
-      : ed.tool === "line" ? tr(ed.drawing ? "Click: add a point. Right click or Enter: finish. Esc: cancel."
+      : ed.tool === "line" ? tr(ed.drawing ? (ed.drawing.kind === "river" && ed.drawing.pts.length >= 3 ? "Click: add a point; on the first one: a lake. Right click or Enter: finish. Esc: cancel." : "Click: add a point. Right click or Enter: finish. Esc: cancel.") // (§9.375)
         : ed.lsel ? "Drag the points. Double click: new point. Del: delete the line. Backspace: delete the point."
         : "Click: new line. Click on a line: select it.")
       : ed.tool === "cinta" ? tr(ed.cdraw ? (ed.cdraw.mat === "legno" ? CINTA_WOOD_HINTS.draw : "Click: next turret. Right click or Enter: finish. Esc: cancel.")
@@ -4075,7 +4120,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
       draw.roundrectColourExt(q.x1, q.y1, q.x2, q.y2, 26, 26, on ? DARK : c.white, on ? DARK : c.white, false);
       draw.setColour(on ? c.white : c.black);
       draw.setAlpha(on ? 1 : 0.8);
-      draw.text((q.x1 + q.x2) / 2, (q.y1 + q.y2) / 2 + 1, tr(q.kind === "forest" ? "Forest" : q.kind === "grass" ? "Bouquet" : BG_NAMES[q.kind])); // (§9.219: "Erba" era troppo simile a "Prato")
+      draw.text((q.x1 + q.x2) / 2, (q.y1 + q.y2) / 2 + 1, tr(q.kind === "forest" ? "Forest" : q.kind === "grass" ? "Bouquet" : q.kind === "water" ? "Water" : BG_NAMES[q.kind])); // (§9.219: "Erba" era troppo simile a "Prato")
     }
     slGroup(B.width, WIDTH_ICON, b.w + " px", "brush:w", panel);
     if (b.kind === "forest") slGroup(B.density, DENSITY_ICON, (b.d + 1).toFixed(1) + " / " + BRUSH_SPACING.length, "brush:d", panel);

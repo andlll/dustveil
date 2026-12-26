@@ -15,7 +15,7 @@ import { phaseOf, walkCycle, boxSelect, escapeDeselect, unitDrawEnd, unitPanel, 
 import { baseCounters, revealBuilding } from "./enemybuild.js";
 import { holdStill } from "./siege.js";
 import { lmStep, lmReady } from "./lastmile.js";
-import { ST, huntHit } from "./stealth.js"; // §9.148
+import { ST, huntHit, fogView } from "./stealth.js"; // §9.148, §9.375
 import { lostBuilding } from "./economy.js";
 import { garrisonCreate, garrisonShoot, garrisonAI, ENEMY_GARRISON, garrisonStart } from "./enemygarrison.js";
 import { showDamage } from "./damage.js";
@@ -416,7 +416,8 @@ export function allyArcher(p) {
       if (i.warwork === 2 || (i.action === 1 && i.warwork === 1)) { i.action = 0; i.warwork = 0; i.step = 0; i.speed = 0; p.occupy(i); }
       return null;
     }
-    const R = stealthy ? ST.stealthRange : 600;
+    const fv = i.atkorder === 0 ? fogView(w, i) : 1; // [§9.375] nella nebbia, da solo, a meta' (come i nemici)
+    const R = (stealthy ? ST.stealthRange : 600) * fv;
     const k = iso(i.direction);
     if (i.hunter && i.atkorder === 1) return huntOrder(i, w, i.atktarget, R * k); // §9.209
     let valid = false;
@@ -448,7 +449,7 @@ export function allyArcher(p) {
       return "exit";
     }
     if (i.action !== 1 && i.warwork !== 2) {
-      if (w.distanceToInstance(i, t) < i.comp * k && valid) {
+      if (w.distanceToInstance(i, t) < i.comp * k * fv && valid) {
         if (i.warwork === 0 || i.warwork === 1) {
           i.dirox = t.x; i.diroy = t.y;
           if (i.action !== 1) { i.alarm.set(0, 15); i.step = 0; scrMove(p, i, i.dirox, i.diroy); p.free(i); }

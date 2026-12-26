@@ -48,6 +48,8 @@ import { userMapList, loadUserMap, openUserFile, playUserMap, registerImage, cov
 import { Particles, partType } from "./particles.js";
 import { datan2, dcos, dhypot, dsin } from "./dmath.js"; // §9.152
 import { vrand } from "./rng.js"; // §9.152
+import { drawTrophyPage, trophyHit } from "./trophyui.js"; // §9.371
+import { loadTrophies } from "./trophies.js";
 
 export const LEVELS = ["Shove the sun aside", "A long walk", "The monastery", "Crossing a bridge", "The siege",
   "One hundred towers", "Fog", "Raiders on the Storm", "King of Two Hills", "The last day"]; // §9.262: l'8; §9.274: il 9
@@ -116,6 +118,7 @@ const FULL_BTN = [50, 50, 30]; // dal bordo destro, dal fondo (§9.300; prima da
 const MENU_PAGES = {
   title: ["single", "multi", "load", "editor", "credits"],
   credits: [],
+  trophies: [], // §9.371: la pagina dei trofei (trophyui.js)
   single: ["tutorial", "campaign", "skirmish"],
   multi: ["create", "join"],
 };
@@ -135,7 +138,11 @@ function titleButtons(W, H, page = "title") {
   // [§9.300] in basso a destra tutti e due: lo schermo intero nell'angolo,
   // "Indietro" subito a sinistra (o nell'angolo, senza schermo intero)
   out.full = fullscreenAvailable() ? [W - FULL_BTN[0], H - FULL_BTN[1], FULL_BTN[2]] : null;
-  out.back = page === "title" ? null : [W - FULL_BTN[0] - (out.full ? 70 : 0), H - FULL_BTN[1], FULL_BTN[2]];
+  const side = [W - FULL_BTN[0] - (out.full ? 70 : 0), H - FULL_BTN[1], FULL_BTN[2]];
+  out.back = page === "title" ? null : side;
+  // [§9.371] i trofei: la coppa, nel titolo, al posto che nelle altre pagine
+  // e' di "Indietro" (l'angolo da cui escono gli avvisi)
+  out.trophies = page === "title" ? side : null;
   return out;
 }
 // [Fase 4] il pannello delle partite salvate
@@ -356,6 +363,8 @@ export function enemyManagerMenu() {
         i.btnhover = b.keys.find((k) => inRect(mx, my, ...b[k])) || null;
         i.fullhover = +(!!b.full && dhypot(mx - b.full[0], my - b.full[1]) < b.full[2]);
         if (b.back && dhypot(mx - b.back[0], my - b.back[1]) < b.back[2]) i.btnhover = "back"; // §9.158
+        if (b.trophies && dhypot(mx - b.trophies[0], my - b.trophies[1]) < b.trophies[2]) i.btnhover = "trophies"; // §9.371
+        i.trhover = i.page === "trophies" ? trophyHit(W, H, i.trtab || 0, mx, my) : -1;
       } else {
         i.btnhover = null;
         i.fullhover = 0;
@@ -468,12 +477,14 @@ export function enemyManagerMenu() {
       if (g.campagna === 0) {
         if (i.joinPanel) return; // (il pannello copre la finestra: qui per sicurezza)
         if (i.fullhover === 1) { clic(); if (w.hooks.fullscreen) w.hooks.fullscreen(); return; }
+        if (i.page === "trophies" && i.trhover >= 0) { clic(); i.trtab = i.trhover; return; } // §9.371
         const k = i.btnhover;
         i.btnhover = null;
         if (k) clic();
         if (k === "tutorial") w.gotoRoom("match");
         else if (k === "editor") w.gotoRoom("editor"); // §9.180 (editor.js)
         else if (k === "single" || k === "multi" || k === "credits") i.page = k; // §9.157, §9.284
+        else if (k === "trophies") { i.page = k; i.trtab = 0; } // §9.371
         else if (k === "back") i.page = "title";
         else if (k === "load") i.loadmenu = 1;
         else if (k === "campaign") g.campagna = 1;
@@ -515,7 +526,7 @@ export function enemyManagerMenu() {
     drawGUI(i, w, d) {
       const g = w.g, W = w.cam.cssW, H = w.cam.cssH;
       d.setBlend("normal");
-      if (g.campagna === 0 && i.loadmenu === 0 && i.skmenu === 0) drawTitle(i, d, W, H);
+      if (g.campagna === 0 && i.loadmenu === 0 && i.skmenu === 0) drawTitle(i, d, W, H, w.trophies ? w.trophies.p : loadTrophies(), g.unlock);
       if (g.campagna === 0 && i.skmenu === 1) drawSkirmish(i, d, W, H); // §9.118
       if (g.campagna === 0 && i.loadmenu === 1) drawLoad(i, d, W, H);
       if (g.campagna === 1) drawCampaign(i, g, d, W, H);
@@ -527,7 +538,7 @@ export function enemyManagerMenu() {
 
 // [Richiesta dell'autore, §9.73] la versione in basso a sinistra: 0.AANN,
 // AA l'anno e NN un progressivo, che sale di 1 a ogni nuova PR (CLAUDE.md)
-export const VERSION = "0.2628";
+export const VERSION = "0.2629";
 const LOGO_MARGIN = 40; // §9.72
 // [§9.306, richiesta dell'autore] Il logo di Mount Fuji Software in alto a
 // destra, di vetro come i pulsanti e senza sfondo (draw.js glassShape: la
@@ -548,8 +559,18 @@ function drawStudioLogo(d, W, H) {
   d.glassShape("logo_mtfuji_sdf", "logo_mtfuji", b.x, b.y, b.h, STUDIO_LOGO.spread, 0.69);
 }
 
-function drawTitle(i, d, W, H) {
+// [§9.371] il premio del platino: il DV d'oro in alto a sinistra
+const GOLD_LOGO = { margin: 30, w: 120 };
+function drawTitle(i, d, W, H, trophies, unlock) {
   const b = titleButtons(W, H, i.page); // §9.157: la pagina della colonna
+  if (i.page === "trophies") { // §9.371: senza logo, firma e colonna
+    drawTrophyPage(d, W, H, i.trtab || 0, i.trhover, trophies, unlock, glowText);
+    if (b.full) drawFullButton(d, ...b.full, i.fullhover);
+    drawBack(i, d, b);
+    d.setHalign("left");
+    d.setAlpha(1);
+    return;
+  }
   d.setHalign("center");
   d.setValign("middle");
   d.setFont("GUI_1");
@@ -564,12 +585,21 @@ function drawTitle(i, d, W, H) {
   drawStudioLogo(d, W, H); // §9.306
   if (i.page === "credits") drawCredits(d, W, H, b.top); // §9.284
   if (b.full) drawFullButton(d, ...b.full, i.fullhover); // §9.119
-  if (b.back) { // §9.158: il cerchio di "Indietro", come nella campagna
-    d.setAlpha(i.btnhover === "back" ? 0.99 : 0.69);
-    d.circleColour(b.back[0], b.back[1], b.back[2], c.white, c.white, false);
+  if (b.back) drawBack(i, d, b);
+  if (b.trophies) { // §9.371: il cerchio dei trofei
+    const [x, y, r] = b.trophies;
+    d.setAlpha(i.btnhover === "trophies" ? 0.99 : 0.69);
+    d.circleColour(x, y, r, c.white, c.white, false);
+    d.spriteExt("ico_trofeo", 0, x, y, 0.52, 0.52, 0, c.white, 0.75);
     d.setAlpha(1);
-    d.spriteExt("ico_indietro", 0, b.back[0], b.back[1], 0.6, 0.6, 0, c.white, 1);
   }
+  const dv = trophies.got.platinum && d.a.sprites.logo_dv_oro;
+  if (dv) {
+    const k = GOLD_LOGO.w / dv.width;
+    d.spriteExt("logo_dv_oro", 0, GOLD_LOGO.margin + GOLD_LOGO.w / 2, GOLD_LOGO.margin + (dv.height * k) / 2, k, k, 0, c.white, 1);
+  }
+  d.setColour(c.black);
+  d.setAlpha(1);
   d.setFont("overdue");
   // una volta su otto, la frase dell'autore al posto della firma [C, §3.20 n.75];
   // [richiesta dell'autore] l'anno della firma e' 2026 (l'originale: 2025)
@@ -589,6 +619,14 @@ function drawTitle(i, d, W, H) {
   const lg = d.a.sprites.logo_dustveil;
   const s = lg ? Math.min(1, (b.top - 2 * LOGO_MARGIN) / lg.height, W / 2 / lg.width) : 1;
   d.spriteExt("logo_dustveil", 0, W / 2, Math.min(350, b.top / 2), s, s, 0, c.white, 1);
+}
+
+// §9.158: il cerchio di "Indietro", come nella campagna
+function drawBack(i, d, b) {
+  d.setAlpha(i.btnhover === "back" ? 0.99 : 0.69);
+  d.circleColour(b.back[0], b.back[1], b.back[2], c.white, c.white, false);
+  d.setAlpha(1);
+  d.spriteExt("ico_indietro", 0, b.back[0], b.back[1], 0.6, 0.6, 0, c.white, 1);
 }
 
 // [§9.284, richiesta dell'autore] I crediti: testo semplice nel menu

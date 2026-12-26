@@ -8,6 +8,7 @@
 
 import { cleanMountain, MOUNTAIN_LIMITS } from "./mountains.js"; // §9.214
 import { cleanMeadow, MEADOW_LIMITS } from "./meadows.js"; // §9.216
+import { isLake } from "./rivers.js"; // §9.375
 
 // [§9.232] versione 2: la partenza (la bandierina) e' solo la vista
 // iniziale, il centro e' un municipio (`hall`); le mappe della versione 1
@@ -328,7 +329,8 @@ export function validateMap(data, allowed, objects) {
     instances,
     roads: list("roads", ["width", "widthEnd", "kind", "density"],
                 (f) => pts(f.pts) && width(f, "width") && width(f, "widthEnd") && [1, 2].includes(f.kind ?? 1) && unit(f, "density", 5)),
-    rivers: list("rivers", ["width", "widthEnd"], (f) => pts(f.pts) && width(f, "width") && width(f, "widthEnd")),
+    rivers: list("rivers", ["width", "widthEnd", "fill"], (f) => pts(f.pts) && width(f, "width") && width(f, "widthEnd")
+                 && (f.fill === undefined || (f.fill === true && isLake(f.pts)))), // (§9.375: il lago tutto acqua)
     bridges: list("bridges", [], (f) => pts(f.pts)),
     // [§9.271] i percorsi della regia dei livelli (§9.101: la colonna del
     // livello 6, pattuglie e banchi di nebbia del livello 7): nome, giro

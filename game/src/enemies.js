@@ -23,7 +23,7 @@ import { complexOf, complexPoint, complexNear } from "./complex.js";
 import { REPOS_WAIT, shootable, firingSpot, aimArrow } from "./archery.js";
 import { garrisonWalk } from "./enemygarrison.js";
 import { lmStep } from "./lastmile.js";
-import { stealthOn, sees, ST, messengerFor, fogDensity } from "./stealth.js"; // §9.148, §9.205
+import { stealthOn, sees, spotted, ST, messengerFor, fogDensity, FOG_SIGHT } from "./stealth.js"; // §9.148, §9.205
 import { nearestFoe, seenFoe } from "./lvl07.js"; // §9.178: di notte le macchine non si vedono
 import { phaseOf, swingOn, swingVictim, unitRing, stepOver } from "./units.js";
 import { dcos, dhypot, dsin } from "./dmath.js"; // §9.152
@@ -68,7 +68,7 @@ function distTo(w, i, o) {
 // nebbia il guerriero non inseguiva mai (§3.10 n.39), l'arciere e le
 // macchine d'assedio non facevano niente, picchiere e cavaliere inseguivano
 // a 200 px invece di 400: quasi immobili.
-export const FOG_SIGHT = 0.5;
+export { FOG_SIGHT }; // (stealth.js, col conto del giocatore: §9.375 fogView)
 export function fogSight(w, i) {
   // [§9.205, richiesta dell'autore] i banchi di nebbia (nebbia_banco) messi
   // nell'editor: dentro un banco il nemico vede a meta', come vicino alle
@@ -238,11 +238,17 @@ const enemyAtRest = (u) => u.alive && !NOT_SETTLED.has(u.object) && u.action ===
 export function settleEnemies(w, p) {
   if (w._stepNo % SETTLE_EVERY !== 5) return;
   const rest = [...w.all("enemy_unit")].filter(enemyAtRest);
+  const box = new Map(rest.map((u) => [u, w.bbox(u)]));
   const moved = new Set();
   for (const u of rest) {
     if (moved.has(u) || (u.settleUntil || 0) > w._stepNo) continue;
+    const bu = box.get(u);
+    if (!bu) continue;
     for (const o of rest) {
-      if (o === u || moved.has(o) || !w.overlap(u, u.x, u.y, o)) continue;
+      if (o === u) continue;
+      const bo = box.get(o); // §9.373: le scatole prima delle maschere (qui nessuno si muove)
+      if (!bo || bo[0] >= bu[2] || bu[0] >= bo[2] || bo[1] >= bu[3] || bu[1] >= bo[3]) continue;
+      if (moved.has(o) || !w.overlap(u, u.x, u.y, o)) continue;
       const lower = (o.ordo ?? 0) < (u.ordo ?? 0) || ((o.ordo ?? 0) === (u.ordo ?? 0) && o.id < u.id) ? o : u;
       const other = lower === u ? o : u;
       if ((lower.settleUntil || 0) > w._stepNo) continue;
@@ -459,6 +465,7 @@ function enemyAttack(i, w, T) {
     if (stealthOn(w)) {
       if (i.messenger) return true; // corre alla torre
       if (!sees(w, i, n, lim)) return false;
+      spotted(w, n); // §9.371
       i.alertUntil = w._stepNo + ST.alert; i.alertX = n.x; i.alertY = n.y; i.searching = 0;
       if (messengerFor(w, i)) return true; // solo: corre alla torre, non insegue
     }
@@ -774,6 +781,7 @@ export function enemyArcher(p) {
     if (stealthOn(w) && i.messenger) return; // §9.148: corre alla torre
     const seen = !stealthOn(w) || sees(w, i, n0, range); // §9.148
     if (seen && stealthOn(w)) {
+      spotted(w, n0); // §9.371
       i.alertUntil = w._stepNo + ST.alert; i.alertX = n0.x; i.alertY = n0.y;
       if (messengerFor(w, i)) return; // solo: corre alla torre, non tira
     }
@@ -799,6 +807,7 @@ export function enemyArcher(p) {
       const n = nearestFoe(w, i);
       if (!(w.distanceToInstance(i, n) < 600 * (1 - 0.5 * night) * k * fs && (!needStill || i.action !== 1))) return;
       if (stealthOn(w) && !sees(w, i, n, 600 * (1 - 0.5 * night) * k * fs)) return; // §9.148
+      if (stealthOn(w)) spotted(w, n); // §9.371
       if (i.warwork === 0 || i.warwork === 1) {
         if (i.action !== 1) i.alarm.set(0, 15);
         i.action = 1; i.warwork = 1; i.dirox = n.x; i.diroy = n.y;

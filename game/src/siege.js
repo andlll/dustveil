@@ -16,6 +16,7 @@ import { pointDirection, pointDistance, lengthdirX, lengthdirY, degtorad, irando
 import { siegeMove, walkLine, arriveIfBlocked, GRID, onFormationSlot, destinationBack } from "./pathing.js";
 import { ramSpot } from "./melee.js";
 import { fogSight } from "./enemies.js";
+import { fogView } from "./stealth.js"; // §9.375
 import { sightK, seenNear } from "./fog.js";
 import { phaseOf, walkCycle, boxSelect, escapeDeselect, unitDrawEnd, unitPanel, controlGroups, dcOn, dcArm } from "./units.js";
 import { dcos, dhypot, dsin } from "./dmath.js"; // §9.152
@@ -180,8 +181,9 @@ export function allyRam() {
           return;
         }
         if (i.warwork === 2) { i.action = 0; i.warwork = 0; i.speed = 0; }
-        if (i.warwork === 1 && dist >= i.comp * k) { i.action = 0; i.warwork = 0; i.speed = 0; }
-        if (b && dist < i.comp * k && (i.warwork === 0 || i.warwork === 1)) {
+        const reach = i.comp * k * fogView(w, i); // (§9.375)
+        if (i.warwork === 1 && dist >= reach) { i.action = 0; i.warwork = 0; i.speed = 0; }
+        if (b && dist < reach && (i.warwork === 0 || i.warwork === 1)) {
           if (i.action !== 1) i.alarm.set(0, 15);
           i.action = 1; i.warwork = 1;
           [i.dirox, i.diroy] = ramSpot(w, i, b); // §9.32 (era il centro dell'edificio)
@@ -379,9 +381,12 @@ export function settleSiege(w) {
 // Arretrare per tirare agli edifici `target`: da li' l'edificio piu' vicino
 // (quello a cui tirera' catapultAuto) dev'essere oltre la distanza minima
 // (piu' un margine) e dentro la gittata; a parita', il piu' vicino.
+// (`target`: gli edifici con quel nome, il piu' vicino; o [§9.376] il
+// bersaglio scelto dalla regia della CPU)
+const aim = (w, x, y, target) => (typeof target === "string" ? w.nearest(x, y, target) : target);
 function retreatSpot(w, i, target, range) {
   return catapultSpot(w, i, (x, y) => {
-    const b = w.nearest(x, y, target);
+    const b = aim(w, x, y, target);
     if (!b) return null;
     const d = distanceAt(w, i, x, y, b);
     return d > MIN_SHOT + SHOT_MARGIN && d < range - SHOT_MARGIN ? d : null;
@@ -397,7 +402,7 @@ function retreatSpot(w, i, target, range) {
 function catapultAuto(i, w, target, range) {
   if (!((i.action === 0 || i.action === 1) && i.automatic === 1 && i.loaded === 1)) return null;
   if (unstacking(i)) return null; // §9.79
-  const b = w.nearest(i.x, i.y, target);
+  const b = aim(w, i.x, i.y, target);
   if (!b) return null;
   const dist = w.distanceToInstance(i, b);
   if (!(dist < range)) return null;
@@ -538,7 +543,7 @@ export function allyCatapult() {
       C.buttons(i, w);
       if (i.action === 0 && i.loaded === 0) { i.action = 3; i.alarm.set(4, RELOAD_STEP); i.step = 0; }
       followOrder(i, w);
-      catapultAuto(i, w, "enemy_build", RANGE);
+      catapultAuto(i, w, "enemy_build", RANGE * fogView(w, i)); // (§9.375)
     },
     globalRightReleased(i, w) {
       if (i.selected !== 1) return;
@@ -594,6 +599,7 @@ export function catapultBullet(enemySide) {
         const b = w.nearest(i.x, i.y, build);
         if (!enemySide) { b.hit = 1; b.alarm.set(2, 50); }
         b.life -= 40;
+        if (!enemySide && b.life <= 0 && b.life > -40 && w.hooks.stoneKill) w.hooks.stoneKill(b, i); // §9.371: i trofei
         if (b.visible !== false) audio.play("crollo", i.x, i.y, 1, false, true); // §9.168: il sasso sull'edificio (§9.175: anche lontano)
       }
       if (onUnit) {
@@ -650,7 +656,7 @@ const FIRE_HIT = { casa: 5, barn: 5, caserma: 5, magazzino: 5, stalla: 5, centro
 export function fireBullet() {
   const collisions = {};
   for (const [name, dmg] of Object.entries(FIRE_HIT)) {
-    collisions[name] = (i, w, other) => { other.onfire = 1; other.life -= dmg; fireFlare(w, i.x, i.y); w.destroy(i); };
+    collisions[name] = (i, w, other) => { if (w.hooks.ignited) w.hooks.ignited(other); other.onfire = 1; other.life -= dmg; fireFlare(w, i.x, i.y); w.destroy(i); };
   }
   // [§9.11] il monastero del livello 3: brucia, col suo danno (fireHit)
   collisions.monastero = (i, w, other) => { other.onfire = 1; other.life -= other.fireHit; fireFlare(w, i.x, i.y); w.destroy(i); };
@@ -800,6 +806,7 @@ export function enemyRam(base) {
       if (!w.placeFree(i, i.x, i.y)) {
         const n = w.create("enemy_ariete", i.x + 50, i.y - 20);
         n.action = 1; n.alarm.set(0, 13); n.dirox = dix; n.diroy = diy;
+        if (i.eco) { n.eco = i.eco; n.siegeGo = i.siegeGo || 0; if (i.ramTarget) n.ramTarget = i.ramTarget; } // §9.376
         w.destroy(i);
       }
     },
@@ -885,6 +892,7 @@ export function enemyCatapult(base) {
       if (!w.placeFree(i, i.x, i.y)) {
         const n = w.create("enemy_catapulta", i.x + 50, i.y - 20);
         n.action = 1; n.alarm.set(0, 13); n.dirox = dix; n.diroy = diy;
+        if (i.eco) { n.eco = i.eco; n.siegeGo = i.siegeGo || 0; if (i.ramTarget) n.ramTarget = i.ramTarget; } // §9.376
         w.destroy(i);
       }
     },
@@ -914,7 +922,7 @@ export function enemyCatapult(base) {
       if (i.action === 0 && i.loaded === 0) { i.action = 3; i.alarm.set(4, RELOAD_STEP); i.step = 0; }
       // §9.80: nella nebbia vede meno (era: fermo)
       const range = (1 - 0.5 * g.night) * 850 * fogSight(w, i);
-      if (catapultAuto(i, w, "ally_build", range) === "exit") return;
+      if (catapultAuto(i, w, forcedTarget(i) || "ally_build", range) === "exit") return;
       ANIM.enemy_catapulta(i, w);
     },
     collisions: {
