@@ -244,7 +244,7 @@ export function gameoverManager() {
       if (!fx && !tie) defeatFx.set(i, (fx = new EndFx("sconfitta")));
       const T = audio.endingTime() ?? (i.t || 0) / 60;
       const a = ease((T - (fx ? fx.appear : DEFEAT.tieAt)) / (VICTORY.textIn / 60));
-      const lines = [tie ? tr("Same score: {n} points each", { n: g.skScore[0] })
+      const lines = [tie ? tr("{n} points", { n: g.skScore[0] })
         : g.skLost === "score" ? tr("Score: you {a}, the enemy {b}", { a: g.skScore[0], b: g.skScore[1] }) // §9.118
         : g.skLost === "buildings" ? tr("All your buildings were destroyed.")
         : g.nomovesLost ? tr("You have no units left and cannot train new ones.")

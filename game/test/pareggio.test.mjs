@@ -50,7 +50,7 @@ test("la schermata: PAREGGIO e il punteggio, senza glifo ne' suono della sconfit
     M.create(i);
     for (let k = 0; k < 120; k++) M.step(i, w);
     M.overlay(i, w, d);
-    assert.deepEqual(said, ["DRAW", "Same score: 512 points each", "Restart level", "Load game", "Back to menu"]);
+    assert.deepEqual(said, ["DRAW", "512 points", "Restart level", "Load game", "Back to menu"]);
     assert.ok(spoken.length === 120 && spoken.every((n) => n === "pareggio"));
   } finally { audio.ending = old; }
 });

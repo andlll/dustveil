@@ -257,7 +257,7 @@ export const TEXTS = {
   "VICTORY": { it: "VITTORIA", es: "VICTORIA", pt: "VITÓRIA", de: "SIEG", fr: "VICTOIRE" },
   "DEFEAT": { it: "SCONFITTA", es: "DERROTA", pt: "DERROTA", de: "NIEDERLAGE", fr: "DÉFAITE" }, // §9.172
   "DRAW": { it: "PAREGGIO", es: "EMPATE", pt: "EMPATE", de: "UNENTSCHIEDEN", fr: "ÉGALITÉ" }, // §9.374
-  "Same score: {n} points each": { it: "Stesso punteggio: {n} punti a testa", es: "Misma puntuación: {n} puntos cada uno", pt: "Mesma pontuação: {n} pontos cada um", de: "Gleicher Punktestand: je {n} Punkte", fr: "Même score : {n} points chacun" }, // §9.374
+  "{n} points": { it: "{n} punti", es: "{n} puntos", pt: "{n} pontos", de: "{n} Punkte", fr: "{n} points" }, // §9.374
   "You destroyed all the secondary enemy bases": {
     it: "Hai distrutto tutte le basi nemiche secondarie", es: "Has destruido todas las bases enemigas secundarias",
     pt: "Você destruiu todas as bases inimigas secundárias", de: "Du hast alle feindlichen Nebenbasen zerstört",

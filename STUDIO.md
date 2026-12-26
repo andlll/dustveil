@@ -20859,8 +20859,8 @@ in che senso non vale per il monastero? [...] Ok che non valga per casse e
 campi. Icona del faro e del colosseo: te le carico appena disponibile".
 
 - *Il pareggio*: una schermaglia a punteggio che scade coi punteggi uguali
-  mostra "PAREGGIO" (sei lingue) e "Stesso punteggio: N punti a testa", nella
-  partita a due a tutti e due i giocatori. Prima nella partita a due vinceva
+  mostra "PAREGGIO" e sotto "N punti" (sei lingue; l'autore: "basta scrivere
+  620 punti senza il resto"), nella partita a due a tutti e due i giocatori. Prima nella partita a due vinceva
   il rosso (provvisorio) e contro la CPU si perdeva: vale adesso per
   entrambe. Il velo e i pulsanti sono quelli della sconfitta, senza il glifo,
   il fuoco e il suono (la musica sfuma e basta). Non e' una vittoria: niente
