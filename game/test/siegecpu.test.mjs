@@ -1,11 +1,13 @@
 // [§9.376] Le macchine d'assedio della CPU nella schermaglia (siegecpu.js):
 // chi e' il bersaglio con le mura aperte e chiuse, da dove esce una macchina,
-// quante ne fa il castello e quanto aspettano i soldati.
+// quante ne fa il castello, quanto aspettano i soldati; i ponti (§9.377).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { World } from "../src/world.js";
-import { Pathing } from "../src/pathing.js";
+import { Pathing, GRID } from "../src/pathing.js";
+import { MOD_PIECES, clearWalk } from "../src/modbridge.js";
+import { riverJoin, riverGeometry } from "../src/rivers.js";
 import { siegeTarget, openTarget, nearestWall, siegeExit, siegeProduce, convoy, cpuSiege, siegePop } from "../src/siegecpu.js";
 import { skirmishEco } from "../src/skirmish.js";
 
@@ -92,4 +94,36 @@ test("§9.376 quante macchine: la difficolta' e lo stile", () => {
   assert.deepEqual([n("normal", "aggressive"), n("hard", "static")], [3, 0]);
   for (const s of ["balanced", "aggressive", "defensive", "economic"]) assert.ok(skirmishEco({ difficulty: "normal", style: s }).buildOrder.includes("enemy_castello"), s);
   assert.ok(!skirmishEco({ difficulty: "normal", style: "raider" }).buildOrder.includes("enemy_castello")); // (solo contro chi si chiude)
+});
+
+// [§9.377] i ponti modulari: un fiume da un bordo all'altro col ponte di
+// Padus (largo quanto una macchina), nella schermaglia e nella campagna
+const ROOM = new URL("../assets/rooms/sk_padus.json", import.meta.url);
+test("§9.377 le macchine passano sui ponti nella schermaglia, non nella campagna", { skip: skip || !existsSync(ROOM) }, () => {
+  const objects = JSON.parse(readFileSync(OBJECTS, "utf8")), masks = JSON.parse(readFileSync(MASKS, "utf8")), room = JSON.parse(readFileSync(ROOM, "utf8"));
+  const make = (g, extra = null) => {
+    const w = new World({ objects, masks: masks.sprites, assets: { sprites: {} }, g: { frame: 0, ...g }, roomW: room.width, roomH: room.height });
+    for (const [o, x, y] of room.instances) if (MOD_PIECES.has(o)) w.create(o, x, y);
+    if (extra) extra(w);
+    w.rivers = riverJoin(room.rivers, (rv) => riverGeometry({ ...rv, room: [room.width, room.height] }));
+    w.clearWalk = (grid, C, gw, gh) => clearWalk(w, grid, C, gw, gh);
+    w.path = new Pathing(w, room.width, room.height); w.path.initCost();
+    return w;
+  };
+  const H = room.instances.filter((i) => i[0] === "centro"); // le due partenze, sulle due rive
+  const same = (w, wide) => {
+    const p = w.path, lab = wide ? p.wideRegions(false) : p.regions(false), [a, b] = H.map(([, x, y]) => lab[Math.floor(y / GRID) * p.gw + Math.floor(x / GRID)]);
+    return H.length === 2 && a > 0 && a === b;
+  };
+  const sk = make({ sk: {} }), camp = make({});
+  assert.ok(same(sk, false) && same(camp, false), "a piedi si passa");
+  assert.ok(same(sk, true), "schermaglia: anche le macchine");
+  assert.ok(!same(camp, true), "campagna: no, come prima");
+  // l'acqua e le ringhiere restano chiuse: mai una cella solida libera
+  const m = sk.path.wideMask(false);
+  assert.ok(sk.path.solid.every((s, k) => !s || m[k] === 1));
+  // fuori dai ponti uguale
+  const c = camp.path.wideMask(false), deck = sk.path.deckArea();
+  assert.ok(m.every((v, k) => v === c[k] || deck[k] === 1));
+  assert.ok(m.every((v, k) => v <= c[k]));
 });

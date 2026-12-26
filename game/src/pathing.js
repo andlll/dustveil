@@ -22,7 +22,7 @@
 import { pointDirection, lengthdirX, lengthdirY, pointDistance } from "./gm.js";
 import { riverCells, riverIn } from "./rivers.js";
 import { mountainCells, mountainIn } from "./mountains.js"; // §9.214
-import { modCells } from "./modbridge.js"; // §9.245
+import { modCells, deckCells } from "./modbridge.js"; // §9.245, §9.377
 import { lmStep } from "./lastmile.js";
 import { dhypot, sq } from "./dmath.js"; // §9.152
 import { baseOf, unitFam, pathEnemy } from "./multiplayer.js"; // §9.155
@@ -30,6 +30,7 @@ import { baseOf, unitFam, pathEnemy } from "./multiplayer.js"; // §9.155
 export const GRID = 32;
 const LOOK = 6;        // celle guardate avanti lungo il percorso (steerAt)
 const LINE_HALF = 12;  // meta' larghezza predefinita della linea "spessa" (clearLine)
+const DECK = 2;                // [§9.377] celle attorno al piano di un ponte modulare (deckArea)
 export const SIEGE_CLEAR = 1;  // celle libere attorno al centro di una macchina d'assedio (wideMask)
 const SIEGE_RECALC = 15;       // passi fra due ricalcoli del campo di una macchina (siegeMove)
 const DX = [1, -1, 0, 0, 1, -1, 1, -1];
@@ -156,7 +157,24 @@ export class Pathing {
         }
       }
     }
+    this._deck = null;
     return (this._river = out);
+  }
+
+  // [§9.377, decisione dell'autore: "falle passare"] Il piano dei ponti
+  // modulari e DECK celle attorno (l'imbocco sulle rive): 1 le celle dove, nella
+  // schermaglia, acqua e ringhiere non contano come ostacolo da cui una
+  // macchina d'assedio deve stare lontana. I ponti di Padus e Rivoaltus sono
+  // larghi quanto lei: ci sta, ma non con la cella in piu' da ogni parte.
+  deckArea() {
+    this.riverCells();
+    if (this._deck) return this._deck;
+    const { gw, gh } = this, m = new Uint8Array(gw * gh);
+    deckCells(this.w, GRID, gw, gh, (k) => {
+      const x = k % gw, y = (k - x) / gw;
+      for (let yy = Math.max(0, y - DECK); yy <= Math.min(gh - 1, y + DECK); yy++) m.fill(1, yy * gw + Math.max(0, x - DECK), yy * gw + Math.min(gw - 1, x + DECK) + 1);
+    });
+    return (this._deck = m);
   }
 
   // collision_rectangle sulla cella, maschera precisa, solo quell'istanza [C]
@@ -197,8 +215,10 @@ export class Pathing {
   // macchina d'assedio: un ostacolo fisso (per i nemici anche una porta) a
   // meno di SIEGE_CLEAR celle, anche in diagonale. Le macchine (maschera
   // 111x96 px) passano solo da varchi di almeno 2 * SIEGE_CLEAR + 1 celle,
-  // dove un soldato passa da una cella sola. Tenuta finche' gli ostacoli
-  // non cambiano.
+  // dove un soldato passa da una cella sola. [§9.377] Nella schermaglia sui
+  // ponti modulari basta il passaggio di un soldato, se a stringere sono
+  // l'acqua e le ringhiere (deckArea); mura ed edifici stringono come prima.
+  // Tenuta finche' gli ostacoli non cambiano.
   wideMask(enemy) {
     const e = enemy ? 1 : 0;
     if (this._wideVer[e] === this.solidVer && this._wide[e]) return this._wide[e];
@@ -206,7 +226,8 @@ export class Pathing {
     // ([§9.376] nella schermaglia il varco di una porta blu non e' un
     // ostacolo per le macchine della CPU, come per i suoi soldati: con la
     // cinta attorno al castello non uscivano. La campagna come prima)
-    const pass = enemy && this.w.g && this.w.g.sk ? this.enemyPass : null;
+    const sk = !!(this.w.g && this.w.g.sk), pass = enemy && sk ? this.enemyPass : null;
+    const deck = sk ? this.deckArea() : null, water = deck && this._riverSet;
     const m = this._wide[e] || (this._wide[e] = new Uint8Array(gw * gh));
     m.fill(0);
     for (let y = 0; y < gh; y++) {
@@ -214,6 +235,11 @@ export class Pathing {
         const k = y * gw + x;
         if ((!solid[k] || (pass && pass[k])) && !(block && block[k])) continue;
         const y1 = Math.min(gh - 1, y + R), x0 = Math.max(0, x - R), x1 = Math.min(gw - 1, x + R);
+        if (deck && water.has(k)) {
+          m[k] = 1;
+          for (let yy = Math.max(0, y - R); yy <= y1; yy++) for (let xx = x0; xx <= x1; xx++) if (!deck[yy * gw + xx]) m[yy * gw + xx] = 1;
+          continue;
+        }
         for (let yy = Math.max(0, y - R); yy <= y1; yy++) m.fill(1, yy * gw + x0, yy * gw + x1 + 1);
       }
     }

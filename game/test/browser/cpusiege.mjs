@@ -1,13 +1,13 @@
-// [§9.375, §9.376] Prova nel browser della CPU nella schermaglia davanti alle
+// [§9.375-§9.377] Prova nel browser della CPU nella schermaglia davanti alle
 // mura: con un castello fa ariete e catapulta (pagati, al piu' quanti ne vuole
 // la difficolta'), li manda prima dei soldati, sfonda l'anello di mura di un
-// giocatore chiuso e arriva al centro; dove le macchine non passano (Padus: i
-// ponti sono stretti) non ne fa; con un passaggio aperto (Val di Susa) i
+// giocatore chiuso e arriva al centro, anche passando i ponti di Padus, stretti
+// (§9.377; e ci passano quelle del giocatore); con un passaggio aperto (Val di Susa) i
 // soldati puntano al centro, non alle mura. Una partita salvata a meta'
 // assedio riprende uguale. E le statue: solo estetiche.
 //
 //   python3 -m http.server 8123 --directory game     (in un altro terminale)
-//   node game/test/browser/cpusiege.mjs [url] [mura|padus|susa|statue]
+//   node game/test/browser/cpusiege.mjs [url] [mura|ponti|susa|statue]
 const mod = process.env.PLAYWRIGHT_MODULE || "playwright";
 const { chromium } = await import(mod);
 const [base = "http://localhost:8123", only = ""] = process.argv.slice(2);
@@ -50,20 +50,23 @@ async function open(room) {
   return page;
 }
 
+// un anello chiuso di mura rosse, con una porta, attorno al centro; e la CPU
+// pronta (__army)
+const ring = (page) => page.evaluate(async () => {
+  const { spawnCintaFeature } = await import("/src/cinta.js");
+  const G = window.__game, w = G.world, c = [...w.all("centro")][0], R = 800, V = [], nodes = [];
+  for (let k = 0; k <= 6; k++) { const a = ((15 + 60 * k) * Math.PI) / 180; V.push([c.x + R * Math.cos(a), c.y - (R * Math.sin(a)) / Math.sqrt(3)]); }
+  for (let k = 0; k < 6; k++) nodes.push(V[k], [(V[k][0] + V[k + 1][0]) / 2, (V[k][1] + V[k + 1][1]) / 2]);
+  nodes.push(V[0]);
+  const n0 = w.number("ally_build");
+  spawnCintaFeature(w, [{ side: "red", nodes, faces: nodes.slice(1).map(() => "est"), gates: [[0, 0.5]] }]);
+  window.__army(true);
+  return w.number("ally_build") - n0;
+});
+
 if (part("mura")) {
   const page = await open("sk_sannio");
-  // un anello chiuso di mura rosse, con una porta, attorno al centro
-  const n = await page.evaluate(async () => {
-    const { spawnCintaFeature } = await import("/src/cinta.js");
-    const G = window.__game, w = G.world, c = [...w.all("centro")][0], R = 800, V = [], nodes = [];
-    for (let k = 0; k <= 6; k++) { const a = ((15 + 60 * k) * Math.PI) / 180; V.push([c.x + R * Math.cos(a), c.y - (R * Math.sin(a)) / Math.sqrt(3)]); }
-    for (let k = 0; k < 6; k++) nodes.push(V[k], [(V[k][0] + V[k + 1][0]) / 2, (V[k][1] + V[k + 1][1]) / 2]);
-    nodes.push(V[0]);
-    const n0 = w.number("ally_build");
-    spawnCintaFeature(w, [{ side: "red", nodes, faces: nodes.slice(1).map(() => "est"), gates: [[0, 0.5]] }]);
-    window.__army(true);
-    return w.number("ally_build") - n0;
-  });
+  const n = await ring(page);
   check("il giocatore chiuso in un anello di mura", n === 25, n);
   // fino alla macchina in marcia; poi salva, ricarica e va avanti da li'
   const half = await page.evaluate(async () => {
@@ -102,15 +105,41 @@ if (part("mura")) {
   await page.context().close();
 }
 
-if (part("padus")) {
-  const page = await open("sk_padus");
+if (part("ponti")) {
+  // [§9.377] Padus: i ponti sono larghi quanto una macchina, ma ci passa
+  const page = await open("sk_padus"), n = await ring(page);
   const r = await page.evaluate(() => {
-    const G = window.__game, w = G.world, ok = window.__army(true), g0 = G.g.en.gold;
-    G.advance(4200);
-    return { ok, g0, n: w.number("enemy_ariete") + w.number("enemy_catapulta"), prod: [...w.all("enemy_castello")].map((c) => c.prodUntil || 0) };
+    const G = window.__game, w = G.world, P = w.path, out = { on: 0 };
+    const deck = (m) => { const k = Math.floor(m.y / 32) * P.gw + Math.floor(m.x / 32); return P.deckArea()[k] === 1 && !P.solid[k]; };
+    for (let k = 0; k < 110 && !out.hit; k++) {
+      G.advance(120);
+      for (const m of [...w.all("enemy_ariete"), ...w.all("enemy_catapulta")]) if (deck(m)) out.on++;
+      const c = [...w.all("centro")][0];
+      if (!out.breach && [...w.all("cinta")].filter((x) => x.object.startsWith("cinta_")).length < 25) out.breach = w._stepNo;
+      if (!c || c.life < c.slife) out.hit = w._stepNo;
+    }
+    return out;
   });
-  check("Padus: i ponti sono stretti, il castello non fa macchine", r.ok && r.n === 0 && r.prod.every((v) => !v), r);
+  check("Padus: la macchina della CPU passa il ponte, breccia e centro colpito", n === 25 && r.on > 0 && r.breach > 0 && r.hit > r.breach, r);
   await page.context().close();
+  const page2 = await open("sk_padus");
+  const q = await page2.evaluate(() => {
+    const G = window.__game, w = G.world, P = w.path;
+    for (const e of [...w.all("enemy_eco")]) w.destroy(e);
+    const A = [...w.all("centro")][0], B = [...w.all("enemy_centro")][0];
+    const mine = ["ally_ariete", "ally_ariete", "ally_catapulta"].map((o, k) => w.create(o, A.x + 700 + k * 150, A.y + 500));
+    G.advance(5);
+    G.commands.issue("ordine", { ids: mine.map((m) => m.id), x: B.x - 900, y: B.y - 500, over: false }, w._stepNo + 1, 0);
+    const on = new Set(); let t = 0;
+    for (; t < 90; t++) {
+      G.advance(60);
+      for (const m of mine) { const k = Math.floor(m.y / 32) * P.gw + Math.floor(m.x / 32); if (P.deckArea()[k] === 1 && !P.solid[k]) on.add(m.id); }
+      if (mine.every((m) => Math.hypot(m.x - (B.x - 900), m.y - (B.y - 500)) < 450)) break;
+    }
+    return { t, on: on.size, far: mine.map((m) => Math.round(Math.hypot(m.x - (B.x - 900), m.y - (B.y - 500)))) };
+  });
+  check("e quelle del giocatore, tre insieme", q.on === 3 && q.far.every((d) => d < 450), q);
+  await page2.context().close();
 }
 
 if (part("susa")) {

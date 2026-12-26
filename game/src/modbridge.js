@@ -287,6 +287,10 @@ function cells(q, C, gw, gh, f) {
 export function clearWalk(w, grid, C, gw, gh) {
   for (const i of modPieces(w)) cells(modWalk(i), C, gw, gh, (k) => { grid[k] = 0; });
 }
+// [§9.377] le celle di lato C dove si cammina sui ponti modulari
+export function deckCells(w, C, gw, gh, f) {
+  for (const i of modPieces(w)) cells(modWalk(i), C, gw, gh, f);
+}
 // L'ostacolo dei ponti modulari: le celle (8 px, come l'acqua) del disegno
 // dei pezzi (la sagoma, non l'involucro convesso: quello sporgeva oltre le
 // estremita' a terra e chiudeva le rampe) fuori dalla parte percorribile (di

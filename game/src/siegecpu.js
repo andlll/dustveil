@@ -13,8 +13,9 @@
 // macchina arriva; se le mura chiudono ogni passaggio largo, il pezzo di
 // mura piu' vicino, e aperta la breccia di nuovo gli edifici.
 //
-// Dove una macchina non arriva da nessuna parte (i ponti sono stretti: Padus
-// e Rivoaltus) la CPU non ne fa.
+// Dove una macchina non arriva da nessuna parte (una mappa dell'editor con
+// l'acqua in mezzo e senza ponti) la CPU non ne fa. Sui ponti ci passano
+// (§9.377, pathing.js deckArea).
 import { GRID } from "./pathing.js";
 import { PRODUCERS } from "./production.js";
 import { freeSpawnEnemy } from "./enemies.js";

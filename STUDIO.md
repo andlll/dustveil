@@ -20944,14 +20944,37 @@ catapulte blu c'erano solo nella campagna, messi dalle regie dei livelli.
   con un deposito in piu'. Si vede anche nelle mura e nelle torri: la CPU le
   finisce prima, ma solo se le altre scorte passano 600. A Normale il castello
   arriva fra il 12' e il 15'.
-- *Dove non passano*: a Padus e Rivoaltus i ponti sono troppo stretti per le
-  macchine (anche per quelle del giocatore). Li' la CPU non ne fa.
+- *Dove non passano*: se fra le due basi non c'e' una strada per loro, la CPU
+  non ne fa. Era cosi' a Padus e Rivoaltus, per i ponti: vedi §9.377.
 
 *Prove* (§9.375 e §9.376): lakes.test.mjs e siegecpu.test.mjs; edwater.mjs e
 cpusiege.mjs (nuove, in CI: la breccia, il salvataggio a meta' assedio); le 89
 prove della CI, tutte passate (una, meadows.mjs, alla seconda: un filo d'erba
 a caso sul bordo di una montagna, gia' cosi' prima). Contro un giocatore fermo,
 a Normale, la CPU vince in 10-12 minuti su tutte e cinque le mappe nuove.
-*Da decidere con l'autore*: se far passare le macchine sui ponti modulari
-(Padus, Rivoaltus). *Da provare a mano*: la difficolta', adesso che la CPU
-assedia. Nella stessa versione (0.2629).
+*Da provare a mano*: la difficolta', adesso che la CPU assedia. Nella stessa
+versione (0.2629).
+
+### 9.377 Le macchine d'assedio passano sui ponti
+
+*Richiesta dell'autore* (26 dicembre 2026): "si rischia che se un giocatore si
+barrica dietro a mura di pietra o castelli vicino al ponte la mappa diventi
+impossibile". Misurato prima di cambiare: a Padus, col giocatore in un anello
+di pietra, in 8 minuti 19 soldati fermi davanti alle mura e nessun danno.
+Poi: "si' falle passare".
+
+- *Perche' non passavano*: una macchina tiene una cella libera attorno a se'
+  (`SIEGE_CLEAR`), e quei ponti sono larghi quanto lei. Nel disegno ci sta, fra
+  le due ringhiere.
+- *Adesso*, nella schermaglia: sul piano dei ponti modulari e per due celle
+  attorno, l'acqua e le ringhiere non stringono piu' (pathing.js `deckArea`).
+  Mura, torri ed edifici si': il ponte si puo' ancora sbarrare, e chi ci
+  arriva deve batterli. Vale per la CPU, per il giocatore, per la partita a due
+  e per le mappe dell'editor.
+- *La campagna no*: resta com'era, col ponte del livello 4 (§9.41).
+
+*Prove*: siegecpu.test.mjs (Padus: con le macchine si passa nella schermaglia,
+nella campagna no; fuori dai ponti la griglia e' identica); cpusiege.mjs, parte
+"ponti" (Padus: ponte, breccia, centro; tre macchine del giocatore insieme).
+A mano: due gruppi che si incrociano sullo stesso ponte si danno il cambio in
+una decina di secondi. Nella stessa versione (0.2629).
