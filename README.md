@@ -156,6 +156,7 @@ node game/test/browser/damage.mjs                       # stadi di danno di edif
 node game/test/browser/crumble.mjs                      # crollo di edifici e mura distrutti: discesa, rovina che compare
 node game/test/browser/colosseo.mjs                    # Colosseo: posti attorno all'ellisse, stadi, limite e grido, salvataggio (§9.369)
 node game/test/browser/trophies.mjs                    # trofei: vittoria, cucchiaio, incendi, trucchi, salvataggio, avvisi, pagina del menu (§9.371; a parti: schermaglia livelli trucchi menu)
+node game/test/browser/pareggio.mjs                    # schermaglia a punteggio finita pari: "PAREGGIO" contro la CPU e a due (§9.374)
 node game/test/browser/attackorder.mjs                  # gruppo misto mandato ad attaccare: tutti arrivano a colpire
 node game/test/browser/burn.mjs                         # edifici di legno: fiamme visibili e frecce incendiarie
 node game/test/browser/bridge.mjs                       # livello 4: i civili riparano il ponte, i soldati lo attraversano

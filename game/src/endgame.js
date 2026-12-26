@@ -207,6 +207,7 @@ export const DEFEAT = {
   colour: 0x262626, // grigio scuro (38, 38, 38)
   btnW: 340, btnH: 46, gap: 12,
   glyphGap: 6,      // [§9.297] px fra il glifo e la scritta
+  tieAt: 0.6,       // [§9.374] s: quando compaiono i testi del pareggio (senza glifo)
 };
 // i pulsanti disegnati (per il clic): per chi guarda, fuori dall'istanza
 // (che e' della partita: le sue variabili entrano nell'impronta)
@@ -214,6 +215,11 @@ const defeatRects = new WeakMap();
 // [§9.297] gli effetti della sconfitta (endfx.js), per chi guarda come i pulsanti
 const defeatFx = new WeakMap();
 
+// [§9.374, richiesta dell'autore: "nel pareggio deve comparire una scritta
+// dedicata"] Una schermaglia a punteggio finita pari (skLost "draw",
+// skirmish.js), contro la CPU o a due: "PAREGGIO" e il punteggio, con gli
+// stessi pulsanti, ma senza il glifo, il fuoco e il suono della sconfitta
+// (la musica sfuma e basta).
 export function gameoverManager() {
   const buttons = (w) => [
     ...(w.hooks.restart ? [[tr("Restart level"), () => w.hooks.restart()]] : []),
@@ -224,21 +230,22 @@ export function gameoverManager() {
     create(i) { i.visible = true; i.t = 0; },
     // [§9.295] come la vittoria (§9.294): la musica sfuma mentre la scena si
     // sfoca, poi il suono della sconfitta, una volta
-    step(i) { i.t = (i.t || 0) + 1; audio.ending("sconfitta", VICTORY.blurIn / 60); },
+    step(i, w) { i.t = (i.t || 0) + 1; audio.ending(w.g.skLost === "draw" ? "pareggio" : "sconfitta", VICTORY.blurIn / 60); }, // (nessun suono "pareggio": solo la sfumatura)
     // un clic su un pulsante (quelli disegnati per ultimi)
     globalLeftReleased(i, w) { clickButtons(defeatRects.get(i), i, w); },
     overlay(i, w, d) {
-      const g = w.g, vw = w.cam.cssW, vh = w.cam.cssH;
+      const g = w.g, vw = w.cam.cssW, vh = w.cam.cssH, tie = g.skLost === "draw"; // §9.374
       d.setColour(DEFEAT.colour);
       d.setAlpha(DEFEAT.veil * victoryProgress(i));
       d.rectangle(0, 0, vw, vh, false);
       // [§9.297] il glifo, il fuoco e le faville (endfx.js), a tempo col
       // suono della sconfitta; i testi compaiono col glifo
-      let fx = defeatFx.get(i);
-      if (!fx) defeatFx.set(i, (fx = new EndFx("sconfitta")));
+      let fx = tie ? null : defeatFx.get(i);
+      if (!fx && !tie) defeatFx.set(i, (fx = new EndFx("sconfitta")));
       const T = audio.endingTime() ?? (i.t || 0) / 60;
-      const a = ease((T - fx.appear) / (VICTORY.textIn / 60));
-      const lines = [g.skLost === "score" ? tr("Score: you {a}, the enemy {b}", { a: g.skScore[0], b: g.skScore[1] }) // §9.118
+      const a = ease((T - (fx ? fx.appear : DEFEAT.tieAt)) / (VICTORY.textIn / 60));
+      const lines = [tie ? tr("Same score: {n} points each", { n: g.skScore[0] })
+        : g.skLost === "score" ? tr("Score: you {a}, the enemy {b}", { a: g.skScore[0], b: g.skScore[1] }) // §9.118
         : g.skLost === "buildings" ? tr("All your buildings were destroyed.")
         : g.nomovesLost ? tr("You have no units left and cannot train new ones.")
         : w.room === "lvl03" ? tr("The monastery has fallen.")
@@ -253,21 +260,23 @@ export function gameoverManager() {
       if (!isSkirmish(w.room) && w.room !== "lvl07") lines.push(tr("{n} enemy bases were successfully destroyed.", { n: g.basidistrutte })); // §9.118, §9.178
       const B = buttons(w), pitch = DEFEAT.btnH + DEFEAT.gap;
       // tutto centrato in altezza: glifo (§9.297), titolo, righe, spazio, pulsanti
-      const L0 = EndFx.layout(vw, vh, 0);
-      const blockH = L0.size + DEFEAT.glyphGap + 90 + lines.length * 50 + 40 + B.length * pitch;
+      const glyphH = fx ? EndFx.layout(vw, vh, 0).size + DEFEAT.glyphGap : 0;
+      const blockH = glyphH + 90 + lines.length * 50 + 40 + B.length * pitch;
       let y = Math.max(20, (vh - blockH) / 2);
-      const L = EndFx.layout(vw, vh, y);
-      fx.update(T, L);
-      fx.draw(d, T, L);
-      d.reset();
+      if (fx) {
+        const L = EndFx.layout(vw, vh, y);
+        fx.update(T, L);
+        fx.draw(d, T, L);
+        d.reset();
+      }
       if (a <= 0) { d.setAlpha(1); defeatRects.delete(i); return; }
-      y += L.size + DEFEAT.glyphGap;
+      y += glyphH;
       d.setAlpha(a);
       d.setColour(c.white);
       d.setHalign("center");
       d.setValign("middle");
       d.setFont("gui_sblocco");
-      d.text(vw / 2, y + 40, tr("DEFEAT"));
+      d.text(vw / 2, y + 40, tr(tie ? "DRAW" : "DEFEAT"));
       d.setFont("overdue");
       y += 90;
       for (const t of lines) { d.text(vw / 2, y + 20, t); y += 50; }

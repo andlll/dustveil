@@ -26,6 +26,8 @@ La lista di prima, ferma al 20 ottobre, resta qui sotto come storico.
   `game/test/browser/lvl10.mjs` in CI.
 - [ ] *Autore*: il livello 1 rifatto (restyling della mappa).
   *Claude* poi riconverte la mappa (`tools/24`) e ricontrolla regia e prove.
+- [ ] *Autore*: le icone del faro e del Colosseo per la minimappa (§9.374).
+  *Claude* poi le mette in `minimap.js`.
 - [ ] *Autore, da decidere*: un inizio e una fine della campagna (oggi la
   campagna parte dalla mappa e, vinto il 9, la vittoria rimanda al
   "livello dopo", `endgame.js`). Che cosa succede vinto il 10.
@@ -9349,7 +9351,8 @@ tetto di popolazione scelto, fine della tregua (global.en.hold), vittoria e
 sconfitta. Conquista: vince chi distrugge tutti gli edifici dell'altro (il
 centro distrutto non fa perdere, buildings.js; il "mulino" invisibile del
 centro non conta); Municipio: il centro; Punteggio: allo scadere il
-valore di edifici, unita' e risorse (a pari punteggio vince la CPU),
+valore di edifici, unita' e risorse (a pari punteggio vinceva la CPU; dal
+§9.374 e' pareggio),
 prima come Conquista. Gli obiettivi in alto a destra: la condizione, la
 tregua che scade, tempo e punteggi, difficolta' e stile del nemico.
 
@@ -11080,7 +11083,7 @@ giocatore e ogni edificio finito ha il suo blu).
   usano.
 - La fine (skirmish.js pvpCheck, pvpEnd): chi vince e' un dato comune
   (global.skWinner), deciso da sk_manager per conquista, municipio o
-  punteggio (a tempo; a pari vince il rosso, provvisorio); il rosso vede la
+  punteggio (a tempo; a pari vinceva il rosso, dal §9.374 e' pareggio); il rosso vede la
   vittoria e il blu la sconfitta (o il contrario), schermate cosmetiche (fx).
   Il centro distrutto e "nessuna mossa" (noMovesCheck) non decidono da soli
   nella partita a due. Dopo la fine le pagine possono differire
@@ -20468,7 +20471,7 @@ direzione).
 *Nel gioco:* oggetti `cinta_paliz_porta` (e `_fond`, il cantiere, e quelli
 nemici), di legno: si aprono per chi passa come quelle di pietra, bruciano
 (il fuoco come i pezzi di palizzata, si spegne riparando), il cantiere col
-varco chiuso e tre disegni. Proposte da confermare: costo 60 di legno (la
+varco chiuso e tre disegni. Valori confermati dall'autore (§9.374): costo 60 di legno (la
 porta di pietra 100 d'oro), vita 400 (pietra 900), cantiere 150 (pietra
 350). Si mette come quella di pietra: Y (il pulsante della porta) scorre
 anche sui pezzi di palizzata, Q su un pezzo scelto apre lo stesso modo
@@ -20847,3 +20850,29 @@ dopo, di nuovo saves, replay, soak, minimap, zoom, rivers, netfake, trophies e
 skcustom. Nuovo optim.test.mjs: le scorciatoie contro i conti per intero.
 *Da fare*: misurare su una GPU vera (F3), Firefox e Safari.
 Nella stessa versione (0.2629).
+
+### 9.374 Il pareggio, e le piccole decisioni
+
+*Richiesta dell'autore* (26 dicembre 2026), sulle cose rimaste da decidere:
+"porta di legno ok, nel pareggio deve comparire una scritta dedicata, crollo
+in che senso non vale per il monastero? [...] Ok che non valga per casse e
+campi. Icona del faro e del colosseo: te le carico appena disponibile".
+
+- *Il pareggio*: una schermaglia a punteggio che scade coi punteggi uguali
+  mostra "PAREGGIO" (sei lingue) e "Stesso punteggio: N punti a testa", nella
+  partita a due a tutti e due i giocatori. Prima nella partita a due vinceva
+  il rosso (provvisorio) e contro la CPU si perdeva: vale adesso per
+  entrambe. Il velo e i pulsanti sono quelli della sconfitta, senza il glifo,
+  il fuoco e il suono (la musica sfuma e basta). Non e' una vittoria: niente
+  trofei. (`skLost` "draw", `skWinner` 3; skirmish.js, endgame.js.)
+- *La porta di legno*: confermati 60 di legno, vita 400, cantiere 150.
+- *Il crollo*: casse e campi restano fuori, deciso. Il monastero (quello del
+  livello 3) non ne ha bisogno: non viene mai distrutto. Il livello si perde
+  quando scende sotto meta' della vita, ancora in piedi; quello che si mette
+  dall'editor (`monastero_corpo`) e' solo un ostacolo, senza vita.
+- *Icone nella minimappa*: le manda l'autore. Il faro oggi non ne ha; il
+  Colosseo usa quella delle rovine.
+
+*Prove:* pareggio.test.mjs; pareggio.mjs (nuova, in CI: contro la CPU e a due
+dalle due parti, i testi dentro lo schermo, "Torna al menu"); pvp, netfake,
+trophies (schermaglia). Nella stessa versione (0.2629).

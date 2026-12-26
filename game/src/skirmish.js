@@ -222,8 +222,9 @@ export const elapsed = (g) => (g.hours || 0) * 3600 + (g.minutes || 0) * 60 + (g
 // - Conquista: vince chi distrugge tutti gli edifici dell'altro (il centro
 //   del giocatore distrutto non fa perdere, buildings.js);
 // - Municipio: vince chi distrugge il centro dell'altro;
-// - Punteggio: allo scadere vince il punteggio piu' alto (a pari, la CPU:
-//   per vincere bisogna fare meglio); prima, come Conquista.
+// - Punteggio: allo scadere vince il punteggio piu' alto (a pari,
+//   [§9.374] pareggio: la sua schermata, ne' vittoria ne' sconfitta;
+//   prima vinceva la CPU); prima, come Conquista.
 export function skManager() {
   return {
     create(i) { i.sprite_index = null; i.alarm.set(0, 30); },
@@ -249,7 +250,7 @@ export function skManager() {
       if (mins && elapsed(g) >= mins * 60) {
         const me = skirmishScore(w, "player"), cpu = skirmishScore(w, "cpu");
         g.skScore = [me, cpu];
-        if (me > cpu) win(); else lose("score");
+        if (me > cpu) win(); else lose(me === cpu ? "draw" : "score"); // (skLost "draw": endgame.js scrive "PAREGGIO")
         return;
       }
       // [§9.232] una parte che non ha mai avuto edifici (una mappa
@@ -264,11 +265,12 @@ export function skManager() {
 }
 
 // [§9.155] La fine della partita a due. Chi vince e' un dato comune
-// (global.skWinner, 1 il rosso, 2 il blu), deciso qui (sk_manager e' neutro:
+// (global.skWinner, 1 il rosso, 2 il blu, [§9.374] 3 nessuno: pareggio), deciso qui (sk_manager e' neutro:
 // w e' lo specchio della parte 1) come contro la CPU: conquista (perde chi
 // resta senza edifici), municipio (chi perde il centro), punteggio (a
-// tempo: piu' alto vince, a pari il rosso: provvisorio). Cosa si vede dipende
-// da chi guarda: vittoria a chi ha vinto, sconfitta all'altro; le schermate
+// tempo: piu' alto vince, a pari nessuno dei due). Cosa si vede dipende
+// da chi guarda: vittoria a chi ha vinto, sconfitta all'altro, "PAREGGIO"
+// a tutti e due; le schermate
 // sono cosmetiche (fx: fuori dall'impronta). Da qui le due pagine possono
 // differire (global.victory e gameover): il controllo della rete si ferma
 // alla fine (fase 4).
@@ -286,7 +288,8 @@ function pvpCheck(w, g, S) {
     const a = skirmishScore(mp.mirror1, "player"), b = skirmishScore(mp.mirror2, "player");
     g.skScores = [a, b];
     why = "score";
-    lost = a >= b ? 2 : 1;
+    if (a === b) { pvpEnd(w, g, 3, "draw"); return; } // §9.374
+    lost = a > b ? 2 : 1;
   } else {
     // [§9.232] come contro la CPU: chi non ha mai avuto edifici, senza
     // nemmeno unita'
