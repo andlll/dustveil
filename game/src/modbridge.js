@@ -497,6 +497,26 @@ export function crossings(a, b) {
   }
   return out;
 }
+// [§9.375] gli incroci della strada `a` con un'acqua della mappa: un fiume
+// (la sua linea) o un lago tutto acqua (`fill`: i punti sono la riva), che
+// la strada passa da riva a riva: uno per attraversamento, a meta'
+export function waterCrossings(a, river) {
+  const all = crossings(a, river.pts);
+  if (!river.fill) return all;
+  const along = new Map(), out = [];
+  let s = 0;
+  for (let i = 0; i + 1 < a.length; i++) {
+    const l = dhypot(a[i + 1][0] - a[i][0], a[i + 1][1] - a[i][1]);
+    for (const c of all) if (c.dx === a[i + 1][0] - a[i][0] && c.dy === a[i + 1][1] - a[i][1] && !along.has(c)) along.set(c, s + dhypot(c.x - a[i][0], c.y - a[i][1]));
+    s += l;
+  }
+  const L = all.slice().sort((p, q) => along.get(p) - along.get(q));
+  for (let k = 0; k + 1 < L.length; k += 2) {
+    const [p, q] = [L[k], L[k + 1]];
+    out.push({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, dx: q.x - p.x, dy: q.y - p.y });
+  }
+  return out;
+}
 // l'acqua dei fiumi del mondo w senza i ponti (sotto un ponte che si rifa'
 // l'acqua c'e'): wet(x, y)
 export function waterOnly(w) {

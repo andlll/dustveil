@@ -23,7 +23,7 @@ import { complexOf, complexPoint, complexNear } from "./complex.js";
 import { REPOS_WAIT, shootable, firingSpot, aimArrow } from "./archery.js";
 import { garrisonWalk } from "./enemygarrison.js";
 import { lmStep } from "./lastmile.js";
-import { stealthOn, sees, spotted, ST, messengerFor, fogDensity } from "./stealth.js"; // §9.148, §9.205
+import { stealthOn, sees, spotted, ST, messengerFor, fogDensity, FOG_SIGHT } from "./stealth.js"; // §9.148, §9.205
 import { nearestFoe, seenFoe } from "./lvl07.js"; // §9.178: di notte le macchine non si vedono
 import { phaseOf, swingOn, swingVictim, unitRing, stepOver } from "./units.js";
 import { dcos, dhypot, dsin } from "./dmath.js"; // §9.152
@@ -68,7 +68,7 @@ function distTo(w, i, o) {
 // nebbia il guerriero non inseguiva mai (§3.10 n.39), l'arciere e le
 // macchine d'assedio non facevano niente, picchiere e cavaliere inseguivano
 // a 200 px invece di 400: quasi immobili.
-export const FOG_SIGHT = 0.5;
+export { FOG_SIGHT }; // (stealth.js, col conto del giocatore: §9.375 fogView)
 export function fogSight(w, i) {
   // [§9.205, richiesta dell'autore] i banchi di nebbia (nebbia_banco) messi
   // nell'editor: dentro un banco il nemico vede a meta', come vicino alle

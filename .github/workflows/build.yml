@@ -100,8 +100,8 @@ jobs:
         run: |
           python3 -m http.server 8123 --directory game > /dev/null 2>&1 &
           for k in $(seq 1 30); do curl -sf http://localhost:8123/index.html > /dev/null && break; sleep 1; done
-          node game/test/browser/soak.mjs http://localhost:8123 3000 menu match lvl01 lvl02 lvl03 lvl04 lvl05 lvl06 lvl07 lvl08 lvl09 sk_padus sk_urbs sk_silva sk_rivo sk_bardonis
-          node game/test/browser/saves.mjs http://localhost:8123 4000 match lvl01 lvl02 lvl03 lvl04 lvl05 lvl06 lvl07 lvl08 lvl09 sk_padus sk_urbs sk_silva sk_rivo sk_bardonis
+          node game/test/browser/soak.mjs http://localhost:8123 3000 menu match lvl01 lvl02 lvl03 lvl04 lvl05 lvl06 lvl07 lvl08 lvl09 sk_padus sk_urbs sk_silva sk_rivo sk_bardonis sk_salento sk_comacina sk_pontine sk_susa sk_sannio
+          node game/test/browser/saves.mjs http://localhost:8123 4000 match lvl01 lvl02 lvl03 lvl04 lvl05 lvl06 lvl07 lvl08 lvl09 sk_padus sk_urbs sk_silva sk_rivo sk_bardonis sk_salento sk_comacina sk_pontine sk_susa sk_sannio
           node game/test/browser/melee.mjs match
           node game/test/browser/monastery.mjs
           node game/test/browser/rally.mjs
@@ -131,6 +131,7 @@ jobs:
           node game/test/browser/cinta.mjs
           node game/test/browser/fillet.mjs
           node game/test/browser/enemycinta.mjs
+          node game/test/browser/cpusiege.mjs
           node game/test/browser/palizzata.mjs
           node game/test/browser/hintgap.mjs
           node game/test/browser/hover.mjs
@@ -138,6 +139,7 @@ jobs:
           node game/test/browser/editor.mjs
           node game/test/browser/mountains.mjs
           node game/test/browser/meadows.mjs
+          node game/test/browser/edwater.mjs
           node game/test/browser/edinsert.mjs
           node game/test/browser/edgarrison.mjs
           node game/test/browser/edfillet.mjs

@@ -22,6 +22,12 @@
 // Nella room: rivers: [{ pts: [[x, y], ...], width, widthEnd }] (da Tiled,
 // livello "fiumi": tools/12_tiled_import.py); widthEnd, se c'e', e' la
 // larghezza all'ultimo punto (cambia piano lungo il fiume).
+// [§9.375] Un fiume che torna sul suo primo punto (l'ultimo punto uguale al
+// primo, almeno tre diversi) e' un LAGO: niente capi ne' giunta, con
+// un'isola in mezzo se c'e' posto, tutto acqua se la larghezza la riempie.
+// Con `fill: true` e' sempre tutto acqua, di qualsiasi forma: la linea e' la
+// riva, piu' mezza larghezza (gli stagni; nell'editor il pennello
+// dell'acqua; il giro con l'isola e' la polilinea chiusa sul primo punto).
 //
 // Strade (roads: [{ pts, width, widthEnd, kind, density }], livello "strade", classi
 // strada1 e strada2): il sentiero
@@ -55,10 +61,15 @@ function wave(s, seed, len) {
   return dsin(s / len + seed) * 0.6 + dsin(s / (len * 0.37) + seed * 2.3) * 0.4;
 }
 
-// Catmull-Rom attraverso i punti, campionata ogni STEP px circa
-function smooth(pts) {
-  const out = [];
-  const P = (k) => pts[Math.max(0, Math.min(pts.length - 1, k))];
+// [§9.375] la linea torna sul suo primo punto: un lago
+export const isLake = (pts) => pts.length >= 4 && Math.abs(pts[0][0] - pts[pts.length - 1][0]) < 1 && Math.abs(pts[0][1] - pts[pts.length - 1][1]) < 1;
+const LAKE_FILL = 0.5; // la mezza larghezza oltre questa parte del raggio: niente isola
+
+// Catmull-Rom attraverso i punti, campionata ogni STEP px circa (`ring`: la
+// linea si chiude, i punti prima del primo sono gli ultimi)
+function smooth(pts, ring = false) {
+  const out = [], m = pts.length - 1;
+  const P = ring ? (k) => pts[((k % m) + m) % m] : (k) => pts[Math.max(0, Math.min(pts.length - 1, k))];
   for (let k = 0; k < pts.length - 1; k++) {
     const [p0, p1, p2, p3] = [P(k - 1), P(k), P(k + 1), P(k + 2)];
     const n = Math.max(1, Math.ceil(dhypot(p2[0] - p1[0], p2[1] - p1[1]) / STEP));
@@ -78,11 +89,13 @@ function smooth(pts) {
 export function riverGeometry(rv) {
   // i conti sul terreno "steso" (y / ISO), poi di nuovo schiacciato: il
   // fiume e' largo uguale in ogni direzione, come visto dall'alto
-  const C = smooth(rv.pts).map(([x, y]) => [x, y / ISO]), n = C.length;
+  // ([§9.375] in un lago il punto dopo l'ultimo e' il secondo: `at` gira)
+  const lake = isLake(rv.pts), C = smooth(rv.pts, lake).map(([x, y]) => [x, y / ISO]), n = C.length;
+  const at = lake ? (k) => ((k % (n - 1)) + (n - 1)) % (n - 1) : (k) => Math.max(0, Math.min(n - 1, k));
   const seed = (rv.pts[0][0] * 0.013 + rv.pts[0][1] * 0.007) % 6.28;
   const T = [], S = [0];
   for (let k = 0; k < n; k++) {
-    const a = C[Math.max(0, k - 1)], b = C[Math.min(n - 1, k + 1)];
+    const a = C[at(k - 1)], b = C[at(k + 1)];
     const tl = dhypot(b[0] - a[0], b[1] - a[1]) || 1;
     T.push([(b[0] - a[0]) / tl, (b[1] - a[1]) / tl]);
     if (k > 0) S.push(S[k - 1] + dhypot(C[k][0] - C[k - 1][0], C[k][1] - C[k - 1][1]));
@@ -90,9 +103,10 @@ export function riverGeometry(rv) {
   // curvatura (con segno: > 0 gira a sinistra) media su +-3 punti: nelle
   // curve strette il bordo interno si ferma prima del centro della curva
   // (al piu' all'80% del raggio), se no si accavalla e fa le punte
+  const far = lake ? (k) => S[at(k)] + S[n - 1] * Math.floor(k / (n - 1)) : (k) => S[at(k)]; // la distanza anche oltre la giunta
   const K = T.map((t, k) => {
-    const a = T[Math.max(0, k - 3)], b = T[Math.min(n - 1, k + 3)];
-    const ds = S[Math.min(n - 1, k + 3)] - S[Math.max(0, k - 3)] || 1;
+    const a = T[at(k - 3)], b = T[at(k + 3)];
+    const ds = far(k + 3) - far(k - 3) || 1;
     return datan2(a[0] * b[1] - a[1] * b[0], a[0] * b[0] + a[1] * b[1]) / ds;
   });
   // la mezza larghezza di ogni lato: al piu' il 55% del raggio della curva
@@ -103,16 +117,22 @@ export function riverGeometry(rv) {
   // come una sorgente, negli ultimi TIP px: tagliata dritta stonava
   const inRoom = (p) => rv.room && p[0] > EDGE && p[1] > EDGE && p[0] < rv.room[0] - EDGE && p[1] < rv.room[1] - EDGE;
   // ([§9.100] non se finisce dentro un altro fiume: riverJoin)
-  const tip0 = inRoom(rv.pts[0]) && !rv.noTip0, tip1 = inRoom(rv.pts[rv.pts.length - 1]) && !rv.noTip1;
+  const tip0 = !lake && inRoom(rv.pts[0]) && !rv.noTip0, tip1 = !lake && inRoom(rv.pts[rv.pts.length - 1]) && !rv.noTip1;
   const ease = (d) => { const t = Math.max(0, Math.min(1, d / TIP)); return Math.sqrt(t * (2 - t)); };
   // ([§9.204] plain: senza la larghezza che varia, per l'anteprima della
   // polilinea dell'editor; il gioco non lo passa mai)
-  const HW = S.map((s) => ((w0 + (w1 - w0) * (s / total)) / 2) * (rv.plain ? 1 : 1 + WOBBLE * wave(s, seed, 160))
+  // ([§9.375] nel lago onde intere, un numero pari: la giunta non si vede, e
+  // un lago simmetrico per mezzo giro resta simmetrico; la larghezza e' una)
+  const turns = (len) => 2 * Math.max(1, Math.round(total / (12.566 * len))) * 6.283185307 / total;
+  const f1 = lake ? turns(160) : 0, f2 = lake ? turns(160 * 0.37) : 0;
+  const waves = lake ? (s) => dsin(s * f1 + seed) * 0.6 + dsin(s * f2 + seed * 2.3) * 0.4 : (s) => wave(s, seed, 160);
+  const HW = S.map((s) => ((w0 + (w1 - w0) * (lake ? 0.5 : s / total)) / 2) * (rv.plain ? 1 : 1 + WOBBLE * waves(s))
     * (tip0 ? ease(s) : 1) * (tip1 ? ease(total - s) : 1));
   const side = (sg) => {
     const lim = HW.map((hw, k) => (sg * K[k] > 0 ? Math.min(hw, 0.55 / (sg * K[k])) : hw));
-    const tight = lim.map((_, k) => { let m = Infinity; for (let j = Math.max(0, k - 5); j <= Math.min(n - 1, k + 5); j++) m = Math.min(m, lim[j]); return m; });
-    return tight.map((_, k) => { let t = 0, c = 0; for (let j = Math.max(0, k - 8); j <= Math.min(n - 1, k + 8); j++) { t += tight[j]; c++; } return Math.min(t / c, lim[k]); });
+    const from = lake ? (k) => k : (k) => Math.max(0, k), to = lake ? (k) => k : (k) => Math.min(n - 1, k);
+    const tight = lim.map((_, k) => { let m = Infinity; for (let j = from(k - 5); j <= to(k + 5); j++) m = Math.min(m, lim[at(j)]); return m; });
+    return tight.map((_, k) => { let t = 0, c = 0; for (let j = from(k - 8); j <= to(k + 8); j++) { t += tight[at(j)]; c++; } return Math.min(t / c, lim[k]); });
   };
   const HL = side(1), HR = side(-1);
   const L = [], R = [];
@@ -124,9 +144,36 @@ export function riverGeometry(rv) {
     L.push({ x: C[k][0] + nx * hl, y: (C[k][1] + ny * hl) * ISO, ny: up, ink: ink(1), tx: T[k][0], ty: T[k][1] * ISO });
     R.push({ x: C[k][0] - nx * hr, y: (C[k][1] - ny * hr) * ISO, ny: -up, ink: ink(4) });
   }
+  if (lake) { // tutto acqua: la riva esterna e' il contorno
+    const [out, inner] = lakeSides(C, T, L, R), hw = (w0 + w1) / 4;
+    if (rv.fill || (inner.round && hw >= LAKE_FILL * inner.near)) return lakeGeometry(out);
+  }
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const e of [...L, ...R]) { x0 = Math.min(x0, e.x); y0 = Math.min(y0, e.y); x1 = Math.max(x1, e.x); y1 = Math.max(y1, e.y); }
   return { L, R, bbox: [x0 - 8, y0 - 8, x1 + 8, y1 + WALL + 8] };
+}
+
+// [§9.375] Di un giro chiuso: la riva di fuori e, del dentro, se e' tondo (dal
+// centro si vede tutta la linea) e quanto la linea va vicino al centro
+function lakeSides(C, T, L, R) {
+  const m = C.length - 1;
+  let gx = 0, gy = 0, area = 0;
+  for (let k = 0; k < m; k++) { gx += C[k][0] / m; gy += C[k][1] / m; area += C[k][0] * C[k + 1][1] - C[k + 1][0] * C[k][1]; }
+  let near = Infinity, left = 0;
+  for (let k = 0; k < m; k++) {
+    const dx = gx - C[k][0], dy = gy - C[k][1];
+    near = Math.min(near, dhypot(dx, dy));
+    if (dy * T[k][0] - dx * T[k][1] > 0) left++; // il centro e' a sinistra della linea
+  }
+  return [area > 0 ? R : L, { near, round: left === 0 || left === m }];
+}
+// il lago tutto acqua: `L` la riva (chiusa: l'ultimo punto e' il primo), `R`
+// niente, `poly` il contorno e `tri` i suoi triangoli
+function lakeGeometry(E) {
+  const poly = E.slice(0, -1).map((e) => [e.x, e.y]);
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const [x, y] of poly) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  return { L: E, R: [], poly, tri: triangulate(poly), bbox: [x0 - 8, y0 - 8, x1 + 8, y1 + WALL + 8] };
 }
 
 const pack = (bgr, a) => {
@@ -167,9 +214,16 @@ export function inkLine(r, white, E, dy, keep, col = INK, alpha = INK_ALPHA) {
 // Disegna il fiume `geo` (riverGeometry) con la texture `water` (ripetuta)
 // e il quadratino bianco `white` ({ t, u, v }, come Draw._white).
 export function drawRiver(r, geo, water, white) {
-  const { L, R } = geo, n = L.length;
+  const { L, R } = geo, n = R.length;
   // l'acqua, con la texture fissata al mondo (non si deforma nelle curve)
   const full = grey(1);
+  if (geo.poly) { // §9.375: il lago, a triangoli
+    const P = geo.poly;
+    for (const [a, b, d] of geo.tri) {
+      r.quadUV(water, P[a][0], P[a][1], P[a][0], P[a][1], P[b][0], P[b][1], P[b][0], P[b][1],
+               P[d][0], P[d][1], P[d][0], P[d][1], P[d][0], P[d][1], P[d][0], P[d][1], full);
+    }
+  }
   for (let k = 0; k < n - 1; k++) {
     const a = L[k], b = L[k + 1], c = R[k + 1], d = R[k];
     r.quadUV(water, a.x, a.y, a.x, a.y, b.x, b.y, b.x, b.y, c.x, c.y, c.x, c.y, d.x, d.y, d.x, d.y, full);
@@ -179,7 +233,7 @@ export function drawRiver(r, geo, water, white) {
   const wall = (e) => (e.ny < 0 && !e.hidden ? WALL * -e.ny : 0);
   const dark = grey(WALL_TINT);
   for (const E of [L, R]) {
-    for (let k = 0; k < n - 1; k++) {
+    for (let k = 0; k < E.length - 1; k++) {
       const a = E[k], b = E[k + 1], ha = wall(a), hb = wall(b);
       if (ha <= 0 && hb <= 0) continue;
       r.quadUV(water, a.x, a.y, a.x, a.y, b.x, b.y, b.x, b.y, b.x, b.y + hb, b.x, b.y + hb, a.x, a.y + ha, a.x, a.y + ha, dark);
@@ -202,6 +256,7 @@ export function riverJoin(list, make) {
     const b = g.bbox;
     if (x < b[0] || x > b[2] || y < b[1] || y > b[3]) return false;
     const { L, R } = g;
+    if (g.poly) return insidePoly(x, y, g.poly); // §9.375
     for (let k = 0; k < L.length - 1; k++) {
       if (insidePoly(x, y, [[L[k].x, L[k].y], [L[k + 1].x, L[k + 1].y], [R[k + 1].x, R[k + 1].y], [R[k].x, R[k].y]])) return true;
     }
@@ -251,7 +306,24 @@ export function riverCells(w) {
   const C = RIVER_CELL, gw = Math.ceil(w.roomW / C), gh = Math.ceil(w.roomH / C);
   const grid = new Uint8Array(gw * gh), stretch = new Int32Array(gw * gh).fill(-1), stretches = [];
   for (const g of rivers) {
-    const { L, R } = g, n = L.length;
+    const { L, R } = g, n = R.length;
+    if (g.poly) { // [§9.375] il lago: le celle dentro il contorno, riga per riga, un tratto solo
+      const P = g.poly, xs = [];
+      stretches.push({ angle: 0 });
+      for (let cy = Math.max(0, Math.floor(g.bbox[1] / C)); cy <= Math.min(gh - 1, Math.floor(g.bbox[3] / C)); cy++) {
+        const y = (cy + 0.5) * C;
+        xs.length = 0;
+        for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > y) !== (P[j][1] > y)) xs.push(P[i][0] + (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]));
+        xs.sort((a, b) => a - b);
+        for (let q = 0; q + 1 < xs.length; q += 2) {
+          for (let cx = Math.max(0, Math.ceil(xs[q] / C - 0.5)); cx <= Math.min(gw - 1, Math.floor(xs[q + 1] / C - 0.5)); cx++) {
+            const c = cy * gw + cx;
+            if (!grid[c]) { grid[c] = 1; stretch[c] = stretches.length - 1; }
+          }
+        }
+      }
+      continue;
+    }
     for (let k = 0; k < n - 1; k++) {
       if (k % STRETCH === 0) {
         const m = L[Math.min(n - 1, k + STRETCH / 2)];

@@ -89,8 +89,9 @@ test("schermaglia: difficolta', Spartano, citta' aperta, lampo; mappe e stili", 
   assert.deepEqual(v({}, { minutes: 15 }), ["sk_win"]);
   assert.deepEqual(v({}, {}, { fort: 0 }), ["sk_win", "sk_open"]);
 
-  for (const [k, room] of ["sk_padus", "sk_silva", "sk_rivo", "sk_urbs", "sk_bardonis"].entries()) {
-    const w = fake(room, sk({ style: ["balanced", "aggressive", "defensive", "economic", "raider"][k] })), T = new Trophies(w);
+  // ([§9.375] dieci mappe: Farflung solo con l'ultima)
+  for (const [k, room] of ["sk_padus", "sk_silva", "sk_rivo", "sk_urbs", "sk_bardonis", "sk_salento", "sk_comacina", "sk_pontine", "sk_susa", "sk_sannio"].entries()) {
+    const w = fake(room, sk({ style: ["balanced", "aggressive", "defensive", "economic", "raider"][k % 5] })), T = new Trophies(w);
     assert.equal(!!T.p.got.sk_maps, false);
     win(w); T.step(); T.step();
     assert.equal(T.p.stat.maps.length, k + 1);

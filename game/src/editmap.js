@@ -15,7 +15,7 @@ import { World } from "./world.js";
 import { Particles } from "./particles.js";
 import { DECOR_OBJECTS, decorCreate, campoCreate, meadowCreate, clipDecor } from "./effects.js";
 import { sliced } from "./scenario.js";
-import { riverGeometry, riverJoin, roadGeometry, bridgeGeometry, patchGeometry, PAINTED_BRIDGES, riverCells, riverIn } from "./rivers.js";
+import { riverGeometry, riverJoin, roadGeometry, bridgeGeometry, patchGeometry, PAINTED_BRIDGES, riverCells, riverIn, isLake } from "./rivers.js";
 import { MOD_PIECES, MOD_ITEMS, ALL_RAILS as BRIDGE_RAILS, BAKED_BRIDGES, clearWalk } from "./modbridge.js"; // §9.245
 import { GroundCache, GROUND } from "./ground.js";
 import { mountainGeometry, mountainCells, mountainIn, rasterize, traceGrid, simplifyLine, insidePoly as pointInPoly, MOUNTAIN_CELL } from "./mountains.js"; // §9.214
@@ -778,6 +778,7 @@ export class EditScene {
     const out = [], MARGIN = 40, STEP = 8;
     for (const key of ["rivers", "roads"]) {
       for (const e of this.map[key] || []) {
+        if (isLake(e.pts)) continue; // §9.375: un lago resta dov'e' (la roccia gli va sopra)
         const wmax = Math.max(e.width || 150, e.widthEnd || e.width || 150);
         const mc = this.mountainGrid(geos, wmax / 2 + MARGIN, true), C = mc.C;
         const inside = (p) => p[0] >= 0 && p[1] >= 0 && p[0] < mc.gw * C && p[1] < mc.gh * C && mc.grid[Math.floor(p[1] / C) * mc.gw + Math.floor(p[0] / C)] === 1;

@@ -203,12 +203,16 @@ export class Pathing {
     const e = enemy ? 1 : 0;
     if (this._wideVer[e] === this.solidVer && this._wide[e]) return this._wide[e];
     const { gw, gh, solid } = this, block = enemy ? this.enemyBlock : null, R = SIEGE_CLEAR;
+    // ([§9.376] nella schermaglia il varco di una porta blu non e' un
+    // ostacolo per le macchine della CPU, come per i suoi soldati: con la
+    // cinta attorno al castello non uscivano. La campagna come prima)
+    const pass = enemy && this.w.g && this.w.g.sk ? this.enemyPass : null;
     const m = this._wide[e] || (this._wide[e] = new Uint8Array(gw * gh));
     m.fill(0);
     for (let y = 0; y < gh; y++) {
       for (let x = 0; x < gw; x++) {
         const k = y * gw + x;
-        if (!solid[k] && !(block && block[k])) continue;
+        if ((!solid[k] || (pass && pass[k])) && !(block && block[k])) continue;
         const y1 = Math.min(gh - 1, y + R), x0 = Math.max(0, x - R), x1 = Math.min(gw - 1, x + R);
         for (let yy = Math.max(0, y - R); yy <= y1; yy++) m.fill(1, yy * gw + x0, yy * gw + x1 + 1);
       }
@@ -222,14 +226,16 @@ export class Pathing {
   // vicini come goalField: due celle con la
   // stessa etichetta si raggiungono a piedi, 0 e' una cella chiusa. Tenute
   // finche' gli ostacoli non cambiano.
-  regions(enemy) {
-    const e = enemy ? 1 : 0;
-    this._reg = this._reg || [null, null];
-    this._regVer = this._regVer || [-1, -1];
+  regions(enemy) { return this._label(enemy ? 1 : 0, enemy, null); }
+  // [§9.376] le stesse per una macchina d'assedio (wideMask)
+  wideRegions(enemy) { return this._label(enemy ? 3 : 2, enemy, this.wideMask(enemy)); }
+  _label(e, enemy, wide) {
+    this._reg = this._reg || [null, null, null, null];
+    this._regVer = this._regVer || [-1, -1, -1, -1];
     if (this._regVer[e] === this.solidVer && this._reg[e]) return this._reg[e];
     const { gw, gh, solid } = this, block = enemy ? this.enemyBlock : null, N = gw * gh;
     const pass = enemy ? this.enemyPass : null; // §9.75
-    const shut = (k) => (solid[k] && !(pass && pass[k])) || (block && block[k]);
+    const shut = (k) => (solid[k] && !(pass && pass[k])) || (block && block[k]) || (wide && wide[k]);
     const lab = this._reg[e] || (this._reg[e] = new Int32Array(N));
     lab.fill(0);
     const q = this._regQ || (this._regQ = new Int32Array(N));

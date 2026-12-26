@@ -981,13 +981,17 @@ export function featureShapes(feat, have = null) {
   return out;
 }
 const SHAPE_OBJ = { t: "cinta_torre", m: "cinta_muro", g: "cinta_porta" };
+// [§9.375] le mura della mappa quando il giocatore parte dal posto del blu
+// (la schermaglia, skirmish.js skirmishPrepare: partenza B): il rosso e il
+// blu si scambiano, come i due centri
+export const swapCinte = (feat) => (feat || []).map((e) => ({ ...e, side: e.side === "blue" ? "red" : "blue" }));
 export function spawnCintaFeature(w, feat) {
   if (!feat || !feat.length) return;
   for (const f of featureShapes(feat, worldNet(w).turrets)) {
     let obj = (f.side === "blue" ? "enemy_" : "") + (f.wood ? (f.k === "g" ? "cinta_paliz_porta" : "cinta_paliz") : SHAPE_OBJ[f.k]);
     if (w.mp && w.mp.m1 && w.mp.m1[obj] && w.objects[w.mp.m1[obj]]) obj = w.mp.m1[obj]; // (la partita a due: le mura blu sono del secondo giocatore, come app.js per le mappe dell'editor)
-    if (f.k === "t") { w.create(obj, f.x, f.y, { init: (i) => { shapeInit(i); if (f.garrison) i.settings = { garrison: f.garrison }; } }); continue; } // (§9.365: come le torri, ranged.js e enemygarrison.js)
-    mkPiece(w, obj, [f.ax, f.ay], [f.bx, f.by], f.mname);
+    if (f.k === "t") { w.create(obj, f.x, f.y, { init: (i) => { shapeInit(i); i.given = 1; if (f.garrison) i.settings = { garrison: f.garrison }; } }); continue; } // (§9.365: come le torri, ranged.js e enemygarrison.js)
+    mkPiece(w, obj, [f.ax, f.ay], [f.bx, f.by], f.mname, { given: 1 }); // (§9.375 given: della mappa, non costruite: trophies.js)
   }
 }
 function mkPiece(w, obj, A, B, mname, extra = {}) {

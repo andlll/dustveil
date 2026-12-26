@@ -27,7 +27,7 @@ import { startCrumble, crumbleStep, crumbleExtras, crumbleShadows, ruinAlpha, cr
 import { crumbleDust, cloudBlobs, drawCloudShadows, shadeAt, ambienceStep, treeSway, SWAY_DRAW, leafType } from "./ambience.js";
 import { allyRam, allyCatapult, catapultBullet, debris, bloodSplat, fireBullet, smoke, enemyRam, enemyCatapult, settleSiege } from "./siege.js";
 import { cintaMuro, cintaTorre, cintaPorta, cintaPaliz, cintaFond, enemyCinta, enemyCintaFond, cintaAction, cintaGateAction, cintaTurretAction,
-         cintaDrawExtras, drawCintaShadows, spawnCintaFeature, worldNet, instLook } from "./cinta.js"; // §9.337
+         cintaDrawExtras, drawCintaShadows, spawnCintaFeature, swapCinte, worldNet, instLook } from "./cinta.js"; // §9.337
 import { cintaPlacer, cintaSlider, cintaGateClicker, palizzataClicker, chainFree, filletPlan } from "./cintaplace.js"; // §9.337; §9.346: la palizzata (segnaposto)
 import { allyArrow, enemyArrow, allyArcher, garrisoned, centroArrows, enemyTower, flag } from "./ranged.js";
 import { omino, resource, dying, recountIdle, clickerAt } from "./civilians.js";
@@ -668,7 +668,7 @@ async function main() {
     g.unlock = Math.max(g.unlock || 1, loadUnlock()); // lo sblocco non torna indietro
   } else {
     world.loadRoom(instances, () => path.initCost());
-    spawnCintaFeature(world, room.cinte); // §9.337: le mura nuove della mappa
+    spawnCintaFeature(world, skStarts && skStarts.side === "B" ? swapCinte(room.cinte) : room.cinte); // §9.337: le mura nuove della mappa (§9.375: di chi parte li')
     useMeadows(); // §9.216
     g.heldGroups = held;
     for (const e of neutrals) createNeutral(world, e);

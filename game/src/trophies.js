@@ -272,7 +272,8 @@ export class Trophies {
       t.pRun = g.l9.pRun ? 1 : 0;
     }
     if (!t.fort && isSkirmish(w.room) && w._stepNo % 30 === 0) {
-      t.fort = +(FORTS.some((o) => w.number(o) > 0) || [...w.all("cinta")].some((i) => !i.object.startsWith("enemy_"))
+      // ([§9.375] le mura che da' la mappa non contano: given, cinta.js)
+      t.fort = +(FORTS.some((o) => w.number(o) > 0) || [...w.all("cinta")].some((i) => !i.object.startsWith("enemy_") && !i.given)
         || OLD_WALLS.some((o) => w.number(o) > 0));
     }
     if (!t.won && w.number("victory_manager") > 0) {

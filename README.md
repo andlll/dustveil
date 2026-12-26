@@ -20,7 +20,7 @@ Metodo e convenzioni da [andlll/n_redux](https://github.com/andlll/n_redux)
 | `tools/` | sì | la pipeline (Python 3 + Pillow) |
 | `game/` | sì | il motore: `index.html`, `src/` (moduli JS), `package.json` (esbuild), PWA (`manifest.webmanifest`, `sw.js`, `icons/` da `tools/09_icons.py`, dal logo DV `nuovi/logo/dv.png`) |
 | `game/assets/`, `game/dist/` | no | atlas, maschere, scene (tools 05–07) e bundle JS: si rigenerano |
-| `mappe/` | sì | le mappe del gioco, tutte fatte o aperte con l'editor del gioco (file `.dvmap`, §9.259, §9.271-§9.272): il tutorial (`match`), i livelli 1-8 e le cinque schermaglie (`sk_*`) |
+| `mappe/` | sì | le mappe del gioco, tutte fatte o aperte con l'editor del gioco (file `.dvmap`, §9.259, §9.271-§9.272): il tutorial (`match`), i livelli 1-8 e le dieci schermaglie (`sk_*`, §9.375) |
 | `scenari/` | sì | le stesse mappe convertite per il gioco (tools 24); la CI controlla che corrispondano |
 | `nuovi/` | sì | sprite e oggetti nuovi dell'autore (il monastero, il faro, il Colosseo): `nuovi.json`, `sprites/` |
 
@@ -135,11 +135,13 @@ node game/test/browser/enemygarrison.mjs                # presidio nemico in tor
 node game/test/browser/cinta.mjs                        # mura nuove inclinate (§9.337): linea, cantieri, porta che si apre (§9.345: in anticipo per il cavaliere), torretta a meta' tratto, presidio (§9.348: con la bandiera, anche nella torretta nemica), salvataggio
 node game/test/browser/fillet.mjs                       # mura nuove (§9.354): il fillet che chiude il giro (fuso o tratto in piu'), i tratti da una torretta in tutte le direzioni
 node game/test/browser/enemycinta.mjs                   # la CPU con le mura nuove (§9.355): cinta della schermaglia, ricostruzione, riparazione, vittoria senza contare le mura
+node game/test/browser/cpusiege.mjs                     # le macchine d'assedio della CPU nella schermaglia (§9.376): giocatore chiuso, breccia, centro; niente dove non passano; l'ondata con le mura gia' sulla mappa; statue solo estetiche
 node game/test/browser/palizzata.mjs                    # la palizzata di legno (§9.356): pali a moduli e giunti, linea tirata, capo, fillet, fuoco, nemica, tasti H e P (§9.357), la porta di legno (§9.360), editor
 node game/test/browser/hintgap.mjs                      # suggerimenti del tutorial a 20 px dalle finestre dell'interfaccia
 node game/test/browser/hover.mjs                        # pulsanti col puntatore evidenziati anche sotto i pannelli di vetro
 node game/test/browser/editor.mjs                       # editor di mappe: vista, modelli, Inserisci, Sposta, stili, simmetria, salva e apri (file collegati), pennello, copertina, polilinea, Prova mappa, schieramenti, mura, gomma
 node game/test/browser/skcustom.mjs                     # le mappe dell'editor nella schermaglia: elenco, copertina o disegno, CPU fissata, partita, salvataggio, Ricomincia, file
+node game/test/browser/edwater.mjs                      # l'acqua dell'editor (§9.375): pennello, gomma, lago ad anello, ponte della strada, annulla, simmetria, salva e rileggi
 node game/test/browser/edstyles.mjs                     # le mappe dell'editor nella partita: stili di case e alberi, municipi in piu', la sconfitta con l'ultimo, la nebbia
 node game/test/browser/nocentro.mjs                     # una mappa dell'editor senza centri citta' (le bandierine solo per la vista) e di misure qualsiasi
 node game/test/browser/pausevol.mjs                     # il menu di pausa: i cursori del volume di musica ed effetti, il contatore FPS fra le opzioni grafiche

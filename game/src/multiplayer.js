@@ -20,6 +20,8 @@
 // Chi usa questo modulo: world.js (fire: lo specchio di chi riceve l'evento;
 // le collisioni tradotte), app.js (i gemelli nella partita a due).
 
+import { nearView } from "./stealth.js"; // §9.375
+
 // gli oggetti che hanno un gemello: la famiglia del giocatore (ally_* e gli
 // oggetti con un genitore ally*) e quello che porta il colore o la parte
 // (frecce e proiettili, cadaveri, bandiere, il cibo portato al granaio)
@@ -197,7 +199,7 @@ export function pvpVisibility(world, sightK) {
   const g = world.g;
   for (const [side, opp] of [[1, mp.mirror2], [2, mp.mirror1]]) {
     const n = sightK(opp);
-    const near = (i, obj, r) => opp.nearWithin(i, obj, r + r * n, 2.01 * r);
+    const near = (i, obj, r) => nearView(opp, i, obj, r + r * n, 2.01 * r); // §9.375
     for (const i of world.instances) {
       if (!i.alive || i.ui || i.fx || world.sideOf(i) !== side) continue;
       const def = world.objects[i.object];

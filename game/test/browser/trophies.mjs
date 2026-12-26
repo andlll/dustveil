@@ -1,5 +1,5 @@
 // [§9.371] Prova nel browser dei trofei (trophies.js, trophyui.js), nel gioco vero:
-//   schermaglia  le cinque mappe partono senza torri ne' mura del giocatore
+//   schermaglia  le dieci mappe partono senza torri ne' mura del giocatore
 //                (se no "Citta' aperta" non si potrebbe mai avere); la
 //                vittoria da' i suoi trofei e gli avvisi escono in basso a destra
 //   cucchiaio    livello 5: il sasso di una catapulta da fuori le mura
@@ -40,7 +40,7 @@ const shot = async (page, n) => { if (SHOTS) { await page.evaluate(() => window.
 const draw = (page, n) => page.evaluate(async (k) => { for (let j = 0; j < k; j++) { window.__game.loop.render(); await new Promise((r) => setTimeout(r, 30)); } }, n);
 
 // ------------------------------------------------------------ schermaglia
-if (part("schermaglia")) for (const room of ["sk_padus", "sk_silva", "sk_rivo", "sk_urbs", "sk_bardonis"]) {
+if (part("schermaglia")) for (const room of ["sk_padus", "sk_silva", "sk_rivo", "sk_urbs", "sk_bardonis", "sk_salento", "sk_comacina", "sk_pontine", "sk_susa", "sk_sannio"]) {
   const page = await open(room);
   const r = await page.evaluate(() => { const G = window.__game; G.advance(61); return { fort: G.g.tr.fort, live: G.trophies.live }; });
   check(`${room}: parte senza torri ne' mura del giocatore`, r.live && r.fort === 0, r);

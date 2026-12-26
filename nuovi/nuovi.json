@@ -1612,6 +1612,31 @@
       "gruppo": "campagna",
       "nota": "la foto di Mons Bardonis nella schermata della schermaglia (§9.127): generata da tools/17_cartoline.mjs"
     },
+    "sk_salento_cartolina": {
+      "origin": "centro",
+      "gruppo": "campagna",
+      "nota": "la foto di Salento nella schermata della schermaglia (§9.375): generata da tools/17_cartoline.mjs"
+    },
+    "sk_comacina_cartolina": {
+      "origin": "centro",
+      "gruppo": "campagna",
+      "nota": "la foto di Comacina nella schermata della schermaglia (§9.375): generata da tools/17_cartoline.mjs"
+    },
+    "sk_pontine_cartolina": {
+      "origin": "centro",
+      "gruppo": "campagna",
+      "nota": "la foto di Paludi Pontine nella schermata della schermaglia (§9.375): generata da tools/17_cartoline.mjs"
+    },
+    "sk_susa_cartolina": {
+      "origin": "centro",
+      "gruppo": "campagna",
+      "nota": "la foto di Val di Susa nella schermata della schermaglia (§9.375): generata da tools/17_cartoline.mjs"
+    },
+    "sk_sannio_cartolina": {
+      "origin": "centro",
+      "gruppo": "campagna",
+      "nota": "la foto di Sannio nella schermata della schermaglia (§9.375): generata da tools/17_cartoline.mjs"
+    },
     "ed_natura_burst_erba1": {
       "origin": "centro",
       "gruppo": "ambiente",

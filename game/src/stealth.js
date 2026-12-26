@@ -75,6 +75,29 @@ export function fogDensity(w, x, y) {
 // (x, y) e' dentro un banco?
 export const inFog = (w, x, y) => fogDensity(w, x, y) > 0;
 
+// [§9.375, decisione dell'autore: "nebbia uguale per tutti"] Nelle
+// schermaglie (anche le mappe dell'editor) chi sta in un banco vede a meta',
+// di qualunque parte sia. I nemici lo facevano gia' (enemies.js fogSight);
+// fogView e' lo stesso conto per le unita' e gli edifici del giocatore: il
+// raggio che scopre la mappa e i nemici (fog.js) e la distanza a cui le
+// unita' attaccano da sole (units.js, ranged.js, siege.js). Un ordine dato a
+// mano resta un ordine. Nella campagna non cambia niente (1).
+export const FOG_SIGHT = 0.5; // §9.80
+export const fogBoth = (w) => !!w.g.sk && !stealthOn(w) && w.exists("nebbia_banco");
+export const fogView = (w, i) => (fogBoth(w) ? 1 - (1 - FOG_SIGHT) * fogDensity(w, i.x, i.y) : 1);
+// c'e' un `obj` che da dove sta vede `i` a meno di r px? (World.nearWithin,
+// con la vista di chi guarda; rmax come li')
+export function nearView(w, i, obj, r, rmax) {
+  if (!w.nearWithin(i, obj, r, rmax)) return false;
+  if (!fogBoth(w)) return true;
+  for (const o of w.all(obj)) {
+    if (!o.alive) continue;
+    const d = w.distanceToInstance(i, o);
+    if (d < r && (d < r * FOG_SIGHT || d < r * fogView(w, o))) return true;
+  }
+  return false;
+}
+
 // nebbia_banco: x0, x1 (dove torna indietro), speed (px a passo, col segno),
 // clouds (quante nuvole); di partenza BANK.range px a destra e a sinistra,
 // BANK.clouds nuvole ([§9.205] cosi' quelli messi nell'editor)

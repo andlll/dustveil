@@ -20876,3 +20876,82 @@ campi. Icona del faro e del colosseo: te le carico appena disponibile".
 *Prove:* pareggio.test.mjs; pareggio.mjs (nuova, in CI: contro la CPU e a due
 dalle due parti, i testi dentro lo schermo, "Torna al menu"); pvp, netfake,
 trophies (schermaglia). Nella stessa versione (0.2629).
+
+### 9.375 Cinque mappe nuove per la schermaglia; laghi e pennello dell'acqua
+
+*Richiesta dell'autore* (26 dicembre 2026): "aggiungiamo al gioco altre
+cinque mappe per la schermaglia che devi creare tu, concordiamo prima i nomi e
+come sono fatte, in modo da garantire piu' varieta' possibile, ambientazione
+sempre Italia dell'alto medioevo". Poi: "Nomi e disegni ok, Farflung a 10,
+nebbia uguale per tutti", "per l'acqua potremmo inserirla oltre che nella
+polilinea anche tra i pennelli?", "per le statue: nella schermaglia facciamole
+solo estetiche".
+
+| mappa | misure | com'e' |
+|---|---|---|
+| Salento | 5000 x 9000 | fra due mari, un fronte solo; poco legno, il bosco grande in mezzo; un faro per parte |
+| Comacina | 8000 x 8000 | l'isola nel lago (oro e rovine) con due ponti; attorno la strada lunga |
+| Paludi Pontine | 7000 x 7000 | la via Appia dritta fra 130 stagni, banchi di nebbia |
+| Val di Susa | 10000 x 5000 | le Chiuse: un muro di pietra con la porta per parte, e un sentiero che lo aggira |
+| Sannio | 4500 x 4500 | piccola, colline verdi, si combatte presto |
+
+- *Come sono fatte*: `.dvmap` come le altre, si aprono e si modificano con
+  l'editor (che le offre anche fra i modelli: dieci righe piu' basse nella
+  finestra "Apri mappa"). Simmetriche per rotazione, con le stesse risorse per
+  le due parti. Nomi e descrizioni nelle sei lingue.
+- *I laghi* (rivers.js, mapfile.js): un fiume che finisce sul suo primo punto
+  e' un anello d'acqua con l'isola dentro; con `fill: true` e' tutta acqua.
+  Nell'editor il primo si fa con la polilinea (l'ultimo clic sul primo punto),
+  il secondo col pennello, scheda "Acqua": una pennellata, uno specchio
+  d'acqua; via gli alberi sotto, un ponte dove passa una strada; il destro lo
+  toglie, col suo ponte; vale la simmetria.
+- *Le mura gia' sulla mappa* (cinta.js): prendono il colore di chi parte da
+  quella parte, anche scambiando le partenze. Non contano come mura costruite
+  dal giocatore (`given`): il trofeo delle citta' aperte li' si vince.
+- *La nebbia dei banchi*: nella schermaglia dimezza la vista di tutti, dentro
+  il banco (il giocatore, la CPU, i due avversari online): una regola sola
+  (stealth.js `fogBoth`). La campagna, col livello 7, non cambia.
+- *Le statue*: nella schermaglia non si accendono, non curano e non aprono la
+  vista. Vale per tutte e dieci le mappe.
+- *La CPU e le mura*: l'edificio piu' vicino poteva essere una torretta delle
+  Chiuse, e i soldati non partivano mai. Adesso il bersaglio e' l'edificio vero
+  piu' vicino a cui si arriva a piedi (economy.js `attackTarget`).
+- *Farflung*: una vittoria su ognuna delle dieci mappe.
+
+### 9.376 La CPU usa le macchine d'assedio
+
+*Richiesta dell'autore* (26 dicembre 2026): "in che senso la CPU non usa
+macchine d'assedio in schermaglia? Facciamo in modo che le usi". Arieti e
+catapulte blu c'erano solo nella campagna, messi dalle regie dei livelli.
+
+- *Le regole sono quelle del giocatore* (siegecpu.js): si fanno nel castello,
+  una alla volta, stesso costo, stesso tempo, 3 di popolazione. Un ariete, poi
+  una catapulta, e cosi' via.
+- *Quante insieme*: facile 1, normale 2, difficile 3, truccata 4; una in piu'
+  lo stile aggressivo, nessuna quello statico. Il predone fa il castello solo
+  contro chi si chiude dentro le mura.
+- *L'attacco*: vanno a meta' della velocita' dei soldati, quindi partono
+  prima, di quanto serve per arrivare insieme. Mirano all'edificio piu' vicino
+  a cui arrivano; se le mura chiudono tutto, al pezzo di mura piu' vicino, e
+  aperta la breccia agli edifici.
+- *Contro chi si chiude*: la CPU mette il castello davanti a tutto e
+  l'ondata aspetta una macchina, al piu' 5 minuti. Prima i soldati restavano
+  fuori dalle mura senza fare niente.
+- *La pietra*: col castello in fondo all'ordine e uno o due lavoratori alla
+  cava, in mezz'ora la CPU non ci arrivava, con migliaia di legno fermi. Ora
+  il castello viene prima della chiesa e, quando la pietra manca, fino a quattro
+  lavoratori su dieci passano alla cava (economy.js `quarry`), anche lontana,
+  con un deposito in piu'. Si vede anche nelle mura e nelle torri: la CPU le
+  finisce prima, ma solo se le altre scorte passano 600. A Normale il castello
+  arriva fra il 12' e il 15'.
+- *Dove non passano*: a Padus e Rivoaltus i ponti sono troppo stretti per le
+  macchine (anche per quelle del giocatore). Li' la CPU non ne fa.
+
+*Prove* (§9.375 e §9.376): lakes.test.mjs e siegecpu.test.mjs; edwater.mjs e
+cpusiege.mjs (nuove, in CI: la breccia, il salvataggio a meta' assedio); le 89
+prove della CI, tutte passate (una, meadows.mjs, alla seconda: un filo d'erba
+a caso sul bordo di una montagna, gia' cosi' prima). Contro un giocatore fermo,
+a Normale, la CPU vince in 10-12 minuti su tutte e cinque le mappe nuove.
+*Da decidere con l'autore*: se far passare le macchine sui ponti modulari
+(Padus, Rivoaltus). *Da provare a mano*: la difficolta', adesso che la CPU
+assedia. Nella stessa versione (0.2629).

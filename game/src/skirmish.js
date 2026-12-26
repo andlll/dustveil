@@ -44,6 +44,27 @@ export const SK_MAPS = [
   { room: "sk_bardonis", name: "Apennines", shot: [3500, 3450],
     mist: [[3500, 3500], [1450, 3450], [2550, 3000]],
     desc: "Monte Bardone, the pass of the Via Francigena. A mountain ridge splits the two valleys: only three passes cross it." },
+  // [§9.375, richiesta dell'autore: "aggiungiamo al gioco altre cinque mappe
+  // per la schermaglia"] misure e partenze diverse da quelle di prima (7000 x
+  // 7000, le basi in due angoli). In fondo alla lista: la partita in rete le
+  // scrive col loro posto (netcode.js)
+  // il Salento: la penisola fra due mari, un fronte solo, poco legno
+  { room: "sk_salento", name: "Salento", shot: [3300, 3900], mist: [[900, 6700]],
+    desc: "A strip of land between two seas: a single front among beaches and dunes. Wood is scarce, and the one great wood stands in the middle." },
+  // l'Isola Comacina: il lago al centro, l'oro sull'isola, due ponti
+  { room: "sk_comacina", name: "Comacina", shot: [3500, 3850], mist: [[2700, 3000], [3500, 4700], [4300, 1700]],
+    desc: "The island in the great lake, where the cities hid their treasures. Two bridges lead to its gold; the other way is around the shores." },
+  // le Paludi Pontine: l'Appia dritta fra stagni e nebbia (i banchi sono
+  // nella mappa: nebbia_banco, la vista a meta' per tutti, fog.js fogView)
+  { room: "sk_pontine", name: "Pontine Marshes", shot: [2500, 2500], mist: [[2200, 3400], [4300, 2100]],
+    desc: "The Appian Way cuts straight through the marshes, fast but in the open. All around, paths among ponds and fog, where nobody sees far." },
+  // la Val di Susa: le Chiuse, un muro di pietra per parte (la voce "cinte"
+  // della mappa) e il sentiero che lo aggira
+  { room: "sk_susa", name: "Susa Valley", shot: [3350, 2500], mist: [[3400, 560], [4600, 2600]],
+    desc: "The Lombard clusae close the valley: each side starts behind a stone wall. Bring siege engines, or take the narrow path around it." },
+  // il Sannio: piccola, colline, un passaggio fra l'una e l'altra
+  { room: "sk_sannio", name: "Samnium", shot: [2250, 2150], mist: [[1300, 1250]],
+    desc: "The green hills of the Duchy of Benevento. A small map: the two bases are close, and there is a way through between every hill." },
 ];
 export const SK_ROOMS = SK_MAPS.filter((m) => m.room).map((m) => m.room);
 // [§9.188] "custom": la mappa dell'editor giocata con "Prova mappa" (app.js),
@@ -319,20 +340,22 @@ function pvpEnd(w, g, winner, why) {
 // (houses). soldiersAt: lavoratori prima dei soldati. [§9.355] "cinta": le
 // mura attorno al centro (cintacpu.js), a meta' partita negli stili
 // equilibrato, difensivo (prima) ed economico; non nell'aggressivo e nel predone.
+// [§9.376] siege: le macchine d'assedio insieme, al massimo (siegecpu.js), dal
+// castello; il predone se lo fa solo contro un giocatore chiuso dentro le mura.
 const DIFF = {
-  easy: { workers: 10, workerTime: 1400, army: 10, attackAt: 5, attackGrow: 1, attackEvery: 4 * 3600, firstAttack: 11 * 3600, guard: 2, soldiersAt: 8 },
-  normal: { workers: 16, workerTime: 1000, army: 20, attackAt: 7, attackGrow: 2, attackEvery: 3 * 3600, firstAttack: 8 * 3600, guard: 3, soldiersAt: 9 },
-  hard: { workers: 22, workerTime: 800, army: 30, attackAt: 9, attackGrow: 2, attackEvery: 150 * 60, firstAttack: 6 * 3600, guard: 4, soldiersAt: 10 },
-  rigged: { workers: 26, workerTime: 700, army: 40, attackAt: 10, attackGrow: 3, attackEvery: 120 * 60, firstAttack: 5 * 3600, guard: 4, soldiersAt: 10 },
+  easy: { workers: 10, workerTime: 1400, army: 10, attackAt: 5, attackGrow: 1, attackEvery: 4 * 3600, firstAttack: 11 * 3600, guard: 2, soldiersAt: 8, siege: 1 },
+  normal: { workers: 16, workerTime: 1000, army: 20, attackAt: 7, attackGrow: 2, attackEvery: 3 * 3600, firstAttack: 8 * 3600, guard: 3, soldiersAt: 9, siege: 2 },
+  hard: { workers: 22, workerTime: 800, army: 30, attackAt: 9, attackGrow: 2, attackEvery: 150 * 60, firstAttack: 6 * 3600, guard: 4, soldiersAt: 10, siege: 3 },
+  rigged: { workers: 26, workerTime: 700, army: 40, attackAt: 10, attackGrow: 3, attackEvery: 120 * 60, firstAttack: 5 * 3600, guard: 4, soldiersAt: 10, siege: 4 },
 };
 const STYLE = {
-  balanced: { buildOrder: ["enemy_campo", "enemy_campo", "enemy_caserma", "enemy_campo", "enemy_stalla", "enemy_torre", "enemy_caserma", "cinta", "enemy_campo", "enemy_chiesa", "enemy_stalla", "enemy_torre", "enemy_castello"],
+  balanced: { buildOrder: ["enemy_campo", "enemy_campo", "enemy_caserma", "enemy_campo", "enemy_stalla", "enemy_torre", "enemy_caserma", "cinta", "enemy_campo", "enemy_castello", "enemy_chiesa", "enemy_stalla", "enemy_torre"],
               troops: ["enemy_warrior", "enemy_picchiere", "enemy_arciere"] },
-  aggressive: { buildOrder: ["enemy_campo", "enemy_caserma", "enemy_campo", "enemy_caserma", "enemy_stalla", "enemy_campo", "enemy_caserma", "enemy_stalla"],
-                troops: ["enemy_warrior", "enemy_warrior", "enemy_picchiere", "enemy_arciere"], k: { firstAttack: 0.55, attackEvery: 0.7, soldiersAt: -3, attackAt: -2 } },
-  defensive: { buildOrder: ["enemy_campo", "enemy_campo", "enemy_caserma", "enemy_torre", "enemy_campo", "enemy_torre", "cinta", "enemy_stalla", "enemy_torre", "enemy_chiesa", "enemy_castello", "enemy_caserma"],
+  aggressive: { buildOrder: ["enemy_campo", "enemy_caserma", "enemy_campo", "enemy_caserma", "enemy_stalla", "enemy_campo", "enemy_caserma", "enemy_stalla", "enemy_castello"],
+                troops: ["enemy_warrior", "enemy_warrior", "enemy_picchiere", "enemy_arciere"], k: { firstAttack: 0.55, attackEvery: 0.7, soldiersAt: -3, attackAt: -2, siege: 1 } },
+  defensive: { buildOrder: ["enemy_campo", "enemy_campo", "enemy_caserma", "enemy_torre", "enemy_campo", "enemy_torre", "cinta", "enemy_stalla", "enemy_torre", "enemy_castello", "enemy_chiesa", "enemy_caserma"],
                troops: ["enemy_picchiere", "enemy_arciere", "enemy_arciere"], k: { firstAttack: 1.5, attackAt: 4, guard: 4 } },
-  economic: { buildOrder: ["enemy_campo", "enemy_campo", "enemy_campo", "enemy_campo", "enemy_caserma", "enemy_stalla", "enemy_campo", "enemy_caserma", "enemy_stalla", "cinta", "enemy_chiesa", "enemy_castello"],
+  economic: { buildOrder: ["enemy_campo", "enemy_campo", "enemy_campo", "enemy_campo", "enemy_caserma", "enemy_stalla", "enemy_campo", "enemy_caserma", "enemy_stalla", "cinta", "enemy_castello", "enemy_chiesa"],
               troops: ["enemy_warrior", "enemy_picchiere", "enemy_arciere"], k: { workers: 4, firstAttack: 1.4, attackAt: 5, soldiersAt: 4 } },
   raider: { buildOrder: ["enemy_campo", "enemy_stalla", "enemy_campo", "enemy_stalla", "enemy_caserma", "enemy_campo", "enemy_stalla"],
             troops: ["enemy_arciere", "enemy_warrior"], raid: true, k: { firstAttack: 0.7, attackAt: -3, attackEvery: 0.6 } },
@@ -343,6 +366,7 @@ export function skirmishEco(sk) {
     D[key] = ["firstAttack", "attackEvery"].includes(key) ? Math.round(D[key] * v) : Math.max(key === "attackAt" ? 3 : 0, D[key] + v);
   }
   const k = sk.difficulty === "rigged" ? RIGGED_START : 1, r = START_RES[sk.resources] || START_RES.normal;
+  if (sk.style === "static") D.siege = 0; // (non attacca: niente macchine)
   return { ...D, startWorkers: sk.map === "custom" ? 0 : 3, start: { food: r.food * k, wood: r.wood * k, gold: r.gold * k, stone: r.stone * k }, // §9.198: sulle mappe dell'editor nessuno
            buildOrder: S.buildOrder, troops: S.troops, raid: !!S.raid, houses: true, popMax: sk.pop,
            mix: { wood: 3, gold: 2, food: 3, stone: 1 }, rebuild: true, newDeposits: 3, stoneWork: true, armyEco: false,

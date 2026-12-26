@@ -30,7 +30,7 @@
 // e' stato di gioco, servira' ai salvataggi e non deve dipendere dal tetto
 // di fps.
 
-import { ST } from "./stealth.js"; // §9.148
+import { ST, fogView, fogBoth, nearView } from "./stealth.js"; // §9.148, §9.375
 import { c, mergeColour } from "./colours.js";
 import { dsin, sq } from "./dmath.js"; // §9.152
 import { spriteBounds } from "./sprites.js"; // §9.257
@@ -166,7 +166,7 @@ export function seenNear(w, i, obj, r, rmax) {
     for (const o of w.all(obj)) if (o.alive && !o.veiled && w.distanceToInstance(i, o) < r) return true;
     return false;
   }
-  if (!w.g.towersLocked || (obj !== "torre" && obj !== "ally_build")) return w.nearWithin(i, obj, r, rmax);
+  if (!w.g.towersLocked || (obj !== "torre" && obj !== "ally_build")) return nearView(w, i, obj, r, rmax); // (§9.375: chi guarda dalla nebbia vede meno)
   for (const o of w.all(obj)) if (o.alive && !o.locked && w.distanceToInstance(i, o) < r) return true;
   return false;
 }
@@ -179,9 +179,10 @@ export function seenNear(w, i, obj, r, rmax) {
 // chiarezza: le fonti sono ora le stesse).
 const PREVIEWS = new Set(["oodl", "oosl", "ovbl", "oval"]);
 export function fogSources(w, explore, cb) {
-  const k = sightK(w); // §9.88
+  const k = sightK(w), fog = fogBoth(w); // §9.88, §9.375
+  const see = (i) => { const s = shapeOf(w, i, k), f = fog ? fogView(w, i) : 1; if (f < 1) { s[2] *= f; s[3] *= f; } return s; };
   for (const fam of ["ally_unit", "ally_build", "palo_1"]) {
-    for (const i of w.all(fam)) if (i.alive && !PREVIEWS.has(i.object) && !i.locked && !i.veiled) cb(i, shapeOf(w, i, k)); // §9.101: locked; §9.211: veiled
+    for (const i of w.all(fam)) if (i.alive && !PREVIEWS.has(i.object) && !i.locked && !i.veiled) cb(i, see(i)); // §9.101: locked; §9.211: veiled
   }
   for (const n of ["o_statua1", "o_statua2", "o_statua3", "o_statua4"]) {
     for (const i of w.all(n)) if (i.alive && i.attiva === 1) cb(i, shapeOf(w, i, k));
