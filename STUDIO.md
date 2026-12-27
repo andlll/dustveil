@@ -21082,7 +21082,9 @@ gioco? Ad esempio la pioggia, gli zoccoli dei cavalli, i colpi di piccone".
   stonerebbero con la musica.
 - *Il mix* (`tools/trailer/suoni.mjs`): file, volumi e variazioni sono quelli
   del gioco; dove la musica e' piu' forte i suoni salgono con lei, e lei si
-  abbassa un poco (al piu' 3 dB) sotto un suono forte. `mixa` rifa' solo
+  abbassa un poco (al piu' 3 dB) sotto un suono forte. Dopo il primo ascolto
+  dell'autore ("teniamo un po' piu' bassi gli sfx") tutti i suoni sono 4 dB
+  sotto (`EFFETTI`). `mixa` rifa' solo
   l'audio, senza rimontare il video.
 - *Quello che il gioco non ha*: gli incendi e le torce messi dalla mappa sono
   muti, nel trailer crepitano; il crollo del castello, che cade nel vuoto della
@@ -21097,6 +21099,6 @@ gioco? Ad esempio la pioggia, gli zoccoli dei cavalli, i colpi di piccone".
 agli stessi fotogrammi. Sul file finito (3733 fotogrammi a 60 fps, 62,2 s)
 l'audio e' allineato al campione col mix; il primo colpo d'ascia, la prima
 freccia e il castello suonano entro 35 ms dal loro fotogramma. Il limitatore
-toglie al piu' 3,8 dB; -13,5 LUFS. `controlla` su oro e pietra: niente compare,
+toglie al piu' 1,6 dB; -13,5 LUFS. `controlla` su oro e pietra: niente compare,
 nessuno si accavalla. L'equilibrio a orecchio lo giudica l'autore. Il gioco non
 cambia, la versione nemmeno.

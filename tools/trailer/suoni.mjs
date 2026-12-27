@@ -13,6 +13,7 @@ const FPS = 60, VOCI = 4, ATTESA = 0.045; // audio.js VOICES, MIN_GAP
 // gioco per COLPI, i continui a tanti dB (CONTINUI). Dove la musica e' piu'
 // forte salgono con lei, di SEGUE dB ogni dB
 const RIF = -23, SEGUE = 0.9, COLPI = 0.8, CONTINUI = { pioggia: -31, zoccoli: -27, fuoco: -28, fiume: -36 };
+const EFFETTI = -4; // dB, tutti i suoni insieme (l'autore: "un po' piu' bassi")
 const MUSICA = 0.84, POSTO = 0.3; // la musica nel mix (-1,5 dB), e quanto si abbassa ancora sotto un suono forte (al piu' -3 dB)
 const CODA = 0.35, TETTO = 0.86; // s che un suono dura oltre lo stacco; picco finale (-1,3 dB)
 
@@ -68,7 +69,7 @@ export function effetti(scene, SCENE, clip, assets, tot, musica) {
   for (const { name, t0, a, z } of scene) {
     const f = join(clip, `${name}.json`); if (!existsSync(f)) continue;
     const r = JSON.parse(readFileSync(f, "utf8")), sc = SCENE[name] || {}, S = sc.suoni || {}, fine = t0 + (z - a) / FPS;
-    const Lm = musica ? livello(musica, Math.round(t0 * SR), Math.round(fine * SR)) : RIF, su = db(SEGUE * (Lm - RIF)) * (S.volume || 1), ultimo = {}, voci = {};
+    const Lm = musica ? livello(musica, Math.round(t0 * SR), Math.round(fine * SR)) : RIF, su = db(SEGUE * (Lm - RIF) + EFFETTI) * (S.volume || 1), ultimo = {}, voci = {};
     // i colpi (piu' quelli aggiunti a mano nella scena: [fotogramma, nome, volume, lato, altezza])
     const L = [...r.colpi.map(([k, n, g, pan]) => [k + ((S.ritardo || {})[n] || 0), n, g, pan, 1]), ...(S.piu || [])].filter(([k]) => k >= a && k < z).sort((p, q) => p[0] - q[0]);
     let q = 0;
