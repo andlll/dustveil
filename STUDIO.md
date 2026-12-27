@@ -20978,3 +20978,23 @@ nella campagna no; fuori dai ponti la griglia e' identica); cpusiege.mjs, parte
 "ponti" (Padus: ponte, breccia, centro; tre macchine del giocatore insieme).
 A mano: due gruppi che si incrociano sullo stesso ponte si danno il cambio in
 una decina di secondi. Nella stessa versione (0.2629).
+
+### 9.378 Morta la prima macchina, la CPU ne fa un'altra
+
+*Trovato dai controlli automatici* della PR #39 (27 dicembre 2026): dei due
+giri sullo stesso codice uno falliva in cpusiege.mjs, "aprono la breccia".
+Rifatto l'assedio con 28 semi: in 3 la breccia non arrivava mai.
+
+- *La causa*: il centro tira frecce fino a circa 900 px. Secondo dove si ferma
+  a battere le mura, l'ariete e' a tiro o no; se e' a tiro muore prima della
+  breccia. Questo e' giusto, e resta. Ma poi la CPU non ne faceva un altro:
+  i cantieri vengono prima delle macchine, e il legno finiva li', coi soldati
+  fermi sotto le mura.
+- *Adesso*: col giocatore chiuso, un castello e nessuna macchina, i cantieri
+  nuovi (meno le case) aspettano, e il legno va alla macchina (siegecpu.js
+  `siegeFirst`). Vale solo nella schermaglia; la campagna non ha macchine
+  fatte dalla CPU.
+
+*Prove*: gli stessi tre semi adesso aprono la breccia a circa 4' e colpiscono
+il centro a meno di 6'; siegecpu.test.mjs; cpusiege.mjs, parte nuova
+"ricambio", e il seme fisso nelle altre. Nella stessa versione (0.2629).

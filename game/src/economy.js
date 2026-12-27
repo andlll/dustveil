@@ -43,7 +43,7 @@ import { dcos, dhypot, dsin } from "./dmath.js"; // §9.152
 import { shapeProbe, enemyCintaSite, shapeCost } from "./cinta.js"; // §9.355
 import { planRing, ringGroup } from "./cintacpu.js"; // §9.355
 import { GRID } from "./pathing.js"; // §9.375
-import { SIEGE_CPU, isWall, openTarget, nearestWall, cpuSiege, siegePop, siegeProduce, siegeOrders, siegeJoin, siegeTarget, convoy } from "./siegecpu.js"; // §9.376
+import { SIEGE_CPU, isWall, openTarget, nearestWall, cpuSiege, siegePop, siegeProduce, siegeFirst, siegeOrders, siegeJoin, siegeTarget, convoy } from "./siegecpu.js"; // §9.376
 
 export const ECO = {
   default: {
@@ -952,7 +952,9 @@ export function enemyEco(p) {
           // dopo il piano) si salta; con un'unita' sotto si aspetta.
           if (o === "cinta" && !en.ring) en.ring = planRing(w, home);
           // ([§9.376] col giocatore chiuso il castello passa davanti anche a lei)
-          const grp = o !== "enemy_house" && !(o === "enemy_castello" && en.shut) ? ringGroup(en.ring) : null;
+          // ([§9.378] e la macchina d'assedio che manca davanti a tutto, meno le case)
+          const machine = o && o !== "enemy_house" && soldiers(w).length * 2 >= E.army && siegeFirst(w, E, en);
+          const grp = o !== "enemy_house" && !machine && !(o === "enemy_castello" && en.shut) ? ringGroup(en.ring) : null;
           if (grp) {
             const why = grp.shapes.map((sh) => cintaSpot(w, sh));
             if (why.includes("solid")) en.ring.groups[en.ring.next] = grp.shapes.filter((sh, k) => why[k] !== "solid");
@@ -962,7 +964,7 @@ export function enemyEco(p) {
               for (const sh of grp.shapes) enemyCintaSite(w, sh);
               en.ring.next++;
             }
-          } else if (o && o !== "cinta") {
+          } else if (o && o !== "cinta" && !machine) {
             const P3 = plan(w, o);
             const s3 = canPay(en, P3.cost) ? baseSpot(w, p, P3, home, o) : null;
             if (s3) placeCantiere(w, P3, s3, en);

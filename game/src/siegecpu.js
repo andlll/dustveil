@@ -134,6 +134,16 @@ export function siegeProduce(w, E, en, now, keep, canPay, pay, room, ready) {
   return save;
 }
 
+// [§9.378] Col giocatore chiuso dentro le mura, un castello e nessuna macchina:
+// i cantieri nuovi aspettano. Venivano prima, e il legno finiva in case e
+// torri: morto il primo ariete sotto le mura, i soldati restavano li' fuori
+// per minuti senza che ne partisse un altro.
+export function siegeFirst(w, E, en) {
+  if (!E.siege || en.shut !== 1 || cpuSiege(w).length) return false;
+  for (const b of w.all("enemy_castello")) if (b.noEco !== 1 && !b.prodUntil && siegeExit(w, b)) return true;
+  return false;
+}
+
 // L'ondata e' pronta: vero se i soldati devono ancora aspettare, perche' le
 // macchine ferme alla base sono appena partite (o, col giocatore chiuso
 // dentro le mura, perche' non ce n'e' ancora una: al piu' WAIT_SHUT passi)

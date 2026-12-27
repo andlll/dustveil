@@ -1,13 +1,14 @@
-// [§9.375-§9.377] Prova nel browser della CPU nella schermaglia davanti alle
+// [§9.375-§9.378] Prova nel browser della CPU nella schermaglia davanti alle
 // mura: con un castello fa ariete e catapulta (pagati, al piu' quanti ne vuole
 // la difficolta'), li manda prima dei soldati, sfonda l'anello di mura di un
 // giocatore chiuso e arriva al centro, anche passando i ponti di Padus, stretti
 // (§9.377; e ci passano quelle del giocatore); con un passaggio aperto (Val di Susa) i
 // soldati puntano al centro, non alle mura. Una partita salvata a meta'
-// assedio riprende uguale. E le statue: solo estetiche.
+// assedio riprende uguale; morta la prima macchina ne parte un'altra (§9.378).
+// E le statue: solo estetiche.
 //
 //   python3 -m http.server 8123 --directory game     (in un altro terminale)
-//   node game/test/browser/cpusiege.mjs [url] [mura|ponti|susa|statue]
+//   node game/test/browser/cpusiege.mjs [url] [mura|ricambio|ponti|susa|statue]
 const mod = process.env.PLAYWRIGHT_MODULE || "playwright";
 const { chromium } = await import(mod);
 const [base = "http://localhost:8123", only = ""] = process.argv.slice(2);
@@ -16,11 +17,12 @@ const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--ena
 let fails = 0;
 const errs = [];
 const check = (name, ok, extra = "") => { console.log((ok ? "ok   " : "FAIL ") + name + (extra !== "" ? "  " + (typeof extra === "string" ? extra : JSON.stringify(extra)) : "")); if (!ok) fails++; };
-async function open(room) {
+// (il seme fisso: se l'ariete arriva a tiro del centro dipende dalla partita)
+async function open(room, seed = 1) {
   const ctx = await browser.newContext({ viewport: { width: 800, height: 500 } }), page = await ctx.newPage();
   page.on("pageerror", (e) => errs.push(e.message));
   await page.addInitScript(() => localStorage.setItem("535.skirmish", JSON.stringify({ fog: "none", daynight: "day", rain: "off", difficulty: "normal", style: "balanced", start: "A" })));
-  await page.goto(`${base}/index.html?room=${room}&nostart=1`);
+  await page.goto(`${base}/index.html?room=${room}&nostart=1&seed=${seed}`);
   await page.waitForFunction(() => window.__game && window.__game.ready, null, { timeout: 120000 });
   // l'esercito della CPU gia' fatto (10 soldati), l'ora del primo attacco
   // passata, le risorse per due macchine; il castello se richiesto
@@ -102,6 +104,30 @@ if (part("mura")) {
   check("battono le mura, poi gli edifici", seen.aim.includes("cinta") && seen.aim.includes("centro"), seen.aim);
   check("aprono la breccia", seen.breach > 0, seen.breach);
   check("e il centro e' colpito", seen.hit > seen.breach, seen.hit);
+  await page.context().close();
+}
+
+if (part("ricambio")) {
+  // [§9.378] il primo ariete muore sotto le mura: il legno non va piu' nei
+  // cantieri, ne parte un'altra e apre la breccia
+  const page = await open("sk_sannio", 2), n = await ring(page);
+  const r = await page.evaluate(() => {
+    const G = window.__game, w = G.world, out = {};
+    const M = () => [...w.all("enemy_ariete"), ...w.all("enemy_catapulta")];
+    for (let k = 0; k < 60 && !M().some((m) => m.warwork === 2); k++) G.advance(120);
+    for (const m of M()) { out.first = m.id; m.life = 0; }
+    G.advance(5);
+    out.dead = M().length === 0; out.died = w._stepNo;
+    for (let k = 0; k < 160 && !out.breach; k++) {
+      G.advance(120);
+      const m = M()[0];
+      if (m && !out.next) out.next = w._stepNo - out.died;
+      if ([...w.all("cinta")].filter((x) => x.object.startsWith("cinta_")).length < 25) out.breach = w._stepNo - out.died;
+    }
+    return out;
+  });
+  check("morto l'ariete, un'altra macchina entro 2 minuti e mezzo", n === 25 && r.first > 0 && r.dead && r.next > 0 && r.next < 9000, r);
+  check("e la breccia", r.breach > r.next, r);
   await page.context().close();
 }
 

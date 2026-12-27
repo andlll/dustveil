@@ -1,6 +1,7 @@
 // [§9.376] Le macchine d'assedio della CPU nella schermaglia (siegecpu.js):
 // chi e' il bersaglio con le mura aperte e chiuse, da dove esce una macchina,
-// quante ne fa il castello, quanto aspettano i soldati; i ponti (§9.377).
+// quante ne fa il castello, quanto aspettano i soldati; i ponti (§9.377); il
+// legno prima alla macchina che ai cantieri (§9.378).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
@@ -8,7 +9,7 @@ import { World } from "../src/world.js";
 import { Pathing, GRID } from "../src/pathing.js";
 import { MOD_PIECES, clearWalk } from "../src/modbridge.js";
 import { riverJoin, riverGeometry } from "../src/rivers.js";
-import { siegeTarget, openTarget, nearestWall, siegeExit, siegeProduce, convoy, cpuSiege, siegePop } from "../src/siegecpu.js";
+import { siegeTarget, openTarget, nearestWall, siegeExit, siegeProduce, siegeFirst, convoy, cpuSiege, siegePop } from "../src/siegecpu.js";
 import { skirmishEco } from "../src/skirmish.js";
 
 const OBJECTS = new URL("../assets/objects.json", import.meta.url), MASKS = new URL("../assets/masks.json", import.meta.url);
@@ -63,6 +64,21 @@ test("§9.376 il castello: una macchina alla volta, pagata, al piu' quante ne vu
   for (const m of cpuSiege(w)) w.destroy(m);
   siegeProduce(w, E, en, 7000, {}, canPay, pay, 2, true);
   assert.equal(c.prodUntil, 0);
+});
+
+test("§9.378 col giocatore chiuso la macchina che manca passa davanti ai cantieri", { skip }, () => {
+  const { w, put } = mk(), en = { shut: 1 };
+  assert.equal(siegeFirst(w, E, en), false, "senza castello no");
+  const c = put("enemy_castello", 2000, 3300);
+  remap(w);
+  assert.equal(siegeFirst(w, E, en), true);
+  assert.equal(siegeFirst(w, E, { shut: 0 }), false, "le mura aperte");
+  assert.equal(siegeFirst(w, { siege: 0 }, en), false, "la CPU statica e la campagna");
+  c.prodUntil = 3000;
+  assert.equal(siegeFirst(w, E, en), false, "gia' in produzione");
+  c.prodUntil = 0;
+  w.create("enemy_ariete", 2200, 3400).eco = 1;
+  assert.equal(siegeFirst(w, E, en), false, "ce n'e' gia' una");
 });
 
 test("§9.376 l'uscita: un altro lato se a destra del castello e' chiuso", { skip }, () => {
