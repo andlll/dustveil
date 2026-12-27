@@ -20998,3 +20998,40 @@ Rifatto l'assedio con 28 semi: in 3 la breccia non arrivava mai.
 *Prove*: gli stessi tre semi adesso aprono la breccia a circa 4' e colpiscono
 il centro a meno di 6'; siegecpu.test.mjs; cpusiege.mjs, parte nuova
 "ricambio", e il seme fisso nelle altre. Nella stessa versione (0.2629).
+
+### 9.379 Il trailer: gli script con cui e' girato
+
+*Richiesta dell'autore* (27 dicembre 2026): "riesci a prepararmi un trailer di
+60 secondi con varie scene di gioco? Piu' vario possibile prendendo i vari
+scenari a 60fps fissi"; poi, dopo quattro versioni, "si', salva gli script del
+trailer nel repository". I video no: si rifanno.
+
+- *Come si gira*: `tools/32_trailer.mjs` apre il gioco vero in un Chromium
+  senza finestra e fa un passo per fotogramma, percio' i 60 fps sono fissi
+  anche se disegnare e' lento. Il gioco non cambia: quello che serve solo alla
+  ripresa sta in `tools/trailer/pagina.js`, iniettato nella pagina.
+- *Le scene* sono in `tools/trailer/scene.mjs`: venti nel montaggio (l'apertura
+  col logo di Mount Fuji Software, nove mappe della schermaglia, il tutorial e
+  sette livelli della campagna), una di scorta. Velo di polvere e titolo del
+  finale li mette il montaggio.
+- *Le correzioni dell'autore*, da tenere anche per le scene nuove:
+  - "ogni tanto ci sono cose che compaiono dal nulla": nel gioco risorse,
+    rovine, pali, fuochi delle citta' e nemici si vedono solo con un alleato
+    vicino. Nel trailer sempre;
+  - "evitiamo scene in cui gli omini si incasinano": schiere ordinate su
+    terreno aperto, e la carica stacca prima della mischia;
+  - le scene di raccolta "sparse nel trailer", non di fila;
+  - la pioggia sul ponte dei cavalieri, per le gocce sull'acqua;
+  - il passaggio dal giorno alla notte "non la acceleriamo": va con l'orologio
+    del gioco, dal tramonto avviato, e stacca col buio a meta'.
+- *La musica*: `tools/32_ritmo.py` ricava da un brano tempo, battiti e colpi
+  forti, per metterci sopra gli stacchi; `monta <brano>` lo mette nel video.
+
+*Prove*: rifatto tutto da zero con questi script (riprese in 6 minuti,
+montaggio in 4) e confrontato con la quarta versione mandata all'autore:
+stesse scene e stessi movimenti, 3600 fotogrammi, 60 s, 60 fps costanti;
+cambiano solo fiori, foglie e i pezzi sparsi del logo, che il gioco mette a
+caso. `controlla` su tutte e venti le scene (la scorta compresa): non compare
+niente, a parte il castello finito e la rovina. Montaggio con un brano finto:
+l'audio c'e' e dura quanto il video; di quel brano `32_ritmo.py` ritrova tempo
+(97 BPM), primo battito e colpo forte. Il gioco non cambia, la versione nemmeno.

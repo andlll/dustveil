@@ -118,6 +118,20 @@ scambiano solo i comandi (lockstep) e confrontano ogni 5 secondi
 un'impronta della partita. In partita Invio apre la chat con l'altro
 giocatore.
 
+## Il trailer
+
+```bash
+export PLAYWRIGHT_MODULE=...                 # come le prove nel browser, se Playwright non e' nel progetto
+node tools/32_trailer.mjs prova lago,palude     # un foglio di fotogrammi per scena
+node tools/32_trailer.mjs controlla lago        # chi compare dal nulla, chi si accavalla
+node tools/32_trailer.mjs gira tutte            # le riprese (~6 minuti)
+node tools/32_trailer.mjs monta [brano]         # trailer.mp4: 60 s, 1920x1080, 60 fps fissi, col brano se c'e'
+python3 tools/32_ritmo.py <brano>               # tempo, battiti e colpi forti, per gli stacchi (numpy)
+```
+
+Il gioco vero, ripreso un passo per fotogramma (§9.379): serve il gioco costruito e ffmpeg, il server lo apre da
+solo. Scene, ordine e durate in `tools/trailer/scene.mjs`; i video vanno in `build/trailer/`, non versionata.
+
 ## Provare
 
 ```bash

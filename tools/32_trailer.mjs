@@ -1,0 +1,182 @@
+// [§9.379, richiesta dell'autore] Il trailer: 60 s di scene del gioco, 1920x1080
+// a 60 fps fissi, senza audio. Il gioco vero in un Chromium senza finestra,
+// un passo per fotogramma: la velocita' e' giusta anche se disegnare e' lento.
+//
+//   node tools/32_trailer.mjs prova <scene|tutte> [istanti]   un foglio per scena: prova/<scena>.jpg (istanti da 0 a 1: 0,0.35,0.7,1)
+//   node tools/32_trailer.mjs controlla <scene|tutte>         chi compare o sparisce nell'inquadratura, chi si accavalla
+//   node tools/32_trailer.mjs gira <scene|tutte>              le riprese: clip/<scena>.mp4 (~6 minuti in tutto)
+//   node tools/32_trailer.mjs monta [brano]                   trailer.mp4 dalle riprese (~3 minuti), col brano se c'e'
+//
+// Le scene sono nomi separati da virgole; scene, ordine e durate in
+// tools/trailer/scene.mjs, gli aiuti nella pagina in tools/trailer/pagina.js.
+// `fuji` e' l'apertura col logo di Mount Fuji Software. Scrive in
+// build/trailer/ (non versionata; OUT=<cartella> per un'altra). Servono il
+// gioco costruito (game/dist, game/assets), ffmpeg e Playwright come le
+// prove nel browser (PLAYWRIGHT_MODULE se non e' nel progetto). IN_PARI: le
+// scene girate insieme (3; ognuna tiene occupato piu' di un processore).
+import { spawn, execFileSync } from "node:child_process";
+import { createServer } from "node:http";
+import { readFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { join, extname, normalize } from "node:path";
+import { fileURLToPath } from "node:url";
+import { SCENE, MONTAGGIO } from "./trailer/scene.mjs";
+
+const ROOT = fileURLToPath(new URL("..", import.meta.url)), GAME = join(ROOT, "game");
+const OUT = process.env.OUT || join(ROOT, "build", "trailer"), CLIP = join(OUT, "clip"), PROVA = join(OUT, "prova");
+const W = 1920, HH = 1080, FPS = 60, FUJI = 3;
+const [cmd, what = "", extra = ""] = process.argv.slice(2);
+if (!["prova", "controlla", "gira", "monta"].includes(cmd)) { console.error("uso: node tools/32_trailer.mjs prova|controlla|gira|monta (vedi in testa al file)"); process.exit(1); }
+for (const d of [CLIP, PROVA]) mkdirSync(d, { recursive: true });
+const ffmpeg = (...a) => execFileSync("ffmpeg", ["-v", "error", "-y", ...a.map(String)], { stdio: "inherit" });
+const X264 = ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", FPS, "-fps_mode", "cfr"];
+
+if (cmd === "monta") monta(what); else await riprese();
+
+// ------------------------------------------------------------- riprese
+async function riprese() {
+  const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
+  const names = !what || what === "tutte" ? [...MONTAGGIO.map((m) => m[0])] : what.split(",");
+  for (const n of names) if (n !== "fuji" && !SCENE[n]) throw new Error(`scena sconosciuta: ${n}`);
+  if (!existsSync(join(GAME, "dist", "app.js"))) throw new Error("manca game/dist: cd game && npm install && npm run build");
+  const srv = await serve(), base = `http://127.0.0.1:${srv.address().port}`;
+  const todo = names.filter((n) => cmd !== "controlla" || n !== "fuji");
+  // le piu' lunghe per prime; un browser per fila (dividono il disegno in software)
+  todo.sort((a, b) => (b === "fuji" ? FUJI : SCENE[b].sec) - (a === "fuji" ? FUJI : SCENE[a].sec));
+  let bad = 0;
+  const lane = async () => {
+    const b = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+    for (let n; (n = todo.shift());) {
+      const t0 = Date.now();
+      try {
+        const r = n === "fuji" ? await fuji(b, base) : await scena(b, base, n);
+        console.log(`${n}: ${r} (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
+      } catch (e) { bad++; console.error(`${n}: ERRORE ${e.message}`); }
+    }
+    await b.close();
+  };
+  await Promise.all(Array.from({ length: Math.min(Number(process.env.IN_PARI) || 3, todo.length) }, lane));
+  srv.close();
+  if (bad) process.exitCode = 1;
+}
+
+function serve() {
+  const MIME = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".webp": "image/webp", ".png": "image/png",
+    ".ttf": "font/ttf", ".webmanifest": "application/json", ".wasm": "application/wasm" };
+  const s = createServer((q, r) => {
+    const f = join(GAME, normalize(decodeURIComponent(new URL(q.url, "http://x").pathname)));
+    try { const d = readFileSync(f); r.writeHead(200, { "content-type": MIME[extname(f)] || "application/octet-stream" }); r.end(d); }
+    catch { r.writeHead(404); r.end(); }
+  });
+  return new Promise((ok) => s.listen(0, "127.0.0.1", () => ok(s)));
+}
+
+// i fotogrammi in fila a ffmpeg
+function encoder(file, codec, crf) {
+  const ff = spawn("ffmpeg", ["-v", "error", "-y", "-f", "image2pipe", "-framerate", String(FPS), "-c:v", codec, "-i", "-",
+    ...X264.map(String), "-preset", "veryfast", "-crf", String(crf), "-threads", "2", file], { stdio: ["pipe", "inherit", "inherit"] });
+  const done = new Promise((ok, no) => ff.on("close", (c) => (c ? no(new Error("ffmpeg " + c)) : ok())));
+  return { add: async (b) => { if (!ff.stdin.write(b)) await new Promise((r) => ff.stdin.once("drain", r)); }, end: () => { ff.stdin.end(); return done; } };
+}
+
+async function scena(b, base, name) {
+  const sc = SCENE[name], N = Math.round(sc.sec * FPS);
+  const c = await b.newContext({ viewport: { width: W, height: HH }, deviceScaleFactor: 1 }), p = await c.newPage(), errs = [];
+  p.on("pageerror", (e) => errs.push(e.message));
+  await p.addInitScript((o) => localStorage.setItem("535.skirmish", JSON.stringify(o)),
+    { fog: "none", daynight: "day", rain: "off", difficulty: "normal", style: "balanced", start: "A", ...sc.sk });
+  await p.goto(`${base}/index.html?room=${sc.room}&nostart=1&seed=1`);
+  await p.waitForFunction(() => window.__game && window.__game.ready, null, { timeout: 120000 });
+  await p.addScriptTag({ content: readFileSync(join(ROOT, "tools", "trailer", "pagina.js"), "utf8") });
+  await p.evaluate(`window.S = {}; ({ ${sc.setup.toString()} }).setup(H, S); H.warm();`);
+  let out;
+  if (cmd === "controlla") out = await p.evaluate((n) => H.check(n), N);
+  else if (cmd === "prova") {
+    const marks = (extra || "0,0.35,0.7,1").split(",").map((f) => Math.min(N - 1, Math.round(Number(f) * (N - 1))));
+    let k = 0;
+    for (const [q, m] of marks.entries()) {
+      await p.evaluate(([a, z, n]) => { for (let j = a; j < z; j++) H.step(j, n); }, [k, m, N]); k = Math.max(k, m);
+      writeFileSync(join(PROVA, `${name}_${q}.jpg`), await shot(p, m, N, false));
+    }
+    ffmpeg("-i", join(PROVA, `${name}_%d.jpg`), "-frames:v", 1, "-vf", `trim=end_frame=${marks.length},scale=960:-1,tile=2x${Math.ceil(marks.length / 2)}`, join(PROVA, `${name}.jpg`));
+    out = join(PROVA, `${name}.jpg`);
+  } else {
+    const ff = encoder(join(CLIP, `${name}.mp4`), "mjpeg", 10);
+    for (let k = 0; k < N; k++) await ff.add(await shot(p, k, N, true));
+    await ff.end(); out = `${N} fotogrammi`;
+  }
+  await c.close();
+  if (errs.length) throw new Error(errs[0]);
+  return out;
+}
+// il fotogramma k di n (con `step` prima il passo di gioco), JPEG. Disegno e
+// lettura nello stesso turno: il canvas WebGL non conserva l'immagine
+function shot(p, k, n, step) {
+  return p.evaluate(async ([k, n, step]) => {
+    if (step) H.step(k, n);
+    H.draw(k, n);
+    const bl = await new Promise((r) => document.querySelector("canvas").toBlob(r, "image/jpeg", 0.96)), u = new Uint8Array(await bl.arrayBuffer());
+    let s = ""; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768));
+    return btoa(s);
+  }, [k, n, step]).then((s) => Buffer.from(s, "base64"));
+}
+
+// L'apertura: il logo della schermata di caricamento (game/src/loadlogo.js)
+// con l'effetto "polvere", alla velocita' del gioco, poi sfuma nel fondo.
+async function fuji(b, base) {
+  const p = await b.newPage({ viewport: { width: W, height: HH } }), N = FUJI * FPS, FADE = 18;
+  await p.route("**/fuji.html", (r) => r.fulfill({ contentType: "text/html", body: `<!doctype html><style>
+    html,body{margin:0;height:100%;overflow:hidden;background:#1b1d17}
+    #loading{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);color:#e8e2d0}
+    #logo{position:relative;height:620px;aspect-ratio:841/1109} #logo svg{position:absolute;overflow:visible}
+    #logo .shine,#bar{display:none}</style>
+    <div id="loading"><div id="logo"></div><div id="bar"></div></div><script type="module" src="./src/loadlogo.js"></script>` }));
+  await p.goto(`${base}/fuji.html`); await p.waitForFunction(() => window.dvLoad);
+  await p.evaluate(() => {
+    for (let k = 0; k < 500 && dvLoad.effect !== "polvere"; k++) dvLoad.show();
+    window.A = document.getAnimations(); for (const a of A) a.pause();
+  });
+  const at = (k) => p.evaluate(([ms, f]) => {
+    for (const a of A) a.currentTime = ms;
+    document.getElementById("loading").style.opacity = 1 - f * f * (3 - 2 * f);
+  }, [k * 1000 / FPS, Math.max(0, (k - (N - FADE)) / (FADE - 1))]);
+  if (cmd === "prova") {
+    await at(120); await p.screenshot({ path: join(PROVA, "fuji.jpg"), type: "jpeg", quality: 92 }); await p.close();
+    return join(PROVA, "fuji.jpg");
+  }
+  const ff = encoder(join(CLIP, "fuji.mp4"), "png", 8);
+  for (let k = 0; k < N; k++) { await at(k); await ff.add(await p.screenshot({ type: "png" })); }
+  await ff.end(); await p.close();
+  return `${N} fotogrammi`;
+}
+
+// ------------------------------------------------------------- montaggio
+function monta(brano) {
+  const n = MONTAGGIO.length, tot = MONTAGGIO.reduce((s, m) => s + Math.round(m[1] * FPS), 0);
+  const args = [], f = [];
+  MONTAGGIO.forEach(([name, sec], k) => {
+    const file = join(CLIP, `${name}.mp4`), N = Math.round(sec * FPS);
+    if (!existsSync(file)) throw new Error(`manca ${file}: node tools/32_trailer.mjs gira ${name}`);
+    const has = Number(execFileSync("ffprobe", ["-v", "error", "-count_packets", "-show_entries", "stream=nb_read_packets", "-of", "csv=p=0", file]).toString());
+    if (has < N) throw new Error(`${name}: ${has} fotogrammi girati, ne servono ${N}`);
+    args.push("-i", file);
+    const cut = `[${k}]trim=end_frame=${N},setpts=PTS-STARTPTS`;
+    if (name === "finale") {
+      // la polvere: il campo si sfoca e si vela di chiaro, poi il titolo scuro
+      f.push(`${cut},split[fa][fb]`,
+        "[fb]trim=start=2.8,setpts=PTS-STARTPTS,gblur=sigma=16,drawbox=c=0xDCD3C2@0.62:t=fill,format=yuva420p,fade=t=in:st=0:d=1.3:alpha=1,setpts=PTS+2.8/TB[fv]",
+        "[fa][fv]overlay=eof_action=pass[fc]",
+        `[${n}]format=rgba,fade=t=in:st=3.7:d=1.1:alpha=1[fl]`,
+        `[fc][fl]overlay=x=(W-w)/2:y=(H-h)/2-10:shortest=1,fade=t=out:st=${sec - 0.5}:d=0.5,format=yuv420p[v${k}]`);
+    } else f.push(`${cut}${k > 0 && MONTAGGIO[k - 1][0] === "fuji" ? ",fade=t=in:st=0:d=0.4:color=0x1b1d17" : ""},format=yuv420p[v${k}]`);
+  });
+  args.push("-framerate", FPS, "-loop", 1, "-t", 10, "-i", join(ROOT, "nuovi", "sprites", "logo_dustveil.png"));
+  f.push(`${MONTAGGIO.map((_, k) => `[v${k}]`).join("")}concat=n=${n}:v=1,scale=in_color_matrix=bt601:out_color_matrix=bt709:out_range=tv[v]`);
+  const out = join(OUT, "trailer.mp4");
+  if (brano) args.push("-i", brano);
+  ffmpeg(...args, "-filter_complex", f.join(";"), "-map", "[v]", ...(brano ? ["-map", `${n + 1}:a`, "-c:a", "aac", "-b:a", "320k", "-t", tot / FPS] : ["-an"]),
+    "-frames:v", tot, ...X264, "-preset", "medium", "-crf", 17, "-profile:v", "high",
+    "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-movflags", "+faststart", out);
+  let t = 0;
+  for (const [name, sec] of MONTAGGIO) { console.log(`${t.toFixed(1).padStart(5)}  ${name}`); t += sec; }
+  console.log(`${out}: ${tot} fotogrammi, ${tot / FPS} s`);
+}

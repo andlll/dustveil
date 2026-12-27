@@ -1,0 +1,209 @@
+// [§9.379] Le scene del trailer e il montaggio (tools/32_trailer.mjs).
+//
+// Una scena: la room, i secondi da girare, le opzioni della schermaglia (sk),
+// e `setup`, che gira nella pagina con gli aiuti H (pagina.js) e S:
+//   S.camera(t)  l'inquadratura, t da 0 a 1 (obbligatoria)
+//   S.tick(k)    prima del passo del fotogramma k;  S.after(k)  dopo
+//   S.stretta    il passo non si fa con la vista allargata (pioggia)
+//   S.acqua      niente riscaldamento delle particelle (gocce sull'acqua)
+// Regole dell'autore: niente compare dal nulla, gli omini vanno in ordine
+// (niente mischie ne' ingorghi), il tramonto va col passo del gioco. Dopo
+// una modifica: `node tools/32_trailer.mjs controlla <scena>`.
+
+// L'ordine e la durata nel montaggio (secondi; una scena girata piu' lunga
+// si taglia in fondo). La raccolta delle risorse (legna, miniera, campi,
+// pietra) sta sparsa. In tutto 60 s.
+export const MONTAGGIO = [
+  ["fuji", 3], ["faro", 2.5], ["villaggio", 2.5], ["legna", 2.5], ["lago", 3], ["cantiere", 2.5], ["foresta", 2],
+  ["miniera", 2.5], ["monastero", 2.5], ["ponte", 2.5], ["campi", 2.5], ["palude", 6], ["nebbia", 2.5], ["pietra", 2.5],
+  ["citta", 2.5], ["frecce", 2.5], ["battaglia", 2.5], ["roma", 2.5], ["assedio", 4], ["finale", 7],
+];
+
+export const SCENE = {
+  // ------------------------------------------------ il paese e la raccolta
+  faro: { room: "sk_salento", sec: 2.5, setup(H, S) {
+    H.kill("enemy_eco");
+    const L = H.col("ally_cavaliere", 4060, 3420, 10, 2, 105, 84, -0.42, 1);
+    H.G.advance(5); H.each(L, -420, 1000); H.G.advance(10);
+    S.camera = H.cam2([3420, 3800, 1.15], [3560, 3830, 1.02]);
+  } },
+  villaggio: { room: "match", sec: 3, setup(H, S) {
+    H.night(0); H.kill("fog01", "fog_controller"); H.G.g.fogville = 0;
+    const om = [[1760, 760], [1800, 800], [1700, 820], [1900, 700], [2350, 1080], [2420, 1150], [2000, 760], [1620, 1060]]
+      .map(([x, y]) => H.unit("ally_omino", x, y));
+    H.G.advance(3);
+    const mine = H.near("miniera_oro", 1847, 614);
+    for (const o of om.slice(0, 3)) { const t = H.near("albero", o.x - 60, o.y - 60); if (t) H.hit([o], t.x, t.y - 10); }
+    H.hit([om[6], om[3]], mine.x, mine.y);
+    H.go([om[4]], 1900, 1150); H.go([om[5]], 2020, 1210); H.go([om[7]], 2050, 1190);
+    H.G.advance(150);
+    S.camera = H.cam2([1800, 860, 1.02], [2230, 1050, 1.02]);
+  } },
+  legna: { room: "sk_silva", sec: 3, setup(H, S) {
+    H.kill("enemy_eco"); H.unit("magazzino", 1840, 1600);
+    // otto alberi del bordo, lontani fra loro: uno per lavoratore
+    const far = (t) => t.x + Math.abs(t.y - 1600) * 0.3, P = [];
+    for (const t of H.all("albero").filter((t) => Math.abs(t.y - 1620) < 330 && t.x > 1900).sort((a, b) => far(a) - far(b)))
+      if (P.length < 8 && P.every((q) => Math.hypot(q.x - t.x, q.y - t.y) > 90)) P.push(t);
+    const om = P.map((t) => H.unit("ally_omino", t.x - 90, t.y + 20));
+    H.G.advance(3); om.forEach((o, k) => H.hit([o], P[k].x, P[k].y - 10)); H.G.advance(640);
+    S.camera = H.cam2([1930, 1590, 0.72], [2060, 1600, 0.64]);
+  } },
+  miniera: { room: "sk_rivo", sec: 2.5, setup(H, S) {
+    H.kill("enemy_eco");
+    const m = H.near("miniera_oro", 1750, 580), om = [];
+    H.unit("magazzino", m.x - 330, m.y + 190);
+    for (let k = 0; k < 5; k++) om.push(H.unit("ally_omino", m.x - 60 - k * 60, m.y + 100 + (k % 2) * 40));
+    H.G.advance(3); for (const o of om) H.hit([o], m.x, m.y); H.G.advance(620);
+    S.camera = H.cam2([m.x - 190, m.y + 100, 0.68], [m.x - 120, m.y + 70, 0.58]);
+  } },
+  campi: { room: "lvl05", sec: 3, setup(H, S) {
+    H.clearUnits(); H.night(0); H.kill("campo_fond");
+    const F = [[404, 2072], [416, 1864], [588, 1767], [888, 1789], [930, 2010]].map(([x, y]) => H.unit("campo", x, y));
+    H.unit("barn", 700, 2210); H.G.advance(5);
+    const om = F.map((f) => H.unit("ally_omino", f.x + 60, f.y + 60));
+    H.G.advance(3); om.forEach((o, k) => H.hit([o], F[k].x, F[k].y)); H.G.advance(420);
+    S.after = () => H.night(0);
+    S.camera = H.cam2([690, 1950, 0.7], [800, 1985, 0.68]);
+  } },
+  pietra: { room: "lvl09", sec: 2.5, setup(H, S) {
+    H.night(0);
+    const m = H.near("pietra_grande", 7392, 4305), om = [];
+    H.unit("magazzino", m.x - 420, m.y + 40);
+    for (let k = 0; k < 6; k++) om.push(H.unit("ally_omino", m.x - 120 - k * 40, m.y + 130 + (k % 2) * 40));
+    H.G.advance(3); for (const o of om) H.hit([o], m.x, m.y + 20); H.G.advance(560);
+    S.after = () => H.night(0);
+    S.camera = H.cam2([m.x - 60, m.y - 10, 0.75], [m.x - 150, m.y + 10, 0.85]);
+  } },
+  cantiere: { room: "sk_sannio", sec: 3, setup(H, S) {
+    H.kill("enemy_eco");
+    const c = H.all("centro")[0], x = c.x + 760, y = c.y - 40, f = H.unit("castello_fond", x, y);
+    const om = [[-230, 90], [-160, 150], [-60, 190], [60, 200], [170, 160], [240, 90], [-260, 10]].map(([a, b]) => H.unit("ally_omino", x + a, y + b));
+    H.G.advance(5); H.hit(om, x, y + 20); H.G.advance(200);
+    // il castello cresce in due secondi, finito al fotogramma 126
+    S.tick = (k) => { if (f.alive) f.life = k > 125 ? f.slife : Math.max(f.life, f.slife * Math.min(0.999, 0.2 + k / 150)); };
+    S.camera = H.cam2([x - 120, y - 30, 0.92], [x + 20, y - 60, 0.78]);
+  } },
+
+  // ------------------------------------------------ in marcia
+  lago: { room: "sk_comacina", sec: 3, setup(H, S) {
+    S.stretta = S.acqua = true; H.kill("enemy_eco");
+    S.camera = H.cam2([2380, 3960, 0.9], [2760, 4010, 0.68]);
+    H.rain(300);
+    const L = H.col("ally_cavaliere", 2230, 3830, 9, 1, 118, 80, 1, -0.12);
+    // gli anelli delle gocce nascono solo nella vista: gli ultimi passi gia' sul ponte
+    H.G.advance(5); H.go(L, 4300, 4150); S.camera(0); H.G.advance(80); S.camera(0); H.G.advance(20);
+  } },
+  foresta: { room: "sk_silva", sec: 2, setup(H, S) {
+    H.kill("enemy_eco");
+    const L = [...H.col("ally_picchiere", 4232, 1930, 12, 2, 76, 66, 0, 1), ...H.col("ally_arciere", 4232, 1430, 8, 2, 76, 66, 0, 1)];
+    H.G.advance(5); H.each(L, 0, 620); H.G.advance(12);
+    S.camera = H.cam2([4150, 1720, 0.95], [4140, 1880, 0.86]);
+  } },
+  ponte: { room: "sk_padus", sec: 3, setup(H, S) {
+    H.kill("enemy_eco");
+    const A = [H.unit("ally_ariete", 3090, 3330)], C = [H.unit("ally_catapulta", 2780, 3110)];
+    const L = H.col("ally_warrior", 2330, 2790, 8, 2, 72, 62, 1, 0.72);
+    H.G.advance(5); H.go(A, 4000, 3900); H.G.advance(60); H.go(C, 3900, 3830); H.each(L, 400, 288); H.G.advance(125);
+    S.camera = H.cam2([3180, 3400, 1.0], [3380, 3500, 0.86]);
+  } },
+  // il giorno e la notte dall'orologio del gioco, senza toccarlo: il tramonto
+  // (900 passi) gia' avviato, il buio comincia a 4 s e la scena stacca a meta'
+  palude: { room: "sk_pontine", sec: 6, sk: { daynight: "cycle" }, setup(H, S) {
+    H.kill("enemy_eco");
+    const L = [...H.col("ally_cavaliere", 2360, 2340, 6, 2, 100, 80, 1, 1), ...H.col("ally_warrior", 2110, 2090, 12, 3, 84, 70, 1, 1),
+      ...H.col("ally_picchiere", 1810, 1790, 12, 3, 84, 70, 1, 1)];
+    H.G.advance(5); H.each(L, 1400, 1400); H.G.advance(38);
+    H.G.manager.al.set(0, 242); H.G.advance(2);
+    S.camera = H.cam2([2200, 2180, 1.1], [2700, 2680, 0.96]);
+  } },
+  nebbia: { room: "lvl07", sec: 2.5, setup(H, S) {
+    H.G.advance(30); H.night(0.8);
+    const a = H.all("ally_arciere")[0], L = [a];
+    for (const [x, y] of [[-60, 40], [10, 70], [70, 30]]) L.push(H.unit("ally_arciere", a.x + x, a.y + y));
+    H.G.advance(5); H.each(L, -120, 900); H.G.advance(60);
+    S.after = () => H.night(0.8);
+    S.camera = H.cam2([5050, 620, 1.05], [5080, 900, 0.95]);
+  } },
+  // di scorta, fuori dal montaggio: la pioggia di notte
+  pioggia: { room: "lvl04", sec: 2.5, setup(H, S) {
+    S.stretta = true; H.night(0.7); H.rain(400); H.night(0.7); H.clearUnits(800, 1700, 1000);
+    H.block("ally_warrior", 990, 1770, 10, 5, 74, 70); H.G.advance(20);
+    S.after = () => H.night(0.7);
+    S.camera = H.cam2([780, 1700, 1.0], [660, 1680, 0.86]);
+  } },
+
+  // ------------------------------------------------ la guerra
+  monastero: { room: "lvl03", sec: 3, setup(H, S) {
+    H.G.advance(60); H.night(0); H.kill("enemy_manager_lv3");
+    H.block("ally_arciere", 5250, 1160, 12, 6, 62, 58);
+    const E = [...H.block("enemy_warrior", 5230, 2160, 18, 6, 74, 66), ...H.block("enemy_picchiere", 5230, 2400, 12, 6, 74, 66)];
+    H.G.advance(5); for (const e of E) H.charge([e], e.x, e.y - 560); H.G.advance(20);
+    S.after = () => H.night(0);
+    S.camera = H.cam2([5240, 960, 1.05], [5240, 1720, 1.1]);
+  } },
+  citta: { room: "lvl06", sec: 2.5, setup(H, S) {
+    H.night(0); H.G.advance(30); H.clearUnits(3900, 1900, 1200);
+    const A = H.block("ally_cavaliere", 4050, 1650, 10, 2, 84, 100);
+    H.G.advance(5); H.go(A, 3700, 2650); H.G.advance(110);
+    S.after = () => H.night(0);
+    S.camera = H.cam2([3150, 2900, 1.55], [3720, 2330, 1.1]);
+  } },
+  frecce: { room: "lvl02", sec: 2.5, setup(H, S) {
+    const X = 2050, Y = 4770;
+    H.G.advance(20); H.night(0); H.clearUnits(2000, 4700, 1300);
+    H.block("ally_arciere", X - 430, Y, 12, 2, 74, 74);
+    const E = H.block("enemy_picchiere", X + 560, Y, 12, 2, 84, 74);
+    H.G.advance(5); for (const e of E) H.charge([e], e.x - 900, e.y); H.G.advance(30);
+    S.after = () => H.night(0);
+    S.camera = H.cam2([X - 90, Y, 0.9], [X - 60, Y, 0.78]);
+  } },
+  // stacca appena le due file si toccano: dopo diventa una mischia
+  battaglia: { room: "lvl09", sec: 2.5, setup(H, S) {
+    const X = 6900, Y = 4000;
+    H.night(0); H.clearUnits(X, Y, 1500);
+    const A = H.block("ally_cavaliere", X - 770, Y - 110, 10, 2, 130, 118), B = H.block("enemy_warrior", X + 500, Y - 110, 10, 2, 100, 118);
+    H.G.advance(5); H.each(A, 1000, 0); for (const b of B) H.charge([b], b.x - 800, b.y); H.G.advance(5);
+    S.after = () => H.night(0);
+    S.camera = H.cam2([X - 260, Y - 60, 1.05], [X - 40, Y - 60, 0.82]);
+  } },
+  roma: { room: "lvl01", sec: 2.5, setup(H, S) {
+    H.G.advance(200); H.night(0.9); H.clearUnits(1700, 2200, 1500);
+    H.block("ally_warrior", 1540, 2140, 10, 5, 68, 62); H.G.advance(30);
+    S.after = () => H.night(0.9);
+    S.camera = H.cam2([1500, 2130, 0.9], [2050, 2300, 1.45]);
+  } },
+  assedio: { room: "sk_susa", sec: 4, setup(H, S) {
+    H.kill("enemy_eco");
+    for (const o of ["albero", "torreruin", "chiesaruin", "castelloruin"]) for (const i of H.all(o)) if (Math.hypot(i.x - 5750, i.y - 2500) < 700) H.rm(i);
+    const C = [[5960, 1960], [5900, 2230], [5900, 2560], [5960, 2830]].map(([x, y]) => H.unit("ally_catapulta", x, y));
+    const L = [...H.block("ally_warrior", 5560, 2395, 18, 6, 68, 62), ...H.block("ally_picchiere", 5560, 2095, 12, 6, 68, 62),
+      ...H.block("ally_picchiere", 5560, 2695, 12, 6, 68, 62)];
+    H.G.advance(5);
+    // ogni catapulta il suo pezzo di mura, quasi abbattuto: crolla fra 1 e 2 s
+    const at = (o, y) => H.all(o).sort((a, b) => Math.abs(a.y - y) - Math.abs(b.y - y))[0];
+    const T = [at("enemy_cinta_torre", 2206), at("enemy_cinta_muro", 2030), at("enemy_cinta_torre", 2563), at("enemy_cinta_muro", 2740)];
+    T.forEach((t, k) => H.hit([C[k]], t.x, t.y)); H.G.advance(330);
+    H.kill("enemy_arciere"); for (const t of T) t.life = 40;
+    S.after = () => H.kill("enemy_arciere"); // gli arcieri che saltano giu' dalle torri
+    S.tick = (k) => { if (k === 165) H.each(L, 700, 0); };
+    S.camera = H.cam2([6100, 2360, 1.08], [6250, 2390, 0.95]);
+  } },
+  // il castello crolla al fotogramma 58; il velo di polvere e il titolo li
+  // mette il montaggio. Il centro nemico resta vivo: senza, compare "Vittoria"
+  finale: { room: "sk_bardonis", sec: 7, setup(H, S) {
+    H.kill("enemy_eco");
+    const X = 5000, Y = 5000, b = H.unit("enemy_castello", X, Y);
+    H.block("ally_warrior", X - 590, Y + 350, 24, 8, 66, 62);
+    for (const i of H.all("albero")) if (Math.hypot(i.x - 4850, i.y - 5400) < 450) H.rm(i);
+    const C = [[-640, -190], [-700, 0], [-640, 160]].map(([x, y]) => H.unit("ally_catapulta", X + x, Y + y));
+    H.G.advance(5); for (const c of C) H.hit([c], b.x, b.y);
+    b.life = b.slife;
+    const via = () => { for (const n of ["enemy", "enemy_build"]) for (const e of H.all(n)) if (e !== b && e.alive && !/castello|centro/.test(e.object)) H.w.destroy(e); };
+    via(); H.G.advance(260); via(); b.life = Math.min(b.life, b.slife * 0.3);
+    S.tick = (k) => { if (k < 58) b.life = Math.max(b.life, 200); if (k === 58) b.life = 0; };
+    S.after = via;
+    const c = H.cam2([X - 240, Y + 60, 1.05], [X - 60, Y + 10, 0.8], 0);
+    S.camera = (t) => c(1 - Math.pow(1 - t, 1.7));
+  } },
+};
