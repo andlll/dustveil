@@ -160,3 +160,10 @@ test("§9.299 i pulsanti della vittoria", async () => {
   assert.equal(w.destroyed, inst);
   assert.equal(w.went, null);
 });
+
+test("§9.372 vinta una schermaglia il menu e' quello principale; campagna e tutorial come prima", async () => {
+  const { victoryManager } = await import("../src/endgame.js");
+  const after = (room, campagna = 0) => { const w = { room, g: { campagna } }; victoryManager().create({}, w); return w.g.campagna; };
+  for (const r of ["sk_padus", "sk_urbs", "custom"]) { assert.equal(after(r), 0, r); assert.equal(after(r, 1), 0, r); }
+  for (const r of ["match", "lvl01", "lvl09"]) assert.equal(after(r), 1, r);
+});

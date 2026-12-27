@@ -2,7 +2,7 @@
 // con WebRTC VERO (come rtc.mjs: due pagine, i clic e i codici veri, senza
 // server STUN). A ha nel browser una sua mappa (con la copertina e le
 // partenze: la rossa in basso a destra), B no.
-//   1. A: "Multiplayer", "Create game", la sua mappa (dopo le cinque del
+//   1. A: "Multiplayer", "Create game", la sua mappa (dopo le dieci del
 //      gioco), "Create game": la sua partita (room custom) col codice;
 //   2. B: "Join game", incolla il codice: il pannello dice il nome della
 //      mappa e che verra' scaricata; "Entra": la pagina di B mostra subito la
@@ -91,7 +91,7 @@ const createOnUserMap = async () => {
   const left = L.rows.find((r) => r.kind === "map" && r.dir === -1);
   // (la seconda volta la schermata si riapre gia' sull'ultima mappa dell'editor scelta)
   await sleep(500);
-  if ((await menuOf(A)).skMap !== 5 && !(await clickUntil(A, left.circle[0], left.circle[1], async () => (await menuOf(A))?.skMap === 5))) { fail.push("A: la mappa non si sceglie"); return false; }
+  if ((await menuOf(A)).skMap !== 10 && !(await clickUntil(A, left.circle[0], left.circle[1], async () => (await menuOf(A))?.skMap === 10))) { fail.push("A: la mappa non si sceglie"); return false; }
   await until(A, () => { const i = window.__game.world.all("enemy_manager_menu").next().value; return i.userMaps[0].state === "ok"; }, null, 20000, "A: la mappa non si legge");
   const start = L.rows.find((r) => r.kind === "start");
   await A.mouse.move((start.x1 + start.x2) / 2, (start.y1 + start.y2) / 2); await sleep(300);

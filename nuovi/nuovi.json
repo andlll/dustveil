@@ -234,6 +234,16 @@
       "fette": 32,
       "gruppo": "terreno"
     },
+    "ico_trofeo": {
+      "origin": "centro",
+      "gruppo": "gui",
+      "nota": "[§9.371] la coppa del pulsante dei trofei nel menu principale (tools/31_trofei.py)"
+    },
+    "logo_dv_oro": {
+      "origin": "centro",
+      "gruppo": "gui",
+      "nota": "[§9.371] il DV d'oro, il premio del platino, nel menu principale (tools/31_trofei.py)"
+    },
     "logo_mtfuji": {
       "origin": "centro",
       "gruppo": "gui",
@@ -1601,6 +1611,31 @@
       "origin": "centro",
       "gruppo": "campagna",
       "nota": "la foto di Mons Bardonis nella schermata della schermaglia (§9.127): generata da tools/17_cartoline.mjs"
+    },
+    "sk_salento_cartolina": {
+      "origin": "centro",
+      "gruppo": "campagna",
+      "nota": "la foto di Salento nella schermata della schermaglia (§9.375): generata da tools/17_cartoline.mjs"
+    },
+    "sk_comacina_cartolina": {
+      "origin": "centro",
+      "gruppo": "campagna",
+      "nota": "la foto di Comacina nella schermata della schermaglia (§9.375): generata da tools/17_cartoline.mjs"
+    },
+    "sk_pontine_cartolina": {
+      "origin": "centro",
+      "gruppo": "campagna",
+      "nota": "la foto di Paludi Pontine nella schermata della schermaglia (§9.375): generata da tools/17_cartoline.mjs"
+    },
+    "sk_susa_cartolina": {
+      "origin": "centro",
+      "gruppo": "campagna",
+      "nota": "la foto di Val di Susa nella schermata della schermaglia (§9.375): generata da tools/17_cartoline.mjs"
+    },
+    "sk_sannio_cartolina": {
+      "origin": "centro",
+      "gruppo": "campagna",
+      "nota": "la foto di Sannio nella schermata della schermaglia (§9.375): generata da tools/17_cartoline.mjs"
     },
     "ed_natura_burst_erba1": {
       "origin": "centro",
@@ -7257,6 +7292,7 @@
     "ico_tiro_furtivo": {"scala": 0.72},
     "ico_tiro_rapido": {"scala": 0.57},
     "ico_torre": {"scala": 1.0},
+    "ico_trofeo": {"scala": 1.0},
     "ico_view_small": {"scala": 1.0},
     "ico_vol_sfx": {"scala": 0.56},
     "ico_wood": {"scala": 1.2},

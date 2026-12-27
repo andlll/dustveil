@@ -30,7 +30,7 @@
 // e' stato di gioco, servira' ai salvataggi e non deve dipendere dal tetto
 // di fps.
 
-import { ST } from "./stealth.js"; // §9.148
+import { ST, fogView, fogBoth, nearView } from "./stealth.js"; // §9.148, §9.375
 import { c, mergeColour } from "./colours.js";
 import { dsin, sq } from "./dmath.js"; // §9.152
 import { spriteBounds } from "./sprites.js"; // §9.257
@@ -49,23 +49,37 @@ export function shadeOf(explored, visible) {
   return Math.round(255 * (1 - m));
 }
 
+// [§9.373] di che tipo e' un'istanza lo dicono il suo oggetto e i genitori,
+// sempre gli stessi: si cerca una volta per oggetto (l'elenco dei genitori e'
+// uno per oggetto), non dieci ricerche per unita' a ogni passo
+const KINDS = new WeakMap();
+function kindOf(w, i) {
+  const m = i.parents && KINDS.get(i.parents);
+  if (m && m.object === i.object) return m.kind;
+  const is = (...names) => names.some((n) => w.is(i, n));
+  const kind = is("castello", "torre") ? 1 : is("centro") ? 2 : i.object === "monastero" ? 3
+    : is("mura_ori", "mura_ori_fond", "porta_ori") ? 4 : is("mura_vert", "mura_vert_fond", "porta_vert") ? 5 : 0;
+  if (i.parents) KINDS.set(i.parents, { object: i.object, kind });
+  return kind;
+}
+
 // Ellisse di visuale di un'istanza [C, manager Draw_End]: k = 1 - night (qui
 // sightK, §9.88), di
 // giorno la visuale raddoppia. Ogni oggetto e' anche un ally_build (o un
 // ally_unit), che ha l'ellisse base; quella specifica la contiene sempre,
 // quindi basta la piu' grande. Restituisce [cx, cy, rx, ry].
 function shapeOf(w, i, k) {
-  const { x, y } = i;
-  if (w.is(i, "castello") || w.is(i, "torre")) return [x, y, 500 + 500 * k, 300 + 300 * k];
-  if (w.is(i, "centro")) return [x, y, 300 + 300 * k, 180 + 180 * k];
+  const { x, y } = i, kind = kindOf(w, i);
+  if (kind === 1) return [x, y, 500 + 500 * k, 300 + 300 * k];
+  if (kind === 2) return [x, y, 300 + 300 * k, 180 + 180 * k];
   // [§9.11] il monastero del livello 3: alla rivelazione toglie la nebbia
   // su tutto il complesso
-  if (i.object === "monastero") return [x, y + 200, 1100 + 300 * k, 750 + 200 * k];
-  if (w.is(i, "mura_ori") || w.is(i, "mura_ori_fond") || w.is(i, "porta_ori")) {
+  if (kind === 3) return [x, y + 200, 1100 + 300 * k, 750 + 200 * k];
+  if (kind === 4) {
     return [x, y, 300 + 200 * k, 120 + 120 * k];
   }
   // mura_vert*, porta_vert: da y-370-120k a y+120+120k
-  if (w.is(i, "mura_vert") || w.is(i, "mura_vert_fond") || w.is(i, "porta_vert")) {
+  if (kind === 5) {
     return [x, y - 125, 200 + 200 * k, 245 + 120 * k];
   }
   // [§9.148] l'arciere della nebbia (livello 7) vede piu' lontano
@@ -152,7 +166,7 @@ export function seenNear(w, i, obj, r, rmax) {
     for (const o of w.all(obj)) if (o.alive && !o.veiled && w.distanceToInstance(i, o) < r) return true;
     return false;
   }
-  if (!w.g.towersLocked || (obj !== "torre" && obj !== "ally_build")) return w.nearWithin(i, obj, r, rmax);
+  if (!w.g.towersLocked || (obj !== "torre" && obj !== "ally_build")) return nearView(w, i, obj, r, rmax); // (§9.375: chi guarda dalla nebbia vede meno)
   for (const o of w.all(obj)) if (o.alive && !o.locked && w.distanceToInstance(i, o) < r) return true;
   return false;
 }
@@ -165,9 +179,10 @@ export function seenNear(w, i, obj, r, rmax) {
 // chiarezza: le fonti sono ora le stesse).
 const PREVIEWS = new Set(["oodl", "oosl", "ovbl", "oval"]);
 export function fogSources(w, explore, cb) {
-  const k = sightK(w); // §9.88
+  const k = sightK(w), fog = fogBoth(w); // §9.88, §9.375
+  const see = (i) => { const s = shapeOf(w, i, k), f = fog ? fogView(w, i) : 1; if (f < 1) { s[2] *= f; s[3] *= f; } return s; };
   for (const fam of ["ally_unit", "ally_build", "palo_1"]) {
-    for (const i of w.all(fam)) if (i.alive && !PREVIEWS.has(i.object) && !i.locked && !i.veiled) cb(i, shapeOf(w, i, k)); // §9.101: locked; §9.211: veiled
+    for (const i of w.all(fam)) if (i.alive && !PREVIEWS.has(i.object) && !i.locked && !i.veiled) cb(i, see(i)); // §9.101: locked; §9.211: veiled
   }
   for (const n of ["o_statua1", "o_statua2", "o_statua3", "o_statua4"]) {
     for (const i of w.all(n)) if (i.alive && i.attiva === 1) cb(i, shapeOf(w, i, k));
@@ -223,6 +238,7 @@ export class FogMap {
       // bordo
       for (let gx = xa; gx <= xb; gx++) {
         if (gx === ia) { gx = ib; continue; }
+        if (arr[gy * gw + gx] === 255) continue; // §9.373: gia' piena, il massimo non cambia
         const px = (gx + 0.5) * C - cx;
         const q = Math.sqrt(px * px / rx2 + py * py / ry2);
         let v;

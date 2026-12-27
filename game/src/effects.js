@@ -433,10 +433,23 @@ const damped = (w, n) => (n > 0 ? Math.max(1, Math.round(n * rainK(w, RAIN_FIRE_
 // pioggia (fino a RAIN_FIRE_SOUND, come le fiamme, §9.166). pan: la media
 // delle loro posizioni, pesata.
 export const FIRE_SOUND_S = 1, RAIN_FIRE_SOUND = 0.7;
+// [§9.373] gli edifici accesi in un elenco (w._burning): ci entra chi si
+// accende (fireStep, fireLineStep) e ne esce chi si spegne; null (mondo
+// appena fatto o caricato) si rifa' guardando tutte le istanze, come si
+// faceva a ogni passo
+function burning(w) {
+  if (!w._burning) {
+    const all = w.instances.filter((i) => i.alive && i.firestarted === 1);
+    if (w._burning === undefined) return all; // non e' un World (i test)
+    w._burning = new Set(all);
+  }
+  for (const i of w._burning) if (!i.alive || i.firestarted !== 1) w._burning.delete(i);
+  return w._burning;
+}
 export function fireNoise(w, place) {
   let S = 0, P = 0;
-  for (const i of w.instances) {
-    if (i.onfire !== 1 || i.firestarted !== 1 || !i.alive || !i.fire_ps) continue;
+  for (const i of burning(w)) {
+    if (i.onfire !== 1 || !i.fire_ps) continue;
     if (w.shown ? !w.shown(i) : !i.visible) continue;
     const [g, pan] = place(i.x, i.y);
     if (g <= 0) continue;
@@ -453,10 +466,21 @@ export function fireNoise(w, place) {
 // (place, come i fuochi); il livello sale piano col numero, S / (S +
 // HOOVES_S): uno 0,33, due 0,5, sei 0,75; non predomina mai. pan: la media.
 export const HOOVES_S = 2;
+// [§9.373] i nomi degli oggetti a cavallo si cercano solo quando ne arriva
+// uno nuovo nell'indice (prima l'espressione regolare su ogni istanza)
+const RIDERS = new WeakMap();
+function riders(w) {
+  if (!w.byName) return w.instances.filter((i) => /cavaliere$/.test(i.object));
+  let r = RIDERS.get(w.byName);
+  if (!r || r.n !== w.byName.size) RIDERS.set(w.byName, (r = { n: w.byName.size, names: [...w.byName.keys()].filter((n) => /cavaliere$/.test(n)) }));
+  const out = [];
+  for (const n of r.names) for (const i of w.byName.get(n)) if (i.object === n) out.push(i);
+  return out;
+}
 export function hoovesNoise(w, place) {
   let S = 0, P = 0;
-  for (const i of w.instances) {
-    if (!i.alive || !/cavaliere$/.test(i.object) || (i.x === i.xprevious && i.y === i.yprevious)) continue;
+  for (const i of riders(w)) {
+    if (!i.alive || (i.x === i.xprevious && i.y === i.yprevious)) continue;
     if (w.shown ? !w.shown(i) : i.visible === false) continue;
     const [g, pan] = place(i.x, i.y);
     if (g <= 0) continue;
@@ -478,6 +502,7 @@ export function fireStep(i, w, kind) {
     [i.fire_ps, i.fire_part] = fireSystem(i, w, F.back, -i.y + 1);
     if (F.front) [i.fire_psf, i.fire_part] = fireSystem(i, w, F.front, -i.y - 1);
     i.firestarted = 1;
+    if (w._burning) w._burning.add(i); // §9.373
   }
   if (i.firestarted === 1) {
     const v = i.visible ? 1 : 0;
@@ -507,6 +532,7 @@ export function fireLineStep(i, w) {
       P(w).stream(em, t, 0);
     }
     i.fire_ps = ps; i.fire_part = t; i.firestarted = 1;
+    if (w._burning) w._burning.add(i); // §9.373
   }
   if (i.firestarted === 1 && i.fire_ps) {
     const n = damped(w, PAL_FIRE_N * (i.visible === false ? 0 : 1));
@@ -709,6 +735,7 @@ export const MEADOW_PARTS = {
 // gioco si tagliano una volta.
 export function clipDecor(w, i, blocked, keep = false) {
   for (const s of i.grass_rows || []) {
+    w.particles.wake(s); // §9.373
     if (keep && !s.allParts) s.allParts = s.parts.slice();
     const out = (s.allParts || s.parts).filter((q) => !blocked(q.x, q.y));
     w.particles.count += out.length - s.parts.length;
@@ -813,6 +840,7 @@ export function campoStep(i, w) {
       diamond(w, i.grass_system_black, i, SPIGA_BRUCIATA, 1700);
     }
     for (const ps of i.crop_rows || []) {
+      P(w).wake(ps); // §9.373
       for (const q of ps.parts) {
         q.t = SPIGA_RIGA_BRUCIATA;
         q.age = 0;

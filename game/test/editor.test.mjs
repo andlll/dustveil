@@ -132,8 +132,8 @@ test("§9.181 scenario e room: andata e ritorno", async () => {
 
 // [§9.182, decisione dell'autore] "Apri mappa": solo le mappe della
 // schermaglia, come modelli (niente tutorial ne' livelli della campagna)
-test("§9.182 Apri mappa: le cinque schermaglie come modelli", () => {
-  assert.deepEqual(TEMPLATES, ["sk_padus", "sk_silva", "sk_rivo", "sk_urbs", "sk_bardonis"]);
+test("§9.182 Apri mappa: le schermaglie come modelli", () => {
+  assert.deepEqual(TEMPLATES, ["sk_padus", "sk_silva", "sk_rivo", "sk_urbs", "sk_bardonis", "sk_salento", "sk_comacina", "sk_pontine", "sk_susa", "sk_sannio"]);
   for (const [W, H] of [[1920, 1080], [1280, 720]]) {
     const O = openLayout(W, H, 12, 2);
     assert.equal(O.rows.length, TEMPLATES.length);
@@ -369,7 +369,7 @@ test("§9.185 pennello: sagome e boschi", () => {
 test("§9.185 il riquadro del pennello", () => {
   for (const [W, H] of [[1920, 1080], [1280, 720]]) {
     const L = editorLayout(W, H), B = brushLayout(L.panel), [x1, y1, x2, y2] = L.panel;
-    assert.equal(B.tabs.length, 6); // (§9.216: bosco, erba e le tre texture; §9.219: e la sabbia)
+    assert.equal(B.tabs.length, 7); // (§9.216: bosco, erba e le tre texture; §9.219: e la sabbia; §9.375: e l'acqua)
     for (const q of B.tabs) assert.ok(q.x1 >= x1 && q.x2 <= x2 && q.y2 <= y2);
     // ([§9.237] gli slider: la guida e il valore dentro il riquadro, sotto le schede)
     for (const G of [B.width, B.density]) {

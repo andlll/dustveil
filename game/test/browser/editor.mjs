@@ -127,7 +127,7 @@ check("trascinata col centrale", Math.abs(v1[0] - v0[0] - 200 * v0[2]) < 2 && Ma
 // risoluzione ridotta (pochi blocchi)
 await click(btn("open").x, btn("open").y);
 const O = await page.evaluate(() => window.__editor.openLayout());
-check("modelli: le cinque schermaglie", O.rows.length === 5 && O.rows.every((q) => q.room.startsWith("sk_")));
+check("modelli: le dieci schermaglie (§9.375)", O.rows.length === 10 && O.rows.every((q) => q.room.startsWith("sk_")));
 const row = O.rows.find((q) => q.room === "sk_padus");
 await click((row.x1 + row.x2) / 2, (row.y1 + row.y2) / 2);
 await page.waitForFunction(() => window.__editor.ed.label && !window.__editor.ed.loading, null, { timeout: 120000 });

@@ -22,7 +22,7 @@
 import { pointDirection, lengthdirX, lengthdirY, pointDistance } from "./gm.js";
 import { riverCells, riverIn } from "./rivers.js";
 import { mountainCells, mountainIn } from "./mountains.js"; // §9.214
-import { modCells } from "./modbridge.js"; // §9.245
+import { modCells, deckCells } from "./modbridge.js"; // §9.245, §9.377
 import { lmStep } from "./lastmile.js";
 import { dhypot, sq } from "./dmath.js"; // §9.152
 import { baseOf, unitFam, pathEnemy } from "./multiplayer.js"; // §9.155
@@ -30,6 +30,7 @@ import { baseOf, unitFam, pathEnemy } from "./multiplayer.js"; // §9.155
 export const GRID = 32;
 const LOOK = 6;        // celle guardate avanti lungo il percorso (steerAt)
 const LINE_HALF = 12;  // meta' larghezza predefinita della linea "spessa" (clearLine)
+const DECK = 2;                // [§9.377] celle attorno al piano di un ponte modulare (deckArea)
 export const SIEGE_CLEAR = 1;  // celle libere attorno al centro di una macchina d'assedio (wideMask)
 const SIEGE_RECALC = 15;       // passi fra due ricalcoli del campo di una macchina (siegeMove)
 const DX = [1, -1, 0, 0, 1, -1, 1, -1];
@@ -156,7 +157,24 @@ export class Pathing {
         }
       }
     }
+    this._deck = null;
     return (this._river = out);
+  }
+
+  // [§9.377, decisione dell'autore: "falle passare"] Il piano dei ponti
+  // modulari e DECK celle attorno (l'imbocco sulle rive): 1 le celle dove, nella
+  // schermaglia, acqua e ringhiere non contano come ostacolo da cui una
+  // macchina d'assedio deve stare lontana. I ponti di Padus e Rivoaltus sono
+  // larghi quanto lei: ci sta, ma non con la cella in piu' da ogni parte.
+  deckArea() {
+    this.riverCells();
+    if (this._deck) return this._deck;
+    const { gw, gh } = this, m = new Uint8Array(gw * gh);
+    deckCells(this.w, GRID, gw, gh, (k) => {
+      const x = k % gw, y = (k - x) / gw;
+      for (let yy = Math.max(0, y - DECK); yy <= Math.min(gh - 1, y + DECK); yy++) m.fill(1, yy * gw + Math.max(0, x - DECK), yy * gw + Math.min(gw - 1, x + DECK) + 1);
+    });
+    return (this._deck = m);
   }
 
   // collision_rectangle sulla cella, maschera precisa, solo quell'istanza [C]
@@ -197,19 +215,31 @@ export class Pathing {
   // macchina d'assedio: un ostacolo fisso (per i nemici anche una porta) a
   // meno di SIEGE_CLEAR celle, anche in diagonale. Le macchine (maschera
   // 111x96 px) passano solo da varchi di almeno 2 * SIEGE_CLEAR + 1 celle,
-  // dove un soldato passa da una cella sola. Tenuta finche' gli ostacoli
-  // non cambiano.
+  // dove un soldato passa da una cella sola. [§9.377] Nella schermaglia sui
+  // ponti modulari basta il passaggio di un soldato, se a stringere sono
+  // l'acqua e le ringhiere (deckArea); mura ed edifici stringono come prima.
+  // Tenuta finche' gli ostacoli non cambiano.
   wideMask(enemy) {
     const e = enemy ? 1 : 0;
     if (this._wideVer[e] === this.solidVer && this._wide[e]) return this._wide[e];
     const { gw, gh, solid } = this, block = enemy ? this.enemyBlock : null, R = SIEGE_CLEAR;
+    // ([§9.376] nella schermaglia il varco di una porta blu non e' un
+    // ostacolo per le macchine della CPU, come per i suoi soldati: con la
+    // cinta attorno al castello non uscivano. La campagna come prima)
+    const sk = !!(this.w.g && this.w.g.sk), pass = enemy && sk ? this.enemyPass : null;
+    const deck = sk ? this.deckArea() : null, water = deck && this._riverSet;
     const m = this._wide[e] || (this._wide[e] = new Uint8Array(gw * gh));
     m.fill(0);
     for (let y = 0; y < gh; y++) {
       for (let x = 0; x < gw; x++) {
         const k = y * gw + x;
-        if (!solid[k] && !(block && block[k])) continue;
+        if ((!solid[k] || (pass && pass[k])) && !(block && block[k])) continue;
         const y1 = Math.min(gh - 1, y + R), x0 = Math.max(0, x - R), x1 = Math.min(gw - 1, x + R);
+        if (deck && water.has(k)) {
+          m[k] = 1;
+          for (let yy = Math.max(0, y - R); yy <= y1; yy++) for (let xx = x0; xx <= x1; xx++) if (!deck[yy * gw + xx]) m[yy * gw + xx] = 1;
+          continue;
+        }
         for (let yy = Math.max(0, y - R); yy <= y1; yy++) m.fill(1, yy * gw + x0, yy * gw + x1 + 1);
       }
     }
@@ -222,14 +252,16 @@ export class Pathing {
   // vicini come goalField: due celle con la
   // stessa etichetta si raggiungono a piedi, 0 e' una cella chiusa. Tenute
   // finche' gli ostacoli non cambiano.
-  regions(enemy) {
-    const e = enemy ? 1 : 0;
-    this._reg = this._reg || [null, null];
-    this._regVer = this._regVer || [-1, -1];
+  regions(enemy) { return this._label(enemy ? 1 : 0, enemy, null); }
+  // [§9.376] le stesse per una macchina d'assedio (wideMask)
+  wideRegions(enemy) { return this._label(enemy ? 3 : 2, enemy, this.wideMask(enemy)); }
+  _label(e, enemy, wide) {
+    this._reg = this._reg || [null, null, null, null];
+    this._regVer = this._regVer || [-1, -1, -1, -1];
     if (this._regVer[e] === this.solidVer && this._reg[e]) return this._reg[e];
     const { gw, gh, solid } = this, block = enemy ? this.enemyBlock : null, N = gw * gh;
     const pass = enemy ? this.enemyPass : null; // §9.75
-    const shut = (k) => (solid[k] && !(pass && pass[k])) || (block && block[k]);
+    const shut = (k) => (solid[k] && !(pass && pass[k])) || (block && block[k]) || (wide && wide[k]);
     const lab = this._reg[e] || (this._reg[e] = new Int32Array(N));
     lab.fill(0);
     const q = this._regQ || (this._regQ = new Int32Array(N));
@@ -334,13 +366,37 @@ export class Pathing {
     const shut = (k) => (cost[k] >= 1000 && !(pass && pass[k])) || (block && block[k]) || (wm && wm[k]);
     if (shut(g) && this._seedAround(f, q, g, shut)) tail = this._seeds;
     else { f[g] = 0; q[tail++] = g; }
+    return this._flood(f, q, head, tail, cost, pass, block, wm); // §9.373
+  }
+
+  // [§9.373] La ricerca in ampiezza dalle celle gia' in coda (q, da head a
+  // tail), dove si passa: cost < 1000 o un varco (pass), e fuori da block e
+  // wide. La colonna di ogni cella in una tabella (_col), senza una
+  // divisione a cella.
+  _flood(f, q, head, tail, cost, pass = null, block = null, wide = null) {
+    const { gw } = this, N = f.length, last = gw - 1, end = N - gw;
+    let col = this._col;
+    if (!col || col.length !== N) { col = this._col = new Uint16Array(N); for (let k = 0; k < N; k++) col[k] = k % gw; }
+    if (pass || block || wide) {
+      const none = this._none && this._none.length === N ? this._none : (this._none = new Uint8Array(N));
+      const P = pass || none, B = block || none, W = wide || none;
+      while (head < tail) {
+        const k = q[head++], v = f[k] + 1, x = col[k];
+        let n;
+        if (x < last && f[n = k + 1] === -1 && (cost[n] < 1000 || P[n]) && !B[n] && !W[n]) { f[n] = v; q[tail++] = n; }
+        if (x > 0 && f[n = k - 1] === -1 && (cost[n] < 1000 || P[n]) && !B[n] && !W[n]) { f[n] = v; q[tail++] = n; }
+        if (k >= gw && f[n = k - gw] === -1 && (cost[n] < 1000 || P[n]) && !B[n] && !W[n]) { f[n] = v; q[tail++] = n; }
+        if (k < end && f[n = k + gw] === -1 && (cost[n] < 1000 || P[n]) && !B[n] && !W[n]) { f[n] = v; q[tail++] = n; }
+      }
+      return f;
+    }
     while (head < tail) {
-      const k = q[head++], v = f[k] + 1, x = k % gw;
+      const k = q[head++], v = f[k] + 1, x = col[k];
       let n;
-      if (x + 1 < gw && f[n = k + 1] === -1 && !shut(n)) { f[n] = v; q[tail++] = n; }
-      if (x > 0 && f[n = k - 1] === -1 && !shut(n)) { f[n] = v; q[tail++] = n; }
-      if (k >= gw && f[n = k - gw] === -1 && !shut(n)) { f[n] = v; q[tail++] = n; }
-      if (k < N - gw && f[n = k + gw] === -1 && !shut(n)) { f[n] = v; q[tail++] = n; }
+      if (x < last && f[n = k + 1] === -1 && cost[n] < 1000) { f[n] = v; q[tail++] = n; }
+      if (x > 0 && f[n = k - 1] === -1 && cost[n] < 1000) { f[n] = v; q[tail++] = n; }
+      if (k >= gw && f[n = k - gw] === -1 && cost[n] < 1000) { f[n] = v; q[tail++] = n; }
+      if (k < end && f[n = k + gw] === -1 && cost[n] < 1000) { f[n] = v; q[tail++] = n; }
     }
     return f;
   }
@@ -362,15 +418,7 @@ export class Pathing {
       if (k >= gw) seed(k - gw);
       if (k < N - gw) seed(k + gw);
     }
-    while (head < tail) {
-      const k = q[head++], v = f[k] + 1, x = k % gw;
-      let n;
-      if (x + 1 < gw && f[n = k + 1] === -1 && cost[n] < 1000) { f[n] = v; q[tail++] = n; }
-      if (x > 0 && f[n = k - 1] === -1 && cost[n] < 1000) { f[n] = v; q[tail++] = n; }
-      if (k >= gw && f[n = k - gw] === -1 && cost[n] < 1000) { f[n] = v; q[tail++] = n; }
-      if (k < N - gw && f[n = k + gw] === -1 && cost[n] < 1000) { f[n] = v; q[tail++] = n; }
-    }
-    return f;
+    return this._flood(f, q, head, tail, cost);
   }
 
   // la griglia dei soli ostacoli fissi nella forma della griglia dei costi

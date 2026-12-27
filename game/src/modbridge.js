@@ -287,6 +287,10 @@ function cells(q, C, gw, gh, f) {
 export function clearWalk(w, grid, C, gw, gh) {
   for (const i of modPieces(w)) cells(modWalk(i), C, gw, gh, (k) => { grid[k] = 0; });
 }
+// [§9.377] le celle di lato C dove si cammina sui ponti modulari
+export function deckCells(w, C, gw, gh, f) {
+  for (const i of modPieces(w)) cells(modWalk(i), C, gw, gh, f);
+}
 // L'ostacolo dei ponti modulari: le celle (8 px, come l'acqua) del disegno
 // dei pezzi (la sagoma, non l'involucro convesso: quello sporgeva oltre le
 // estremita' a terra e chiudeva le rampe) fuori dalla parte percorribile (di
@@ -494,6 +498,26 @@ export function crossings(a, b) {
       const w = [u[0] - p[0], u[1] - p[1]], t = (w[0] * s[1] - w[1] * s[0]) / den, h = (w[0] * r[1] - w[1] * r[0]) / den;
       if (t >= 0 && t < 1 && h >= 0 && h < 1) out.push({ x: p[0] + t * r[0], y: p[1] + t * r[1], dx: r[0], dy: r[1] });
     }
+  }
+  return out;
+}
+// [§9.375] gli incroci della strada `a` con un'acqua della mappa: un fiume
+// (la sua linea) o un lago tutto acqua (`fill`: i punti sono la riva), che
+// la strada passa da riva a riva: uno per attraversamento, a meta'
+export function waterCrossings(a, river) {
+  const all = crossings(a, river.pts);
+  if (!river.fill) return all;
+  const along = new Map(), out = [];
+  let s = 0;
+  for (let i = 0; i + 1 < a.length; i++) {
+    const l = dhypot(a[i + 1][0] - a[i][0], a[i + 1][1] - a[i][1]);
+    for (const c of all) if (c.dx === a[i + 1][0] - a[i][0] && c.dy === a[i + 1][1] - a[i][1] && !along.has(c)) along.set(c, s + dhypot(c.x - a[i][0], c.y - a[i][1]));
+    s += l;
+  }
+  const L = all.slice().sort((p, q) => along.get(p) - along.get(q));
+  for (let k = 0; k + 1 < L.length; k += 2) {
+    const [p, q] = [L[k], L[k + 1]];
+    out.push({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, dx: q.x - p.x, dy: q.y - p.y });
   }
   return out;
 }

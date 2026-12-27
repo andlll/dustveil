@@ -147,7 +147,10 @@ function leavesStep(w, cam) {
   const rate = (LEAF.rate[0] + (LEAF.rate[1] - LEAF.rate[0]) * v) * (1 + (LEAF.rain - 1) * (w.overcast || 0));
   let S = null;
   for (const n of SWAY_OBJECTS) {
-    for (const tr of w.all(n)) {
+    // [§9.373] solo gli alberi nella vista (gli stessi, nello stesso ordine:
+    // vrand); w.all per i mondi finti dei test
+    const near = w.inRect ? w.inRect(n, cam.x - 60, cam.y + 40, cam.x + cam.w + 60, cam.y + cam.h + 160) : w.all(n);
+    for (const tr of near) {
       if (!tr.alive || tr.visible === false || !onScreen(cam, tr.x, tr.y - 100, 60)) continue;
       let k = 0;
       if (tr.hitAt === t - 1 || tr.hitAt === t) { if (tr.leafHit !== tr.hitAt) { tr.leafHit = tr.hitAt; k = LEAF.hit[0] + Math.floor(vrand() * (LEAF.hit[1] - LEAF.hit[0] + 1)); } }
@@ -369,8 +372,11 @@ export function crumbleDust(w, cam, x, y, depth) {
 // I crolli si riconoscono dalle rovine nuove (quelle della stanza al primo
 // passo, o dopo un caricamento, no)
 const RUINS = new WeakMap();
+const RUIN_NAMES = new WeakMap(); // §9.373: una volta per mondo (i comportamenti si registrano all'avvio)
 function ruinNames(w) {
-  return Object.keys(w.behaviours).filter((n) => /ruin\d?$/.test(n));
+  let l = RUIN_NAMES.get(w);
+  if (!l) RUIN_NAMES.set(w, (l = Object.keys(w.behaviours).filter((n) => /ruin\d?$/.test(n))));
+  return l;
 }
 
 // ------------------------------------------------ scintille delle miniere

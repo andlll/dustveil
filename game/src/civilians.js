@@ -1702,6 +1702,7 @@ function ominoPanel(i, w, d) {
 // [§9.131, richiesta dell'autore] Nella schermaglia con la visibilita'
 // Esplorata o Totale tutte le risorse (alberi, miniere, pietre, rovine) si
 // vedono da subito: prima solo gli alberi e solo con Totale (fogville 0).
+const ALLIES = ["ally_unit", "ally_build"];
 function reveal(i, w, dist, fogAware) {
   // [§9.155] nella partita a due anche per il blu (vis2), col suo specchio
   if (w.mp && i.vis2 !== true) {
@@ -1715,7 +1716,8 @@ function reveal(i, w, dist, fogAware) {
   // distance_to_object(instance_nearest(...)) < dist, senza rifare la
   // ricerca quando gli alleati sono lontani per certo
   // ([§9.209] anche dentro la vista dell'arciere della nebbia, livello 7)
-  if (w.nearWithin(i, "ally_unit", dist) || w.nearWithin(i, "ally_build", dist)
+  // ([§9.373] e se e' "no" per certo per tutti e due, con un confronto solo)
+  if ((!(!w.mp && w.farFromAll(i, ALLIES, dist)) && (w.nearWithin(i, "ally_unit", dist) || w.nearWithin(i, "ally_build", dist)))
       || (fogAware && w.g.fogville === 0) || inHunterSight(w, i)) i.visible = true;
 }
 

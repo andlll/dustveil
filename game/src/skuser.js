@@ -147,7 +147,10 @@ export function mapPreview(map, sizeOf = () => [100, 100]) {
   g.lineCap = "round"; g.lineJoin = "round";
   const line = (f, colour, w) => { g.strokeStyle = colour; g.lineWidth = Math.max(1.2, w * s); poly(f.pts); g.stroke(); };
   for (const r of map.roads || []) line(r, r.kind === 2 ? P.path : P.road, ((r.width ?? 120) + (r.widthEnd ?? r.width ?? 120)) / 2);
-  for (const r of map.rivers || []) line(r, P.water, ((r.width ?? 200) + (r.widthEnd ?? r.width ?? 200)) / 2);
+  for (const r of map.rivers || []) {
+    line(r, P.water, ((r.width ?? 200) + (r.widthEnd ?? r.width ?? 200)) / 2);
+    if (r.fill) { g.fillStyle = P.water; poly(r.pts); g.closePath(); g.fill(); } // ([§9.375] gli specchi d'acqua pieni)
+  }
   const dot = (x, y, r, colour) => { g.fillStyle = colour; g.beginPath(); g.arc(X(x), Y(y), r, 0, Math.PI * 2); g.fill(); };
   const groups = { mountain: [], ruin: [], city: [], tree: [], gold: [], stone: [], start: [] };
   for (const e of map.instances) { const k = e.hall ? null : kindOf(e.object); if (k) groups[k].push(e); } // (§9.203: i municipi no)

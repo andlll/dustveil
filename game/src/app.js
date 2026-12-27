@@ -27,7 +27,7 @@ import { startCrumble, crumbleStep, crumbleExtras, crumbleShadows, ruinAlpha, cr
 import { crumbleDust, cloudBlobs, drawCloudShadows, shadeAt, ambienceStep, treeSway, SWAY_DRAW, leafType } from "./ambience.js";
 import { allyRam, allyCatapult, catapultBullet, debris, bloodSplat, fireBullet, smoke, enemyRam, enemyCatapult, settleSiege } from "./siege.js";
 import { cintaMuro, cintaTorre, cintaPorta, cintaPaliz, cintaFond, enemyCinta, enemyCintaFond, cintaAction, cintaGateAction, cintaTurretAction,
-         cintaDrawExtras, drawCintaShadows, spawnCintaFeature, worldNet, instLook } from "./cinta.js"; // §9.337
+         cintaDrawExtras, drawCintaShadows, spawnCintaFeature, swapCinte, worldNet, instLook } from "./cinta.js"; // §9.337
 import { cintaPlacer, cintaSlider, cintaGateClicker, palizzataClicker, chainFree, filletPlan } from "./cintaplace.js"; // §9.337; §9.346: la palizzata (segnaposto)
 import { allyArrow, enemyArrow, allyArcher, garrisoned, centroArrows, enemyTower, flag } from "./ranged.js";
 import { omino, resource, dying, recountIdle, clickerAt } from "./civilians.js";
@@ -49,6 +49,8 @@ import { FogLayer } from "./fogdraw.js";
 import { Draw } from "./draw.js";
 import { Manager } from "./manager.js";
 import { newGlobals } from "./state.js";
+import { Trophies } from "./trophies.js"; // §9.371
+import { TrophyPopups } from "./trophyui.js"; // §9.371
 import { loadSettings, saveSettings } from "./settings.js";
 import { setLanguage, t, tr } from "./i18n.js";
 import { PauseMenu } from "./pause.js";
@@ -188,6 +190,13 @@ async function main() {
   if (r.software) message(t("softwareWarning"), "warning", "softwareWarning");
 
   const assets = new Assets(r);
+  // [§9.373] oggetti, maschere e room si chiedono subito, insieme all'atlas:
+  // prima oggetti e maschere partivano dopo tutte le texture (un'andata e
+  // ritorno in piu' a barra gia' piena). Un errore esce dove si aspettano.
+  const fetchJson = (f) => { const p = fetch("assets/" + f).then((q) => q.json()); p.catch(() => {}); return p; };
+  const askedRoom = params.get("room") || "menu";
+  const tables = askedRoom === "editor" ? null : ["objects.json", "masks.json"].map(fetchJson);
+  const roomAhead = ROOMS.includes(askedRoom) && !["editor", "custom"].includes(askedRoom) ? fetchJson(`rooms/${askedRoom}.json`) : null;
   try {
     await assets.init();
   } catch (e) {
@@ -278,7 +287,7 @@ async function main() {
   if (netMap) net.sk.start = (await import("./mapfile.js")).redStart(netMap.map); // §9.191: il rosso (chi crea) alla partenza rossa
   // (una copia: skirmishPrepare cambia le istanze, e la room della mappa
   // dell'editor va nei salvataggi com'era)
-  const room = custom ? JSON.parse(JSON.stringify(custom.room)) : await (await fetch(`assets/rooms/${roomName}.json`)).json();
+  const room = custom ? JSON.parse(JSON.stringify(custom.room)) : await (roomAhead && askedRoom === roomName ? roomAhead : fetchJson(`rooms/${roomName}.json`));
   expandModItems(room); // §9.253: le caselle dei ponti modulari dei livelli (Tiled) diventano i pezzi
   holdLoading = true; // §9.305: a barra piena la schermata resta, fino a waitToStart
   // [§9.290, proposta dell'autore] nella barra anche la musica della room
@@ -292,8 +301,7 @@ async function main() {
                     [...room.backgrounds.map((b) => b.name), "fiume_acqua", "fiume_sassi", "fiume_carta", ...(room.mountains ? ["monte_roccia", ...room.mountains.map((m) => SKIN_BG[m.skin]).filter(Boolean)] : []), // (§9.237: colline e dune)
                      ...(room.patches || []).map((p) => p.bg || "city2")], barPart("a")), musicReady]); // §9.97, §9.99
 
-  const [objects, masks] = await Promise.all(
-    ["objects.json", "masks.json"].map(async (f) => (await fetch("assets/" + f)).json()));
+  const [objects, masks] = await Promise.all(tables || ["objects.json", "masks.json"].map(fetchJson));
   // [§9.100] i gruppi d'atlas degli sprite degli oggetti della room che TIERS
   // non carica: nel livello 6 la citta' (110 oggetti) era invisibile
   const needed = new Set();
@@ -533,7 +541,7 @@ async function main() {
   world.ruinAlpha = (i) => ruinAlpha(world, i);
   world.action("prolunga", extendAction); // §9.154
   // [§9.156] niente trucchi nella partita in rete
-  world.action("trucco", (w, c) => { if (!net) manager.cheat(c.res, w.g); });
+  world.action("trucco", (w, c) => { if (!net) { manager.cheat(c.res, w.g); world.hooks.cheated(); } });
   world.action("porta", gateAction);
   // [§9.154] le code di produzione come comandi
   world.action("costruisci", buildAction);
@@ -660,7 +668,7 @@ async function main() {
     g.unlock = Math.max(g.unlock || 1, loadUnlock()); // lo sblocco non torna indietro
   } else {
     world.loadRoom(instances, () => path.initCost());
-    spawnCintaFeature(world, room.cinte); // §9.337: le mura nuove della mappa
+    spawnCintaFeature(world, skStarts && skStarts.side === "B" ? swapCinte(room.cinte) : room.cinte); // §9.337: le mura nuove della mappa (§9.375: di chi parte li')
     useMeadows(); // §9.216
     g.heldGroups = held;
     for (const e of neutrals) createNeutral(world, e);
@@ -719,7 +727,23 @@ async function main() {
   // [§9.237, richiesta dell'autore] un campo di grano (finito o da seminare,
   // di chiunque) bruciato non crolla: niente suono
   const FIELDS = new Set(["campo", "campo_fond", "enemy_campo", "enemy_campo_fond"]);
+  // [§9.371] i trofei (trophies.js): non nel menu, nelle mappe dell'editor,
+  // nella partita a due e nelle prove dall'indirizzo; con un trucco la
+  // partita non ne da' piu'. Gli avvisi in basso a destra (trophyui.js)
+  const popups = new TrophyPopups({ onSeen: (id) => trophies.seen(id) });
+  const trophies = new Trophies(world, {
+    on: roomName !== "menu" && !custom && !pvp && !net && !params.has("prova") && params.get("victory") !== "1",
+    show: (id) => popups.push(id),
+  });
+  for (const id of trophies.p.fresh) popups.push(id); // ottenuti e non ancora visti
+  world.trophies = trophies; // (la pagina "Trofei" del menu)
+  world.hooks.cheated = () => { if (trophies.cheated()) toast(tr("Cheats used: no more trophies in this game")); };
+  world.hooks.ignited = (o) => trophies.ignited(o);
+  world.hooks.stoneKill = (o, b) => trophies.stoneKill(o, b);
+  world.hooks.spotted = () => trophies.spotted();
+  window.addEventListener("pagehide", () => trophies.flush());
   world.hooks.destroyed = (i) => {
+    trophies.destroyed(i);
     if (!(i.life <= 0) || !world.shown(i)) return;
     if (FIELDS.has(baseOf(i))) return;
     if (i.parents.some((p) => BUILD_FAMILIES.includes(p))) startCrumble(world, i); // §9.362
@@ -972,6 +996,7 @@ async function main() {
     } else {
       cam.clamp();
     }
+    trophies.step(); // §9.371
     commands.afterStep(world, hashNow); // §9.153: l'impronta nel registro, ogni CHECK_EVERY passi
     if (netGame) netGame.afterStep(); // §9.156: il turno all'altro giocatore, le impronte
   };
@@ -1061,6 +1086,7 @@ async function main() {
     }
     pause.drawButton(draw, cam.cssW);
     draw.setGlass(null);
+    popups.draw(draw, cam.cssW, cam.cssH, roomName === "menu"); // §9.371: sopra a tutto, anche alla schermata finale
   };
 
   // [§7.14] Sfondo dei pannelli di vetro: il mondo appena disegnato,
@@ -1266,7 +1292,7 @@ async function main() {
   if (!params.has("nostart")) { if (waitGate) waitToStart().then(() => loop.start()); else loop.start(); }
   // Per i test automatici (Playwright): stato leggibile dalla pagina.
   window.__pause = pause;
-  window.__game = { r, assets, world, path, cam, input, loop, diag, g, manager, fog, pause, capture, settings, eco: ECO, ground, audio, mm: MM, mod: { modWalk, modCells }, ready: true, // (mm: §9.239, le prove della minimappa; mod: §9.245)
+  window.__game = { trophies, popups, draw, r, assets, world, path, cam, input, loop, diag, g, manager, fog, pause, capture, settings, eco: ECO, ground, audio, mm: MM, mod: { modWalk, modCells }, ready: true, // (mm: §9.239, le prove della minimappa; mod: §9.245)
                     skLayout, // §9.190: la schermata della schermaglia, per le prove
                     get reads() { return input.reads || 0; }, // §9.199: le letture dell'input, per le prove
     hash: () => stateHash({ world, g, manager, path }), dump: () => stateDump({ world, g, manager, path }), // §9.152

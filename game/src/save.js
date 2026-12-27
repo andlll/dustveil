@@ -48,6 +48,13 @@ export function sign(data) {
   return { ...data, _checksum: checksumOf(JSON.stringify(data)) };
 }
 
+// [§9.373] il testo di sign(data), scritto una volta sola: la firma si
+// aggiunge in fondo a quello gia' fatto (una mappa grande sono 8 MB)
+export function signedJson(data) {
+  const json = JSON.stringify(data);
+  return `${json.slice(0, -1)}${json.length > 2 ? "," : ""}"_checksum":"${checksumOf(json)}"}`;
+}
+
 export function verify(signed) {
   if (!signed || typeof signed !== "object" || typeof signed._checksum !== "string") return null;
   const { _checksum, ...data } = signed;
@@ -117,33 +124,42 @@ export function encodeGraph(root, opts) {
   const count = new Map();
 
   const fields = (o) => {
-    const inst = isInstance(o);
-    return Object.keys(o).filter((k) => !(inst && skip.has(k)));
+    const ks = Object.keys(o);
+    return isInstance(o) ? ks.filter((k) => !skip.has(k)) : ks;
   };
   const isPlain = (o) => {
     const p = Object.getPrototypeOf(o);
     return p === Object.prototype || p === null;
   };
 
-  // passo 1: quante volte si raggiunge ogni oggetto
-  const stack = [[root, "$"]];
-  while (stack.length) {
-    const [v, path] = stack.pop();
-    if (typeof v === "function") throw new Error("salvataggio: funzione in " + path);
-    if (v === null || typeof v !== "object") continue;
-    const c = count.get(v) || 0;
-    count.set(v, c + 1);
-    if (c > 0) continue;
-    if (ArrayBuffer.isView(v)) continue;
-    if (Array.isArray(v)) { for (let k = v.length - 1; k >= 0; k--) stack.push([v[k], path + "[" + k + "]"]); continue; }
-    if (v instanceof Set) { for (const x of v) stack.push([x, path + "{}"]); continue; }
-    if (v instanceof Map) { for (const [a, b] of v) { stack.push([a, path + "<k>"], [b, path + "<v>"]); } continue; }
-    if (!isPlain(v) && !className.has(v.constructor)) {
-      throw new Error("salvataggio: classe " + (v.constructor && v.constructor.name) + " in " + path);
+  // passo 1: quante volte si raggiunge ogni oggetto. [§9.373] I percorsi
+  // servono solo a dire dov'e' un errore: si rifa' il giro con `where` solo
+  // allora (un salvataggio ha centinaia di migliaia di campi)
+  const scan = (where) => {
+    const stack = [root];
+    const bad = (what, path) => { if (!where) return scan(["$"]); throw new Error(`salvataggio: ${what} in ${path}`); };
+    const add = (x, path, end) => {
+      if (x === null || (typeof x !== "object" && typeof x !== "function")) return;
+      stack.push(x);
+      if (where) where.push(path + end);
+    };
+    count.clear();
+    while (stack.length) {
+      const v = stack.pop(), path = where ? where.pop() : "";
+      if (typeof v === "function") return bad("funzione", path);
+      const c = count.get(v);
+      if (c !== undefined) { count.set(v, c + 1); continue; }
+      count.set(v, 1);
+      if (ArrayBuffer.isView(v)) continue;
+      if (Array.isArray(v)) { for (let k = v.length - 1; k >= 0; k--) add(v[k], path, where && `[${k}]`); continue; }
+      if (v instanceof Set) { for (const x of v) add(x, path, "{}"); continue; }
+      if (v instanceof Map) { for (const [a, b] of v) { add(a, path, "<k>"); add(b, path, "<v>"); } continue; }
+      if (!isPlain(v) && !className.has(v.constructor)) return bad("classe " + (v.constructor && v.constructor.name), path);
+      const ks = fields(v);
+      for (let k = ks.length - 1; k >= 0; k--) add(v[ks[k]], path, where && "." + ks[k]);
     }
-    const ks = fields(v);
-    for (let k = ks.length - 1; k >= 0; k--) stack.push([v[ks[k]], path + "." + ks[k]]);
-  }
+  };
+  scan(null);
 
   // passo 2: scrittura, nello stesso ordine in cui la lettura ricostruisce
   const ids = new Map();
@@ -171,8 +187,7 @@ export function encodeGraph(root, opts) {
       if (v.length >= 8 && v.every((x) => x && typeof x === "object" && !Array.isArray(x) && isPlain(x)
           && !isInstance(x) && count.get(x) === 1)) {
         const keys = Object.keys(v[0]);
-        const sig = keys.join(",");
-        if (v.every((x) => Object.keys(x).join(",") === sig)) {
+        if (v.every((x) => { const ks = Object.keys(x); return ks.length === keys.length && ks.every((k, j) => k === keys[j]); })) {
           const t = tag("rows", null);
           const r = round.has(key);
           t.v = { k: keys, c: keys.map((k) => v.map((x) => (r && typeof x[k] === "number" ? num(round3(x[k])) : enc(x[k], k)))) };
@@ -336,7 +351,7 @@ const lsRemove = (k) => { try { localStorage.removeItem(k); } catch (e) { /* sto
 
 // data: { game, v, room, date, state }; ritorna il numero di byte scritti
 export async function saveSlot(data) {
-  const json = JSON.stringify(sign(data));
+  const json = signedJson(data);
   // [§9.190] col nome della mappa dell'editor (la partita "custom"), per i menu
   const head = { v: SAVE_VERSION, room: data.room, date: data.date, ...(data.custom ? { name: data.custom.name || "" } : {}) };
   let idbError = null;
@@ -404,7 +419,7 @@ export function parseSave(text) {
 // la pagina): sessionStorage, o localStorage se manca.
 const PENDING = "535.pending";
 export async function setPending(data) {
-  const json = JSON.stringify(sign(data));
+  const json = signedJson(data);
   const value = (await gzipBase64(json)) || json;
   for (const s of [() => sessionStorage, () => localStorage]) {
     try { s().setItem(PENDING, value); return true; } catch (e) { /* prova il prossimo */ }
@@ -441,7 +456,7 @@ function fileName(room) {
 // nome" di Chrome/Edge non serve qui: un file per salvataggio). Il tipo
 // generico: con application/json alcuni browser aggiungono ".json" al nome.
 export async function saveFile(data) {
-  const json = JSON.stringify(sign(data));
+  const json = signedJson(data);
   const bytes = (await gzipBytes(json)) || new TextEncoder().encode(json);
   const blob = new Blob([packFile(bytes)], { type: "application/octet-stream" }); // §9.135
   const url = URL.createObjectURL(blob);

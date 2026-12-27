@@ -53,6 +53,22 @@ const SWAY_AMP = 1.3, SWAY_RATE = 1.3, SWAY_LEAN = 0.45;
 
 const rand = (a, b) => a + vrand() * (b - a);
 
+// [§9.373, ottimizzazione] I sistemi fermi. Quasi tutte le particelle di una
+// partita sono erba, fiori e spighe: nate una volta, non si muovono piu' e
+// invecchiano soltanto (l'oscillazione si calcola disegnando, dall'eta'). In
+// una schermaglia sono decine di migliaia in ~2000 fasce, e scorrerle tutte a
+// ogni passo e a ogni fotogramma era la spesa piu' grande del gioco. Un
+// sistema senza emettitori con sole particelle ferme "dorme": un passo gli
+// aggiunge solo un'eta' da recuperare (LAG), per i LEFT passi in cui nessuna
+// puo' morire, e il riquadro che le contiene tutte (BOX) lo scarta intero se
+// e' fuori dalla view. Le eta' si recuperano prima di disegnarlo e di
+// salvare (syncAll). Chi tocca le particelle di un sistema da fuori lo
+// sveglia prima (wake). Chiavi Symbol: i salvataggi non le vedono.
+const LAG = Symbol("lag"), LEFT = Symbol("left"), BOX = Symbol("box");
+// un tipo che cambia qualcosa a ogni passo (l'oscillazione della direzione
+// conta solo con una velocita')
+const moves = (t) => !!(t.size[2] || t.orientation[2] || t.speed[2] || t.speed[3] || t.direction[2] || t.gravity[0]);
+
 // Tipo di particella: le proprieta' hanno i nomi delle funzioni part_type_*.
 // size/speed/direction/orientation: [min, max, incr, wiggle(, relativo)].
 export function partType(p = {}) {
@@ -108,6 +124,7 @@ export class Particles {
     this.count -= ps.parts.length;
     ps.parts.length = 0;
     ps.emitters.length = 0;
+    this._rouse(ps);
   }
 
   systemClear(ps) {
@@ -115,6 +132,47 @@ export class Particles {
     for (const q of ps.parts) this.pool.push(q);
     this.count -= ps.parts.length;
     ps.parts.length = 0;
+    this._rouse(ps);
+  }
+
+  // [§9.373] le eta' arretrate di un sistema che dorme (continua a dormire)
+  _sync(ps) {
+    const lag = ps[LAG];
+    if (!lag) return;
+    ps[LAG] = 0;
+    const parts = ps.parts;
+    for (let k = 0; k < parts.length; k++) parts[k].age += lag;
+  }
+  syncAll() { for (const ps of this.systems) this._sync(ps); }
+  _rouse(ps) { ps[LAG] = 0; ps[LEFT] = 0; ps[BOX] = null; }
+  // da chiamare prima di toccare le particelle di un sistema da fuori
+  // (posizioni, vita, tipo, l'elenco)
+  wake(ps) {
+    if (!ps[LEFT] && !ps[BOX]) return;
+    this._sync(ps);
+    this._rouse(ps);
+  }
+  // il sistema si addormenta per `left` passi: il riquadro di quello che
+  // puo' disegnare (la posizione piu' il raggio per eccesso di draw, col
+  // massimo dell'oscillazione della misura)
+  _rest(ps, left) {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, rad = 0;
+    for (const q of ps.parts) {
+      const t = q.t, m = 96 * (Math.abs(q.size) + 1.01 * Math.abs(t.size[3])) * Math.max(Math.abs(t.scale[0]), Math.abs(t.scale[1]));
+      if (q.x < x0) x0 = q.x;
+      if (q.x > x1) x1 = q.x;
+      if (q.y < y0) y0 = q.y;
+      if (q.y > y1) y1 = q.y;
+      if (m > rad) rad = m;
+    }
+    rad += 1;
+    ps[LAG] = 0;
+    ps[LEFT] = left;
+    ps[BOX] = [x0 - rad, y0 - rad, x1 + rad, y1 + rad];
+  }
+  _outside(ps, cam) {
+    const b = ps[BOX];
+    return !!b && (b[2] < cam.x || b[0] > cam.x + cam.w || b[3] < cam.y || b[1] > cam.y + cam.h);
   }
 
   exists(ps) { return !!ps && ps.alive; }
@@ -131,6 +189,7 @@ export class Particles {
   // dopo di lei e la coprono. Il sistema di partenza si toglie; restituisce
   // i sistemi delle fasce, dall'alto in basso.
   bands(ps, h) {
+    this.wake(ps); // §9.373
     const by = new Map();
     for (const q of ps.parts) {
       const k = Math.floor(q.y / h);
@@ -151,7 +210,7 @@ export class Particles {
 
   emitterCreate(ps) {
     const em = { x1: 0, x2: 0, y1: 0, y2: 0, shape: "rectangle", distr: "linear", type: null, n: 0 };
-    if (ps && ps.alive) ps.emitters.push(em);
+    if (ps && ps.alive) { this.wake(ps); ps.emitters.push(em); }
     return em;
   }
 
@@ -192,6 +251,7 @@ export class Particles {
   }
 
   _spawn(ps, t, x, y) {
+    this.wake(ps); // §9.373
     const q = this.pool.pop() || {};
     q.t = t;
     q.x = x; q.y = y;
@@ -232,13 +292,16 @@ export class Particles {
     for (const ps of this.systems) {
       if (!ps.alive) { anyDead = true; continue; }
       if (!ps.automatic || this.hidden.has(ps.cat)) continue;
+      if (ps[LEFT] > 0) { ps[LEFT]--; ps[LAG]++; continue; } // §9.373: dorme
+      if (ps[BOX]) this.wake(ps);
       for (const em of ps.emitters) {
         if (!em.type || !em.n) continue;
         if (em.n < 0) { if (vrand() * -em.n < 1) this.burst(ps, em, em.type, 1); }
         else this.burst(ps, em, em.type, Math.ceil(em.n));
       }
       const parts = ps.parts;
-      let n = 0;
+      // §9.373: i passi prima che ne muoia una (0: qualcuna si muove)
+      let n = 0, left = ps.emitters.length ? 0 : Infinity;
       for (let k = 0; k < parts.length; k++) {
         const q = parts[k], t = q.t;
         q.age++;
@@ -258,9 +321,11 @@ export class Particles {
           q.x += lengthdirX(sp, dir);
           q.y += lengthdirY(sp, dir);
         }
+        if (left > 0) left = q.speed || moves(t) ? 0 : Math.min(left, q.life - q.age);
         parts[n++] = q;
       }
       parts.length = n;
+      if (n && left > 1) this._rest(ps, Math.ceil(left) - 1);
       if (ps.release && !n) { ps.alive = false; anyDead = true; }
     }
     if (anyDead) this.systems = this.systems.filter((ps) => ps.alive);
@@ -269,9 +334,10 @@ export class Particles {
   // ------------------------------------------------------------ disegno
 
   // Sistemi da disegnare da soli, in ordine di depth (piu' alta prima; a
-  // pari depth in ordine di creazione).
-  sorted() {
-    return this.systems.filter((ps) => ps.autoDraw && ps.parts.length && !this.hidden.has(ps.cat))
+  // pari depth in ordine di creazione). `cam`: senza quelli che dormono
+  // fuori dalla view (§9.373).
+  sorted(cam = null) {
+    return this.systems.filter((ps) => ps.autoDraw && ps.parts.length && !this.hidden.has(ps.cat) && !(cam && this._outside(ps, cam)))
       .sort((a, b) => b.depth - a.depth || a.id - b.id);
   }
 
@@ -279,6 +345,8 @@ export class Particles {
   // fuori dalla view.
   draw(ps, r, assets, cam) {
     if (!ps || !ps.alive || !ps.parts.length || this.hidden.has(ps.cat)) return;
+    if (this._outside(ps, cam)) return; // §9.373
+    this._sync(ps);
     const x0 = cam.x, y0 = cam.y, x1 = cam.x + cam.w, y1 = cam.y + cam.h;
     // [§7.15 G5] densita' della categoria (opzione Qualita'): si disegna
     // sempre lo stesso sottoinsieme, scelto dalla fase del wiggle

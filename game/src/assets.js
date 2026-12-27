@@ -11,6 +11,10 @@
 //   campagna quando si lascia il menu).
 
 const CONCURRENCY = 3;
+// [§9.373] scaricare e' un'altra cosa: i file compressi pesano poco, e tre
+// alla volta su una rete vera voleva dire una decina di andate e ritorni in
+// fila. Si scaricano fino a DOWNLOADS insieme; decodifica e GPU restano a 3.
+const DOWNLOADS = 8;
 
 export class Assets {
   constructor(renderer, base = "assets/") {
@@ -37,8 +41,11 @@ export class Assets {
     return Object.entries(this.atlas.groups).filter(([, g]) => tiers.includes(g.tier)).map(([n]) => n);
   }
 
-  async _bitmap(file) {
-    const blob = await (await fetch(this.base + file)).blob();
+  async _blob(file) {
+    return (await fetch(this.base + file)).blob();
+  }
+
+  async _bitmap(blob) {
     return createImageBitmap(blob, { premultiplyAlpha: "premultiply", colorSpaceConversion: "none" });
   }
 
@@ -50,27 +57,41 @@ export class Assets {
       const pages = this.atlas.groups[g].pages;
       const slots = new Array(pages.length).fill(null);
       this.groups.set(g, slots);
-      pages.forEach((p, i) => jobs.push(async () => {
-        const bmp = await this._bitmap(p.file);
+      pages.forEach((p, i) => jobs.push([p.file, async (blob) => {
+        const bmp = await this._bitmap(blob);
         slots[i] = this.r.createTexture(bmp, false, false, !!this.atlas.groups[g].mipmap); // §9.319: le icone nitide
         bmp.close();
-      }));
+      }]));
     }
     for (const b of backgrounds) {
       if (this.bg.has(b) || !this.atlas.backgrounds[b]) continue;
       this.bg.set(b, null);
-      jobs.push(async () => {
-        const bmp = await this._bitmap(this.atlas.backgrounds[b].file);
+      jobs.push([this.atlas.backgrounds[b].file, async (blob) => {
+        const bmp = await this._bitmap(blob);
         this.bg.set(b, this.r.createTexture(bmp, true));
         bmp.close();
-      });
+      }]);
     }
     let done = 0;
     onProgress(0, jobs.length);
-    const queue = jobs.slice();
+    // le promesse dei file, nell'ordine in cui servono: ogni file arrivato
+    // ne chiede un altro
+    const files = [];
+    const ask = () => {
+      if (files.length >= jobs.length) return;
+      const f = this._blob(jobs[files.length][0]);
+      files.push(f);
+      f.then(ask, () => {}); // (l'errore lo prende chi lo aspetta, sotto)
+    };
+    for (let k = 0; k < DOWNLOADS; k++) ask();
+    let next = 0;
     const worker = async () => {
-      while (queue.length) {
-        await queue.shift()();
+      while (next < jobs.length) {
+        const k = next++;
+        while (files.length <= k) ask();
+        const blob = await files[k];
+        files[k] = null; // il file compresso non serve piu'
+        await jobs[k][1](blob);
         onProgress(++done, jobs.length);
       }
     };

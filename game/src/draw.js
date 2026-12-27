@@ -24,6 +24,33 @@ import { dcos, dhypot, dsin } from "./dmath.js"; // §9.152
 // segmenti per un giro di raggio r (pixel della proiezione corrente)
 const segments = (r) => Math.max(16, Math.min(96, Math.ceil((2 * Math.PI * r) / 6)));
 const AA = 0.5; // meta' della sfumatura del bordo, in pixel
+// [§9.373] gli appoggi di _polyN: punti, normali dei lati, contorno interno
+// ed esterno; e gli angoli gia' calcolati di cerchi e angoli arrotondati (per
+// numero di lati: [cos, sin, cos, sin, ...])
+let PX, PY, EX, EY, IX, IY, OX, OY;
+const room = (n) => { if (!PX || PX.length < n) [PX, PY, EX, EY, IX, IY, OX, OY] = Array.from({ length: 8 }, () => new Float64Array(Math.max(256, n))); };
+room(256);
+const ARCS = new Map(), CORNERS = new Map();
+function arc(seg) {
+  let t = ARCS.get(seg);
+  if (!t) {
+    ARCS.set(seg, (t = new Float64Array(seg * 2)));
+    for (let i = 0; i < seg; i++) { const a = (i / seg) * Math.PI * 2; t[2 * i] = dcos(a); t[2 * i + 1] = dsin(a); }
+  }
+  return t;
+}
+// i 4 angoli (da in basso a destra, in senso orario), q lati ciascuno
+function corners(q) {
+  let t = CORNERS.get(q);
+  if (!t) {
+    CORNERS.set(q, (t = new Float64Array(8 * (q + 1))));
+    let k = 0;
+    for (const a0 of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) {
+      for (let i = 0; i <= q; i++) { const a = a0 + (i / q) * (Math.PI / 2); t[k++] = dcos(a); t[k++] = dsin(a); }
+    }
+  }
+  return t;
+}
 
 export function gmString(v) {
   if (typeof v === "number") return Number.isInteger(v) ? String(v) : v.toFixed(2);
@@ -150,53 +177,70 @@ export class Draw {
   // da cOut a trasparente fino a mezzo pixel fuori (colori premoltiplicati:
   // trasparente = 0, va bene anche col blend additivo).
   _poly(cx, cy, pts, cIn, cOut, outline) {
-    const P = [];
-    for (const p of pts) {
-      const q = P[P.length - 1];
-      if (!q || Math.abs(q[0] - p[0]) > 1e-6 || Math.abs(q[1] - p[1]) > 1e-6) P.push(p);
+    room(pts.length);
+    for (let k = 0; k < pts.length; k++) { PX[k] = pts[k][0]; PY[k] = pts[k][1]; }
+    this._polyN(cx, cy, pts.length, cIn, cOut, outline);
+  }
+
+  // [§9.373] gli stessi conti coi punti in PX, PY (i primi m) e gli appoggi
+  // riusati, senza un array per punto: barre della vita, cerchi delle unita'
+  // e minimappa sono migliaia di punti a fotogramma
+  _polyN(cx, cy, m, cIn, cOut, outline) {
+    const w = this._white();
+    if (!w) return;
+    let n = 0;
+    for (let k = 0; k < m; k++) {
+      const x = PX[k], y = PY[k];
+      if (n && !(Math.abs(PX[n - 1] - x) > 1e-6 || Math.abs(PY[n - 1] - y) > 1e-6)) continue;
+      PX[n] = x; PY[n++] = y;
     }
-    if (P.length > 2 && Math.abs(P[0][0] - P[P.length - 1][0]) < 1e-6 && Math.abs(P[0][1] - P[P.length - 1][1]) < 1e-6) P.pop();
-    const n = P.length;
+    if (n > 2 && Math.abs(PX[0] - PX[n - 1]) < 1e-6 && Math.abs(PY[0] - PY[n - 1]) < 1e-6) n--;
     if (n < 3) return;
     // normali uscenti dei lati, poi dei vertici (con la correzione dello
     // spigolo, limitata)
-    const en = [];
     for (let i = 0; i < n; i++) {
-      const [ax, ay] = P[i], [bx, by] = P[(i + 1) % n];
+      const j = i + 1 < n ? i + 1 : 0, ax = PX[i], ay = PY[i], bx = PX[j], by = PY[j];
       const len = dhypot(bx - ax, by - ay) || 1;
       let nx = (by - ay) / len, ny = -(bx - ax) / len;
       if (nx * ((ax + bx) / 2 - cx) + ny * ((ay + by) / 2 - cy) < 0) { nx = -nx; ny = -ny; }
-      en.push([nx, ny]);
+      EX[i] = nx; EY[i] = ny;
     }
-    const inner = [], outer = [];
     for (let i = 0; i < n; i++) {
-      const [ax, ay] = en[(i + n - 1) % n], [bx, by] = en[i];
-      let nx = ax + bx, ny = ay + by;
+      const h = i ? i - 1 : n - 1, bx = EX[i], by = EY[i];
+      let nx = EX[h] + bx, ny = EY[h] + by;
       const len = dhypot(nx, ny) || 1;
       nx /= len; ny /= len;
-      const k = Math.min(2, 1 / Math.max(0.5, nx * bx + ny * by));
-      const [px, py] = P[i];
+      const k = Math.min(2, 1 / Math.max(0.5, nx * bx + ny * by)), px = PX[i], py = PY[i];
       if (outline) {
-        inner.push([px - nx * 2 * AA * k, py - ny * 2 * AA * k]);
-        outer.push([px + nx * 2 * AA * k, py + ny * 2 * AA * k]);
+        IX[i] = px - nx * 2 * AA * k; IY[i] = py - ny * 2 * AA * k;
+        OX[i] = px + nx * 2 * AA * k; OY[i] = py + ny * 2 * AA * k;
       } else {
-        inner.push([px - nx * AA * k, py - ny * AA * k]);
-        outer.push([px + nx * AA * k, py + ny * AA * k]);
+        IX[i] = px - nx * AA * k; IY[i] = py - ny * AA * k;
+        OX[i] = px + nx * AA * k; OY[i] = py + ny * AA * k;
       }
     }
+    const r = this.r, { t, u, v } = w;
     for (let i = 0; i < n; i++) {
-      const j = (i + 1) % n;
-      const [ix, iy] = inner[i], [jx, jy] = inner[j], [ox, oy] = outer[i], [qx, qy] = outer[j];
+      const j = i + 1 < n ? i + 1 : 0;
+      const ix = IX[i], iy = IY[i], jx = IX[j], jy = IY[j], ox = OX[i], oy = OY[i], qx = OX[j], qy = OY[j];
       if (outline) {
         // contorno di 1 px: profilo a triangolo, trasparente-pieno-trasparente
-        const [ax, ay] = P[i], [bx, by] = P[j];
-        this._quad(ix, iy, jx, jy, bx, by, ax, ay, 0, 0, cOut, cOut);
-        this._quad(ax, ay, bx, by, qx, qy, ox, oy, cOut, cOut, 0, 0);
+        const ax = PX[i], ay = PY[i], bx = PX[j], by = PY[j];
+        r.quad(t, ix, iy, jx, jy, bx, by, ax, ay, u, v, u, v, 0, 0, cOut, cOut);
+        r.quad(t, ax, ay, bx, by, qx, qy, ox, oy, u, v, u, v, cOut, cOut, 0, 0);
       } else {
-        this._tri(cx, cy, ix, iy, jx, jy, cIn, cOut, cOut);
-        this._quad(ix, iy, jx, jy, qx, qy, ox, oy, cOut, cOut, 0, 0);
+        r.quad(t, cx, cy, ix, iy, jx, jy, jx, jy, u, v, u, v, cIn, cOut, cOut, cOut);
+        r.quad(t, ix, iy, jx, jy, qx, qy, ox, oy, u, v, u, v, cOut, cOut, 0, 0);
       }
     }
+  }
+
+  // [§9.373] tutto fuori da quello che si sta disegnando (la view, o lo
+  // schermo per l'interfaccia), coi 2 px dei bordi sfumati: niente da fare
+  // (le barre della vita di chi combatte fuori dallo schermo)
+  _off(l, t, rgt, btm) {
+    const p = this.r.proj;
+    return !!p && (rgt + 3 < p[0] || l - 3 > p[0] + p[2] || btm + 3 < p[1] || t - 3 > p[1] + p[3]);
   }
 
   // [Richiesta dell'autore] Barra della vita a pillola, coerente con i
@@ -307,6 +351,7 @@ export class Draw {
 
   roundrectColourExt(x1, y1, x2, y2, xrad, yrad, c1, c2, outline = false) {
     const l = Math.min(x1, x2), rgt = Math.max(x1, x2), t = Math.min(y1, y2), btm = Math.max(y1, y2);
+    if (this._off(l, t, rgt, btm)) return; // §9.373
     // raggi limitati a meta' lato (con raggio piu' grande gli angoli si
     // sovrapporrebbero) [I]
     const rx = Math.min(xrad / 2, (rgt - l) / 2), ry = Math.min(yrad / 2, (btm - t) / 2);
@@ -319,23 +364,17 @@ export class Draw {
       this.alpha = a0;
       return;
     }
-    const pts = [];
-    const q = Math.max(4, Math.ceil(segments(Math.max(rx, ry)) / 4));
-    const corner = (cx, cy, a0) => {
-      for (let i = 0; i <= q; i++) {
-        const a = a0 + (i / q) * (Math.PI / 2);
-        pts.push([cx + dcos(a) * rx, cy + dsin(a) * ry]);
-      }
-    };
-    corner(rgt - rx, btm - ry, 0);
-    corner(l + rx, btm - ry, Math.PI / 2);
-    corner(l + rx, t + ry, Math.PI);
-    corner(rgt - rx, t + ry, Math.PI * 1.5);
-    this._poly((l + rgt) / 2, (t + btm) / 2, pts, packColor(c1, this.alpha), packColor(c2, this.alpha), outline);
+    const q = Math.max(4, Math.ceil(segments(Math.max(rx, ry)) / 4)), T = corners(q), m = q + 1;
+    for (let k = 0; k < 4 * m; k++) {
+      PX[k] = (k < m || k >= 3 * m ? rgt - rx : l + rx) + T[2 * k] * rx;
+      PY[k] = (k < 2 * m ? btm - ry : t + ry) + T[2 * k + 1] * ry;
+    }
+    this._polyN((l + rgt) / 2, (t + btm) / 2, 4 * m, packColor(c1, this.alpha), packColor(c2, this.alpha), outline);
   }
 
   ellipseColour(x1, y1, x2, y2, c1, c2, outline = false) {
     const cx = (x1 + x2) / 2, cy = (y1 + y2) / 2, rx = Math.abs(x2 - x1) / 2, ry = Math.abs(y2 - y1) / 2;
+    if (this._off(cx - rx, cy - ry, cx + rx, cy + ry)) return; // §9.373
     if (Math.abs(rx - ry) < 0.5 && this._glass(cx - rx, cy - ry, cx + rx, cy + ry, rx, c1, c2, outline)) { // §7.14
       const a0 = this.alpha;
       this.alpha = a0 * GLASS_TINT;
@@ -345,12 +384,9 @@ export class Draw {
       this.alpha = a0;
       return;
     }
-    const pts = [], seg = segments(Math.max(rx, ry));
-    for (let i = 0; i < seg; i++) {
-      const a = (i / seg) * Math.PI * 2;
-      pts.push([cx + dcos(a) * rx, cy + dsin(a) * ry]);
-    }
-    this._poly(cx, cy, pts, packColor(c1, this.alpha), packColor(c2, this.alpha), outline);
+    const seg = segments(Math.max(rx, ry)), T = arc(seg);
+    for (let i = 0; i < seg; i++) { PX[i] = cx + T[2 * i] * rx; PY[i] = cy + T[2 * i + 1] * ry; }
+    this._polyN(cx, cy, seg, packColor(c1, this.alpha), packColor(c2, this.alpha), outline);
   }
 
   circleColour(x, y, r, c1, c2, outline = false) {

@@ -170,6 +170,7 @@ export class Renderer {
     this.slots = new Array(this.units).fill(null);
     this.used = new Uint8Array(this.units); // unita' lette dal lotto in corso
     this.evict = 0;
+    this._lastT = null; this._lastU = 0; // §9.373 (_unit)
   }
 
   // --------------------------------------------------------------- texture
@@ -209,6 +210,7 @@ export class Renderer {
     this.textures.delete(t);
     const i = this.slots.indexOf(t);
     if (i >= 0) this.slots[i] = null;
+    this._lastT = null;
   }
 
   // Texture a un canale (LUMINANCE: si legge come grigio, alpha 1) per dati
@@ -286,6 +288,7 @@ export class Renderer {
       gl.activeTexture(gl.TEXTURE0 + i);
       gl.bindTexture(gl.TEXTURE_2D, null);
       this.slots[i] = null;
+      this._lastT = null;
     }
     (this.targets || (this.targets = [])).push({ t, proj: this.proj });
     gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb);
@@ -420,9 +423,12 @@ export class Renderer {
     this.setBlend("normal");
   }
 
+  // [§9.373] quasi sempre e' la texture del quad di prima (_lastT, _lastU:
+  // validi finche' non si svuota il lotto o si slega la texture)
   _unit(t) {
+    if (t === this._lastT) return this._lastU;
     let i = this.slots.indexOf(t);
-    if (i >= 0) { this.used[i] = 1; return i; }
+    if (i >= 0) { this.used[i] = 1; this._lastT = t; this._lastU = i; return i; }
     i = this.slots.indexOf(null);
     if (i < 0) i = this.used.indexOf(0);
     if (i < 0) {
@@ -432,6 +438,7 @@ export class Renderer {
     }
     this.slots[i] = t;
     this.used[i] = 1;
+    this._lastT = t; this._lastU = i;
     const gl = this.gl;
     gl.activeTexture(gl.TEXTURE0 + i);
     gl.bindTexture(gl.TEXTURE_2D, t.tex);
@@ -479,6 +486,7 @@ export class Renderer {
 
   flush() {
     this.used.fill(0);
+    this._lastT = null;
     if (!this.count) return;
     const gl = this.gl;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo);
@@ -717,6 +725,7 @@ Object.assign(Renderer.prototype, {
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     this.stats.drawCalls++;
     this.used.fill(0);
+    this._lastT = null; // §9.373
     gl.useProgram(this.prog);
     gl.bindVertexArray(this.vao);
   },
