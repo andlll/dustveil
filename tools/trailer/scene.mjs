@@ -6,31 +6,59 @@
 //   S.tick(k)    prima del passo del fotogramma k;  S.after(k)  dopo
 //   S.stretta    il passo non si fa con la vista allargata (pioggia)
 //   S.acqua      niente riscaldamento delle particelle (gocce sull'acqua)
+// `par`: valori che `setup` trova in S (le varianti, in fondo al file).
 // `suoni` (suoni.mjs): volume, ritardo { nome: fotogrammi }, piu' [colpi aggiunti]
 // Regole dell'autore: niente compare dal nulla, gli omini vanno in ordine
 // (niente mischie ne' ingorghi), il tramonto va col passo del gioco. Dopo
 // una modifica: `node tools/32_trailer.mjs controlla <scena>`.
 
-// [§9.380] Il montaggio va a tempo con la musica (musica.py ne stampa gli
-// istanti): la scena, il secondo del trailer in cui comincia e, se serve, da
-// che secondo della ripresa. Un accordo dura 8 battiti (circa 3,4 s): le
-// scene lunghe tengono un accordo, quelle corte mezzo. La raccolta delle
-// risorse (legna, miniera, campi, pietra) sta sparsa.
-export const MONTAGGIO = [
-  // il piano da solo
-  ["fuji", 0], ["faro", 3.834], ["villaggio", 7.307], ["legna", 10.809], ["lago", 14.245], ["cantiere", 17.683],
-  ["miniera", 21.15], ["ponte", 22.85, 0.8],
-  // il crescendo
-  ["campi", 24.55, 0.5], ["foresta", 26.24], ["monastero", 27.95],
-  ["palude", 31.337], // il buio comincia con l'esplosione, a 34,7
-  // la parte forte
-  ["nebbia", 38.04, 0.4], ["pietra", 39.71], ["citta", 41.39], ["frecce", 44.74, 0.8], ["battaglia", 46.41, 0.6], ["roma", 48.09, 0.5],
-  ["assedio", 49.75], // le mura cadono sul battere, a 51,4
-  ["finale", 53.09], // il castello crolla a 54,77, quando la musica si ferma
-];
-export const FINE = 62.23;
-// secondi dall'inizio di `finale`: il velo di polvere, il titolo (sul colpo a 56,46)
-export const VELO = 2.1, TITOLO = 3.35;
+// [§9.380, §9.382] I montaggi, uno per brano, a tempo con la musica
+// (musica.py ne stampa gli istanti): la scena, il secondo del trailer in cui
+// comincia e, se serve, da che secondo della ripresa e quanto alzarne i suoni
+// (1: come sono). `suoni`: dB in piu' ai suoni di tutto il montaggio (un brano
+// pieno di piatti e chitarre li copre di piu'). La raccolta delle
+// risorse (legna, miniera, campi, pietra) sta sparsa. `fine`: la durata;
+// `velo` e `titolo`: secondi dall'inizio del castello che crolla (il velo di
+// polvere, poi il titolo su una nota).
+export const MONTAGGI = {
+  // un accordo dura circa 3,4 s: le scene lunghe tengono un accordo, quelle corte mezzo
+  1: { fine: 62.23, velo: 2.1, titolo: 3.35, scene: [
+    // il piano da solo
+    ["fuji", 0], ["faro", 3.834], ["villaggio", 7.307], ["legna", 10.809], ["lago", 14.245], ["cantiere", 17.683],
+    ["miniera", 21.15], ["ponte", 22.85, 0.8],
+    // il crescendo
+    ["campi", 24.55, 0.5], ["foresta", 26.24], ["monastero", 27.95],
+    ["palude", 31.337], // il buio comincia con l'esplosione, a 34,7
+    // la parte forte
+    ["nebbia", 38.04, 0.4], ["pietra", 39.71], ["citta", 41.39], ["frecce", 44.74, 0.8], ["battaglia", 46.41, 0.6], ["roma", 48.09, 0.5],
+    ["assedio", 49.75], // le mura cadono sul battere, a 51,4
+    ["finale", 53.09], // il castello crolla a 54,77, quando la musica si ferma
+  ] },
+  // una battuta dura 3 s: scene da una battuta o da mezza
+  2: { fine: 64.99, velo: 2.8, titolo: 4.65, suoni: 3, scene: [
+    // il giro da solo
+    ["fuji", 0], ["faro", 3.85], ["villaggio", 6.86], ["legna", 9.86], ["lago", 12.86], ["cantiere_l", 15.86, 0.075],
+    // la batteria leggera
+    ["miniera", 18.86, 0, 1.6], ["ponte", 20.36, 0.8], ["monastero", 21.86], ["campi", 24.86, 0.5], ["foresta", 26.36],
+    ["palude", 27.85, 0.35], // il buio comincia con l'esplosione, a 30,85
+    // il ritornello
+    ["nebbia", 33.85, 0.4], ["pietra", 35.35, 0, 1.4], ["citta", 36.86], ["frecce", 39.84, 0.783], ["battaglia", 41.34, 0.8],
+    ["pioggia", 42.85], ["urbe", 45.85], ["roma", 48.85, 0.5],
+    ["assedio_2", 50.36, 0.167, 1.3], // le mura a 51,86 e a 52,6
+    ["finale_l", 53.177], // il castello a 54,86: la batteria si ferma; il titolo a 57,86
+  ] },
+  // a tempo libero: gli stacchi stanno sui cambi d'accordo
+  3: { fine: 62.02, velo: 2.7, titolo: 4.46, suoni: 2, scene: [
+    // il piano
+    ["fuji", 0], ["faro_l", 3.85], ["villaggio", 8.08], ["legna", 10.9, 0, 1.5], ["lago", 13.68],
+    // i colpi bassi: il castello finisce sul secondo accordo, a 19,18
+    ["cantiere_l", 16.484], ["miniera", 20.53], ["foresta_l", 21.95], ["urbe", 24.76], ["ponte", 27.475, 0.8], ["campi", 28.91, 0.5], ["monastero", 30.3],
+    ["palude_l", 32.99], // la quiete: scende la notte
+    // l'esplosione
+    ["citta_n", 40.368], ["frecce", 42.41, 0.562], ["assedio_l", 44.24, 0.537], ["roma_l", 47.245], ["battaglia", 50.243, 1.0],
+    ["finale_l", 51.566], // il castello a 53,25, sull'accordo finale; il titolo a 56,05, dove rientra il piano
+  ] },
+};
 
 export const SCENE = {
   // ------------------------------------------------ il paese e la raccolta
@@ -94,7 +122,7 @@ export const SCENE = {
     const om = [[-230, 90], [-160, 150], [-60, 190], [60, 200], [170, 160], [240, 90], [-260, 10]].map(([a, b]) => H.unit("ally_omino", x + a, y + b));
     H.G.advance(5); H.hit(om, x, y + 20); H.G.advance(200);
     // il castello cresce e finisce al fotogramma 162, su una nota
-    S.tick = (k) => { if (f.alive) f.life = k > 161 ? f.slife : Math.max(f.life, f.slife * Math.min(0.999, 0.2 + k / 195)); };
+    S.tick = (k) => { if (f.alive) f.life = f.slife * (k > 161 ? 1 : Math.min(0.98, 0.2 + k / 200)); };
     S.camera = H.cam2([x - 120, y - 30, 0.92], [x + 20, y - 60, 0.78]);
   } },
 
@@ -112,6 +140,13 @@ export const SCENE = {
     const L = [...H.col("ally_picchiere", 4232, 1930, 12, 2, 76, 66, 0, 1), ...H.col("ally_arciere", 4232, 1430, 8, 2, 76, 66, 0, 1)];
     H.G.advance(5); H.each(L, 0, 620); H.G.advance(12);
     S.camera = H.cam2([4150, 1720, 0.95], [4140, 1880, 0.86]);
+  } },
+  urbe: { room: "sk_urbs", sec: 3.1, setup(H, S) {
+    H.kill("enemy_eco");
+    const L = H.col("ally_warrior", 4090, 3370, 10, 2, 62, 76, 0, 1);
+    H.G.advance(5); H.march(L, 0, 3830); H.G.advance(12);
+    S.tick = (k) => { if (k % 20 === 0) H.march(L, 0, 3830); };
+    S.camera = H.cam2([4150, 3000, 1.15], [4080, 3230, 1.0]);
   } },
   ponte: { room: "sk_padus", sec: 3, setup(H, S) {
     H.kill("enemy_eco");
@@ -138,12 +173,13 @@ export const SCENE = {
     S.after = () => H.night(0.8);
     S.camera = H.cam2([5050, 620, 1.05], [5080, 900, 0.95]);
   } },
-  // di scorta, fuori dal montaggio: la pioggia di notte
-  pioggia: { room: "lvl04", sec: 2.5, setup(H, S) {
+  // la pioggia di notte
+  pioggia: { room: "lvl04", sec: 3.1, setup(H, S) {
     S.stretta = true; H.night(0.7); H.rain(400); H.night(0.7); H.clearUnits(800, 1700, 1000);
-    H.block("ally_warrior", 990, 1770, 10, 5, 74, 70); H.G.advance(20);
+    const L = H.col("ally_warrior", 830, 1774, 8, 1, 88, 76, 1, 0); H.G.advance(5); H.march(L, 1660, 0); H.G.advance(12);
+    S.tick = (k) => { if (k % 20 === 0) H.march(L, 1660, 0); };
     S.after = () => H.night(0.7);
-    S.camera = H.cam2([780, 1700, 1.0], [660, 1680, 0.86]);
+    S.camera = H.cam2([740, 1720, 0.84], [1090, 1750, 0.72]);
   } },
 
   // ------------------------------------------------ la guerra
@@ -156,10 +192,10 @@ export const SCENE = {
     S.camera = H.cam2([5240, 960, 1.05], [5240, 1720, 1.1]);
   } },
   citta: { room: "lvl06", sec: 3.4, setup(H, S) {
-    H.night(0); H.G.advance(30); H.clearUnits(3900, 1900, 1200);
+    H.night(S.notte || 0); H.G.advance(30); H.clearUnits(3900, 1900, 1200);
     const A = H.block("ally_cavaliere", 4050, 1650, 10, 2, 84, 100);
     H.G.advance(5); H.go(A, 3700, 2650); H.G.advance(110);
-    S.after = () => H.night(0);
+    S.after = () => H.night(S.notte || 0);
     S.camera = H.cam2([3150, 2900, 1.55], [3720, 2330, 1.1]);
   } },
   frecce: { room: "lvl02", sec: 2.5, suoni: { volume: 0.7 }, setup(H, S) {
@@ -202,7 +238,7 @@ export const SCENE = {
     T.forEach((t, k) => H.hit([C[k]], t.x, t.y)); H.G.advance(330);
     H.kill("enemy_arciere"); for (const t of T) t.life = t.slife * 0.3;
     S.after = () => H.kill("enemy_arciere"); // gli arcieri che saltano giu' dalle torri
-    S.tick = (k) => { T.forEach((t, j) => { if (t.alive) t.life = k < (j < 2 ? 90 : 140) ? Math.max(t.life, 200) : 0; }); if (k === 165) H.each(L, 700, 0); };
+    S.tick = (k) => { T.forEach((t, j) => { if (t.alive) t.life = k < (j < 2 ? 90 : S.due || 140) ? Math.max(t.life, 200) : 0; }); if (k === (S.via || 165)) H.each(L, 700, 0); };
     S.camera = H.cam2([6100, 2360, 1.08], [6250, 2390, 0.95]);
   } },
   // il castello crolla al fotogramma 101; il velo di polvere e il titolo li
@@ -226,3 +262,10 @@ export const SCENE = {
     S.camera = (t) => c(1 - Math.pow(1 - t, 1.7));
   } },
 };
+
+// Le varianti: la stessa scena con un'altra durata (la telecamera va piu' piano) o altri `par`
+for (const [nome, da, o] of [
+  ["faro_l", "faro", { sec: 4.3 }], ["cantiere_l", "cantiere", { sec: 4.1 }], ["foresta_l", "foresta", { sec: 2.9 }], ["palude_l", "palude", { sec: 7.45 }],
+  ["roma_l", "roma", { sec: 3.05 }], ["finale_l", "finale", { sec: 11.9, suoni: { ...SCENE.finale.suoni, volume: 1.7 } }], ["assedio_l", "assedio", { sec: 3.6, par: { via: 195 } }],
+  ["assedio_2", "assedio", { sec: 3.1, par: { due: 135 } }], ["citta_n", "citta", { par: { notte: 0.6 } }],
+]) SCENE[nome] = { ...SCENE[da], ...o };

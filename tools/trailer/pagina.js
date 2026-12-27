@@ -46,6 +46,9 @@
   H.go = (L, x, y) => order(L, x, y, false);
   H.hit = (L, x, y) => order(L, x, y, true);
   H.each = (L, dx, dy) => { for (const u of L) H.go([u], u.x + dx, u.y + dy); };
+  // la colonna fino a che la testa e' a X (o a Y), ripetuta ogni tanto: con un ordine solo gli
+  // ultimi, che trovano il loro posto occupato da chi ci passa, si fermano subito
+  H.march = (L, X, Y) => { const d = X ? X - L[0].x : Y - L[0].y; if (d > 30) H.each(L, X ? d : 0, X ? 0 : d); };
   // i nemici avanzano verso (x,y)
   H.charge = (L, x, y) => {
     const ff = p.flowField(p.goalField(x, y, true, false, true));

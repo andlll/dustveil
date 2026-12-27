@@ -46,8 +46,8 @@ export function livello(chs, a = 0, z = chs[0].length) {
 }
 
 // Le scene del montaggio: [{ name, t0 (s nel trailer), a, z (fotogrammi
-// della ripresa) }]; clip: la cartella; tot: s. Ritorna le due piste
-export function effetti(scene, SCENE, clip, assets, tot, musica) {
+// della ripresa), vol }]; clip: la cartella; tot: s; piu: dB in piu' a tutti. Ritorna le due piste
+export function effetti(scene, SCENE, clip, assets, tot, musica, piu = 0) {
   const man = JSON.parse(readFileSync(join(assets, "audio.json"), "utf8")).sounds, N = Math.round(tot * SR), out = [new Float32Array(N), new Float32Array(N)];
   let seme = 7; const caso = () => ((seme = (seme * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
   const mem = new Map(), file = (f, ch) => { const k = f + ch; if (!mem.has(k)) mem.set(k, leggi(join(assets, f), ch)); return mem.get(k); };
@@ -66,10 +66,10 @@ export function effetti(scene, SCENE, clip, assets, tot, musica) {
       out[0][i] += s * gl; out[1][i] += s * gr;
     }
   };
-  for (const { name, t0, a, z } of scene) {
+  for (const { name, t0, a, z, vol = 1 } of scene) {
     const f = join(clip, `${name}.json`); if (!existsSync(f)) continue;
     const r = JSON.parse(readFileSync(f, "utf8")), sc = SCENE[name] || {}, S = sc.suoni || {}, fine = t0 + (z - a) / FPS;
-    const Lm = musica ? livello(musica, Math.round(t0 * SR), Math.round(fine * SR)) : RIF, su = db(SEGUE * (Lm - RIF) + EFFETTI) * (S.volume || 1), ultimo = {}, voci = {};
+    const Lm = musica ? livello(musica, Math.round(t0 * SR), Math.round(fine * SR)) : RIF, su = db(SEGUE * (Lm - RIF) + EFFETTI + piu) * (S.volume || 1) * vol, ultimo = {}, voci = {};
     // i colpi (piu' quelli aggiunti a mano nella scena: [fotogramma, nome, volume, lato, altezza])
     const L = [...r.colpi.map(([k, n, g, pan]) => [k + ((S.ritardo || {})[n] || 0), n, g, pan, 1]), ...(S.piu || [])].filter(([k]) => k >= a && k < z).sort((p, q) => p[0] - q[0]);
     let q = 0;

@@ -21102,3 +21102,38 @@ freccia e il castello suonano entro 35 ms dal loro fotogramma. Il limitatore
 toglie al piu' 1,6 dB; -13,5 LUFS. `controlla` su oro e pietra: niente compare,
 nessuno si accavalla. L'equilibrio a orecchio lo giudica l'autore. Il gioco non
 cambia, la versione nemmeno.
+
+### 9.382 Altri due montaggi del trailer, per altri due brani
+
+*Richiesta dell'autore* (27 dicembre 2026): "preparami altre due versioni con
+queste due basi audio diverse, anche in questo caso adatta al minutaggio delle
+canzoni". I brani, come il primo, non stanno nel repository.
+
+- *Un montaggio per brano* (`MONTAGGI` in `scene.mjs`; `monta <musica> 2`): gli
+  stacchi vengono dalla musica, non dal primo trailer. `musica.py <1|2|3>` fa i
+  tagli; il primo esce identico, byte per byte, a prima.
+- *Il 2* (65 s, una battuta ogni 3 s esatti): logo e paese sul giro da solo; la
+  batteria leggera a 18,9; il tramonto nell'attesa e il buio sull'esplosione, a
+  30,9; il ritornello per la guerra. Il castello cade a 54,9, dove la batteria
+  si ferma, e il brano finisce da solo.
+- *Il 3* (62 s, a tempo libero): gli stacchi stanno sui cambi d'accordo. Il
+  castello del cantiere finisce sull'accordo a 19,2; nella quiete scende la
+  notte; l'esplosione, a 40,4, apre sulla citta' in fiamme, qui di notte. Il
+  castello nemico cade sull'accordo finale, il titolo arriva col piano.
+- *Scene nuove*: `urbe` (la colonna fra il teatro e il tempio, sk_urbs) e
+  `pioggia` rifatta (prima i soldati stavano fermi). Una colonna mandata poco
+  piu' avanti di quanto e' lunga si sfalda: gli ultimi trovano il loro posto
+  occupato da chi ci passa e si fermano. `H.march` ripete l'ordine ogni 20
+  passi. Le altre sono varianti piu' lunghe (`_l`) o ritoccate, in fondo a
+  `scene.mjs`.
+- *I suoni*: chitarre e piatti coprono di piu' del piano, percio' 3 dB in piu'
+  nel 2 e 2 nel 3; le scene che restavano coperte si alzano una per una.
+
+*Prove*: sui due file finiti 3899 e 3721 fotogrammi a 60 fps costanti, ogni
+stacco sul suo fotogramma e nessun salto fuori dagli stacchi, audio allineato
+al campione col mix (-13,4 e -14,7 LUFS). Dove il brano ha un attacco netto lo
+stacco gli sta entro due o tre fotogrammi. `controlla` sulle scene nuove e
+sulle varianti: compaiono solo il castello finito e la rovina. Il montaggio 1
+da' la stessa musica e lo stesso mix di prima, byte per byte. `npm test`: 261
+su 261. Come suonano le giunte lo giudica l'autore. Il gioco non cambia, la
+versione nemmeno.
