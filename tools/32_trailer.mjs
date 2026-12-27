@@ -5,7 +5,9 @@
 //   node tools/32_trailer.mjs prova <scene|tutte> [istanti]   un foglio per scena: prova/<scena>.jpg (istanti da 0 a 1: 0,0.35,0.7,1)
 //   node tools/32_trailer.mjs controlla <scene|tutte>         chi compare o sparisce nell'inquadratura, chi si accavalla
 //   node tools/32_trailer.mjs gira <scene|tutte>              le riprese: clip/<scena>.mp4 (~6 minuti in tutto)
-//   node tools/32_trailer.mjs monta [brano]                   trailer.mp4 dalle riprese (~3 minuti), con la musica se c'e'
+//   node tools/32_trailer.mjs suoni <scene|tutte>             i suoni del gioco, scena per scena: clip/<scena>.json (li annota anche `gira`)
+//   node tools/32_trailer.mjs mixa <musica>                   rifa' solo l'audio del trailer gia' montato (musica e suoni del gioco)
+//   node tools/32_trailer.mjs monta [musica]                  trailer.mp4 dalle riprese (~3 minuti), con la musica se c'e'
 //                                                             (il brano tagliato da tools/trailer/musica.py)
 //
 // Le scene sono nomi separati da virgole; scene, ordine e tempi in
@@ -17,21 +19,22 @@
 // scene girate insieme (3; ognuna tiene occupato piu' di un processore).
 import { spawn, execFileSync } from "node:child_process";
 import { createServer } from "node:http";
-import { readFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { readFileSync, existsSync, mkdirSync, writeFileSync, renameSync } from "node:fs";
 import { join, extname, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
+import { leggi, scrivi, effetti, mescola } from "./trailer/suoni.mjs";
 import { SCENE, MONTAGGIO, FINE, VELO, TITOLO } from "./trailer/scene.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url)), GAME = join(ROOT, "game");
 const OUT = process.env.OUT || join(ROOT, "build", "trailer"), CLIP = join(OUT, "clip"), PROVA = join(OUT, "prova");
 const W = 1920, HH = 1080, FPS = 60, FUJI = 3.85;
 const [cmd, what = "", extra = ""] = process.argv.slice(2);
-if (!["prova", "controlla", "gira", "monta"].includes(cmd)) { console.error("uso: node tools/32_trailer.mjs prova|controlla|gira|monta (vedi in testa al file)"); process.exit(1); }
+if (!["prova", "controlla", "gira", "suoni", "mixa", "monta"].includes(cmd)) { console.error("uso: node tools/32_trailer.mjs prova|controlla|gira|suoni|mixa|monta (vedi in testa al file)"); process.exit(1); }
 for (const d of [CLIP, PROVA]) mkdirSync(d, { recursive: true });
 const ffmpeg = (...a) => execFileSync("ffmpeg", ["-v", "error", "-y", ...a.map(String)], { stdio: "inherit" });
 const X264 = ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", FPS, "-fps_mode", "cfr"];
 
-if (cmd === "monta") monta(what); else await riprese();
+if (cmd === "monta") monta(what); else if (cmd === "mixa") mixa(what); else await riprese();
 
 // ------------------------------------------------------------- riprese
 async function riprese() {
@@ -40,7 +43,7 @@ async function riprese() {
   for (const n of names) if (n !== "fuji" && !SCENE[n]) throw new Error(`scena sconosciuta: ${n}`);
   if (!existsSync(join(GAME, "dist", "app.js"))) throw new Error("manca game/dist: cd game && npm install && npm run build");
   const srv = await serve(), base = `http://127.0.0.1:${srv.address().port}`;
-  const todo = names.filter((n) => cmd !== "controlla" || n !== "fuji");
+  const todo = names.filter((n) => !["controlla", "suoni"].includes(cmd) || n !== "fuji");
   // le piu' lunghe per prime; un browser per fila (dividono il disegno in software)
   todo.sort((a, b) => (b === "fuji" ? FUJI : SCENE[b].sec) - (a === "fuji" ? FUJI : SCENE[a].sec));
   let bad = 0;
@@ -91,7 +94,11 @@ async function scena(b, base, name) {
   await p.evaluate(`window.S = {}; ({ ${sc.setup.toString()} }).setup(H, S); H.warm();`);
   let out;
   if (cmd === "controlla") out = await p.evaluate((n) => H.check(n), N);
-  else if (cmd === "prova") {
+  else if (cmd === "suoni") {
+    const r = await p.evaluate((n) => H.suoni(n), N), q = {};
+    for (const e of r.colpi) q[e[1]] = (q[e[1]] || 0) + 1;
+    nastro(name, r); out = [...Object.entries(q).map(([a, b]) => `${a} ${b}`), ...Object.keys(r.continui).map((a) => `${a} (continuo)`)].join(", ") || "nessun suono";
+  } else if (cmd === "prova") {
     const marks = (extra || "0,0.35,0.7,1").split(",").map((f) => Math.min(N - 1, Math.round(Number(f) * (N - 1))));
     let k = 0;
     for (const [q, m] of marks.entries()) {
@@ -102,13 +109,17 @@ async function scena(b, base, name) {
     out = join(PROVA, `${name}.jpg`);
   } else {
     const ff = encoder(join(CLIP, `${name}.mp4`), "mjpeg", 10);
+    await p.evaluate((n) => H.nastro(n), N);
     for (let k = 0; k < N; k++) await ff.add(await shot(p, k, N, true));
+    nastro(name, await p.evaluate(() => H.nastroFine()));
     await ff.end(); out = `${N} fotogrammi`;
   }
   await c.close();
   if (errs.length) throw new Error(errs[0]);
   return out;
 }
+// [§9.381] i suoni della scena, accanto alla ripresa
+function nastro(name, r) { writeFileSync(join(CLIP, `${name}.json`), JSON.stringify(r)); }
 // il fotogramma k di n (con `step` prima il passo di gioco), JPEG. Disegno e
 // lettura nello stesso turno: il canvas WebGL non conserva l'immagine
 function shot(p, k, n, step) {
@@ -151,9 +162,26 @@ async function fuji(b, base) {
 }
 
 // ------------------------------------------------------------- montaggio
-function monta(brano) {
+function fr(t) { return Math.floor(t * FPS + 1e-6); }
+// [§9.381] la colonna sonora: la musica e i suoni del gioco (suoni.mjs) in mix.wav, i soli suoni in suoni.wav
+function colonna(musica) {
+  const n = MONTAGGIO.length, m = musica ? leggi(musica) : null;
+  const scene = MONTAGGIO.map(([name, t0, da = 0], k) => { const a = Math.round(da * FPS); return { name, t0: fr(t0) / FPS, a, z: a + (k + 1 < n ? fr(MONTAGGIO[k + 1][1]) : fr(FINE)) - fr(t0) }; });
+  const { out, nota } = effetti(scene, SCENE, CLIP, join(GAME, "assets", "audio"), fr(FINE) / FPS, m), { mix, riduzione } = mescola(m, out);
+  scrivi(join(OUT, "suoni.wav"), out); scrivi(join(OUT, "mix.wav"), mix);
+  for (const s of nota) console.log(`${s.t0.toFixed(2).padStart(6)}  ${s.name.padEnd(10)} colpi ${String(s.colpi).padStart(2)}  ${s.continui.join(" ")}`);
+  console.log(`limitatore: al piu' ${riduzione.toFixed(1)} dB`);
+  return join(OUT, "mix.wav");
+}
+function mixa(musica) {
+  const v = join(OUT, "trailer.mp4"), t = join(OUT, "trailer_nuovo.mp4");
+  ffmpeg("-i", v, "-i", colonna(musica), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "320k", "-movflags", "+faststart", t);
+  renameSync(t, v); console.log(v);
+}
+function monta(musica) {
+  const brano = musica && colonna(musica);
   // lo stacco sta sul fotogramma dell'attacco della nota, o su quello prima
-  const n = MONTAGGIO.length, fr = (t) => Math.floor(t * FPS + 1e-6), tot = fr(FINE), dur = FINE - MONTAGGIO[n - 1][1];
+  const n = MONTAGGIO.length, tot = fr(FINE), dur = FINE - MONTAGGIO[n - 1][1];
   const args = [], f = [];
   MONTAGGIO.forEach(([name, t0, da = 0], k) => {
     const file = join(CLIP, `${name}.mp4`), A = Math.round(da * FPS), Z = A + (k + 1 < n ? fr(MONTAGGIO[k + 1][1]) : tot) - fr(t0);

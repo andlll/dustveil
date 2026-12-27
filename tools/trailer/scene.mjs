@@ -6,6 +6,7 @@
 //   S.tick(k)    prima del passo del fotogramma k;  S.after(k)  dopo
 //   S.stretta    il passo non si fa con la vista allargata (pioggia)
 //   S.acqua      niente riscaldamento delle particelle (gocce sull'acqua)
+// `suoni` (suoni.mjs): volume, ritardo { nome: fotogrammi }, piu' [colpi aggiunti]
 // Regole dell'autore: niente compare dal nulla, gli omini vanno in ordine
 // (niente mischie ne' ingorghi), il tramonto va col passo del gioco. Dopo
 // una modifica: `node tools/32_trailer.mjs controlla <scena>`.
@@ -18,12 +19,12 @@
 export const MONTAGGIO = [
   // il piano da solo
   ["fuji", 0], ["faro", 3.834], ["villaggio", 7.307], ["legna", 10.809], ["lago", 14.245], ["cantiere", 17.683],
-  ["miniera", 21.15, 0.3], ["ponte", 22.85, 0.8],
+  ["miniera", 21.15], ["ponte", 22.85, 0.8],
   // il crescendo
   ["campi", 24.55, 0.5], ["foresta", 26.24], ["monastero", 27.95],
   ["palude", 31.337], // il buio comincia con l'esplosione, a 34,7
   // la parte forte
-  ["nebbia", 38.04, 0.4], ["pietra", 39.71, 0.3], ["citta", 41.39], ["frecce", 44.74, 0.8], ["battaglia", 46.41, 0.4], ["roma", 48.09, 0.5],
+  ["nebbia", 38.04, 0.4], ["pietra", 39.71], ["citta", 41.39], ["frecce", 44.74, 0.8], ["battaglia", 46.41, 0.6], ["roma", 48.09, 0.5],
   ["assedio", 49.75], // le mura cadono sul battere, a 51,4
   ["finale", 53.09], // il castello crolla a 54,77, quando la musica si ferma
 ];
@@ -66,7 +67,7 @@ export const SCENE = {
     const m = H.near("miniera_oro", 1750, 580), om = [];
     H.unit("magazzino", m.x - 330, m.y + 190);
     for (let k = 0; k < 5; k++) om.push(H.unit("ally_omino", m.x - 60 - k * 60, m.y + 100 + (k % 2) * 40));
-    H.G.advance(3); for (const o of om) H.hit([o], m.x, m.y); H.G.advance(620);
+    H.G.advance(3); for (const o of om) H.hit([o], m.x, m.y); H.G.advance(940); // tutti al piccone: 14 colpi in 1,7 s
     S.camera = H.cam2([m.x - 190, m.y + 100, 0.68], [m.x - 120, m.y + 70, 0.58]);
   } },
   campi: { room: "lvl05", sec: 3, setup(H, S) {
@@ -78,12 +79,12 @@ export const SCENE = {
     S.after = () => H.night(0);
     S.camera = H.cam2([690, 1950, 0.7], [800, 1985, 0.68]);
   } },
-  pietra: { room: "lvl09", sec: 2.5, setup(H, S) {
+  pietra: { room: "lvl09", sec: 2.5, suoni: { volume: 0.5 }, setup(H, S) {
     H.night(0);
     const m = H.near("pietra_grande", 7392, 4305), om = [];
     H.unit("magazzino", m.x - 420, m.y + 40);
     for (let k = 0; k < 6; k++) om.push(H.unit("ally_omino", m.x - 120 - k * 40, m.y + 130 + (k % 2) * 40));
-    H.G.advance(3); for (const o of om) H.hit([o], m.x, m.y + 20); H.G.advance(560);
+    H.G.advance(3); for (const o of om) H.hit([o], m.x, m.y + 20); H.G.advance(980); // tutti al piccone: 16 colpi in 1,7 s
     S.after = () => H.night(0);
     S.camera = H.cam2([m.x - 60, m.y - 10, 0.75], [m.x - 150, m.y + 10, 0.85]);
   } },
@@ -161,7 +162,7 @@ export const SCENE = {
     S.after = () => H.night(0);
     S.camera = H.cam2([3150, 2900, 1.55], [3720, 2330, 1.1]);
   } },
-  frecce: { room: "lvl02", sec: 2.5, setup(H, S) {
+  frecce: { room: "lvl02", sec: 2.5, suoni: { volume: 0.7 }, setup(H, S) {
     const X = 2050, Y = 4770;
     H.G.advance(20); H.night(0); H.clearUnits(2000, 4700, 1300);
     H.block("ally_arciere", X - 430, Y, 12, 2, 74, 74);
@@ -171,7 +172,8 @@ export const SCENE = {
     S.camera = H.cam2([X - 90, Y, 0.9], [X - 60, Y, 0.78]);
   } },
   // stacca appena le due file si toccano: dopo diventa una mischia
-  battaglia: { room: "lvl09", sec: 2.5, setup(H, S) {
+  // (le spade: il primo colpo, e altri due sullo scontro, che risuonano oltre lo stacco)
+  battaglia: { room: "lvl09", sec: 2.5, suoni: { piu: [[131, "spada", 0.8, -0.3, 1], [135, "spada", 0.9, 0.25, 1]] }, setup(H, S) {
     const X = 6900, Y = 4000;
     H.night(0); H.clearUnits(X, Y, 1500);
     const A = H.block("ally_cavaliere", X - 770, Y - 110, 10, 2, 130, 118), B = H.block("enemy_warrior", X + 500, Y - 110, 10, 2, 100, 118);
@@ -185,7 +187,8 @@ export const SCENE = {
     S.after = () => H.night(0.9);
     S.camera = H.cam2([1500, 2130, 0.9], [2050, 2300, 1.45]);
   } },
-  assedio: { room: "sk_susa", sec: 3.4, setup(H, S) {
+  // il crollo delle mura si vede una decina di fotogrammi dopo il suo suono: il suono si ritarda
+  assedio: { room: "sk_susa", sec: 3.4, suoni: { volume: 0.8, ritardo: { rovina: 10 } }, setup(H, S) {
     H.kill("enemy_eco");
     for (const o of ["albero", "torreruin", "chiesaruin", "castelloruin"]) for (const i of H.all(o)) if (Math.hypot(i.x - 5750, i.y - 2500) < 700) H.rm(i);
     const C = [[5960, 1960], [5900, 2230], [5900, 2560], [5960, 2830]].map(([x, y]) => H.unit("ally_catapulta", x, y));
@@ -204,7 +207,10 @@ export const SCENE = {
   } },
   // il castello crolla al fotogramma 101; il velo di polvere e il titolo li
   // mette il montaggio. Il centro nemico resta vivo: senza, compare "Vittoria"
-  finale: { room: "sk_bardonis", sec: 9.2, setup(H, S) {
+  // il crollo cade nel vuoto della musica: al suo suono se ne aggiungono altri,
+  // piu' bassi e uno dopo l'altro (fotogramma, nome, volume, lato, altezza)
+  finale: { room: "sk_bardonis", sec: 9.2, suoni: { volume: 1.2, piu: [[101, "rovina", 1, 0, 0.62], [104, "rovina_piccola", 0.6, -0.4, 0.8],
+    [113, "crollo", 0.5, 0.4, 0.7], [122, "rovina_piccola", 0.5, 0.35, 0.66], [138, "rovina", 0.3, -0.15, 0.55]] }, setup(H, S) {
     H.kill("enemy_eco");
     const X = 5000, Y = 5000, b = H.unit("enemy_castello", X, Y);
     H.block("ally_warrior", X - 590, Y + 350, 24, 8, 66, 62);

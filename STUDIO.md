@@ -21067,3 +21067,36 @@ attacco, seguono la griglia dei battiti. `controlla` sulle scene
 rigirate: non compare niente, a parte il castello finito e la rovina, al
 massimo due coppie sovrapposte. Come suonano le giunte lo giudica l'autore. Il
 gioco non cambia, la versione nemmeno.
+
+### 9.381 Il trailer coi suoni del gioco
+
+*Richiesta dell'autore* (27 dicembre 2026): "riesci a inserirci anche i vfx del
+gioco? Ad esempio la pioggia, gli zoccoli dei cavalli, i colpi di piccone".
+
+- *Da dove vengono*: il gioco chiede tutti i suoni a `audio.js` (`play` i colpi,
+  `ambient` quelli continui). Nella ripresa `pagina.js` li annota invece di
+  suonarli, col fotogramma, il volume e il lato secondo la vista
+  (`clip/<scena>.json`): ogni colpo cade sulla sua immagine. Per una scena gia'
+  girata basta `suoni <scena>` (la partita si ripete identica). Gli avvisi
+  dell'interfaccia (corno, edificio finito) restano fuori: sono note, e
+  stonerebbero con la musica.
+- *Il mix* (`tools/trailer/suoni.mjs`): file, volumi e variazioni sono quelli
+  del gioco; dove la musica e' piu' forte i suoni salgono con lei, e lei si
+  abbassa un poco (al piu' 3 dB) sotto un suono forte. `mixa` rifa' solo
+  l'audio, senza rimontare il video.
+- *Quello che il gioco non ha*: gli incendi e le torce messi dalla mappa sono
+  muti, nel trailer crepitano; il crollo del castello, che cade nel vuoto della
+  musica, e' fatto di piu' crolli sovrapposti; due colpi di spada in piu' nella
+  battaglia. La fanteria in marcia non ha un suono, e non ce l'ha qui.
+- *Scene ritoccate*: oro e pietra partono piu' avanti, quando tutti sono al
+  piccone (11 e 9 colpi in 1,7 s, prima 4 e 1); la battaglia stacca sul primo
+  colpo di spada; il suono delle mura che cadono si ritarda di 10 fotogrammi,
+  quando il crollo si vede.
+
+*Prove*: due passate di `suoni` sulle diciannove scene danno gli stessi suoni
+agli stessi fotogrammi. Sul file finito (3733 fotogrammi a 60 fps, 62,2 s)
+l'audio e' allineato al campione col mix; il primo colpo d'ascia, la prima
+freccia e il castello suonano entro 35 ms dal loro fotogramma. Il limitatore
+toglie al piu' 3,8 dB; -13,5 LUFS. `controlla` su oro e pietra: niente compare,
+nessuno si accavalla. L'equilibrio a orecchio lo giudica l'autore. Il gioco non
+cambia, la versione nemmeno.

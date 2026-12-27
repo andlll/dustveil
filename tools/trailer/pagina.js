@@ -116,8 +116,44 @@
     for (let q = 0; q <= 40; q++) { S.camera(q < 20 ? q / 20 : 0, 0); H.show(); G.loop.render(); }
   };
   // un passo di gioco del fotogramma k di n, e il suo disegno
-  H.step = (k, n) => { S.camera(k / (n - 1), k); if (S.tick) S.tick(k); H.wide(); G.advance(1); if (S.after) S.after(k); };
+  H.step = (k, n) => { S.camera(k / (n - 1), k); fot = k; vista = { x: cam.x, y: cam.y, w: cam.w, h: cam.h }; if (S.tick) S.tick(k); H.wide(); G.advance(1); if (nastro) fuochi(); if (S.after) S.after(k); };
   H.draw = (k, n) => { S.camera(k / (n - 1), k); H.show(); G.loop.render(); };
+
+  // --- [§9.381] i suoni della scena: il gioco li chiede tutti a G.audio
+  // (audio.js: play i colpi, ambient quelli continui); qui, invece di
+  // suonare, si annotano col fotogramma, il volume e il lato secondo la vista
+  // vera (non quella allargata del passo). Niente avvisi dell'interfaccia
+  const A = G.audio, AVVISI = /^(edificio_finito|unita_pronta|risorse|obiettivo|corno|clic|chat|lucchetto)/, LONTANO = 3500, FUORI = 700;
+  let vista = null, nastro = null, fot = 0;
+  const posto = (x, y) => {
+    if (!vista || x === undefined) return [0, 0];
+    const dx = Math.max(vista.x - x, 0, x - vista.x - vista.w), dy = Math.max(vista.y - y, 0, y - vista.y - vista.h);
+    return [Math.hypot(dx, dy), Math.max(-1, Math.min(1, (x - vista.x - vista.w / 2) / (vista.w / 2))) * 0.6];
+  };
+  A.placement = (x, y) => { const [d, pan] = posto(x, y); return [Math.max(0, 1 - d / FUORI), pan]; };
+  A.play = (name, x, y, vol = 1, ui = false, far = false) => {
+    if (!nastro || ui || AVVISI.test(name)) return false;
+    const [d, pan] = posto(x, y), t = far ? d / LONTANO : 0;
+    const g = far ? (d <= 0 ? 1 : t > 1 ? 0 : 0.7 - 0.45 * t) : Math.max(0, 1 - d / FUORI);
+    if (g > 0.01) nastro.colpi.push([fot, name, +(g * vol).toFixed(3), +pan.toFixed(2), +t.toFixed(2)]);
+    return true;
+  };
+  A.ambient = (name, level, pan = 0) => {
+    if (nastro) (nastro.continui[name] = nastro.continui[name] || {})[fot] = [+Math.min(1, level || 0).toFixed(3), +pan.toFixed(2)];
+  };
+  // gli incendi messi dalla mappa (le citta' in fiamme) e le torce (piccole) nel gioco
+  // sono muti: qui crepitano anche loro, come gli edifici accesi (effects.js
+  // fireNoise: piu' fuochi vicini, piu' forte)
+  const FUOCHI = [["firestarter", 1], ["firestarter_small", 0.12]];
+  const fuochi = () => {
+    let q = 0, p = 0;
+    for (const [n, k] of FUOCHI) for (const i of w.all(n)) if (i.alive) { const [g, pan] = A.placement(i.x, i.y); q += g * k; p += g * k * pan; }
+    if (q > 0) A.ambient("fuoco", q / (q + 1), p / q);
+  };
+  H.nastro = (n) => { nastro = { n, colpi: [], continui: {} }; };
+  H.nastroFine = () => { const r = nastro; nastro = null; for (const k of Object.keys(r.continui)) if (Object.values(r.continui[k]).every((v) => !v[0])) delete r.continui[k]; return r; };
+  // la scena a vuoto, senza disegnarla: gli stessi passi della ripresa
+  H.suoni = (n) => { H.nastro(n); for (let k = 0; k < n; k++) { H.step(k, n); S.camera(k / (n - 1), k); H.show(); } return H.nastroFine(); };
 
   // --- controllo di una scena: chi compare, sparisce o muore dentro
   // l'inquadratura; quante unita' si sovrappongono; quante tornano indietro

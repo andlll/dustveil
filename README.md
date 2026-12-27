@@ -127,10 +127,12 @@ node tools/32_trailer.mjs controlla lago        # chi compare dal nulla, chi si 
 node tools/32_trailer.mjs gira tutte            # le riprese (~6 minuti)
 python3 tools/trailer/musica.py <brano> build/trailer/musica.wav   # il brano (non versionato) tagliato per il trailer
 node tools/32_trailer.mjs monta build/trailer/musica.wav   # trailer.mp4: un minuto, 1920x1080, 60 fps fissi (senza musica se non c'e')
+node tools/32_trailer.mjs mixa build/trailer/musica.wav    # rifa' solo l'audio: musica e suoni del gioco (pochi secondi)
 python3 tools/32_ritmo.py <brano>               # di un brano nuovo: tempo, battiti e colpi forti (numpy)
 ```
 
-Il gioco vero, ripreso un passo per fotogramma (§9.379), con gli stacchi a tempo di musica (§9.380): serve il gioco
+Il gioco vero, ripreso un passo per fotogramma (§9.379), con gli stacchi a tempo di musica (§9.380) e i
+suoni del gioco al loro fotogramma (§9.381, volumi in `tools/trailer/suoni.mjs`): serve il gioco
 costruito e ffmpeg, il server lo apre da solo. Scene, ordine e tempi in `tools/trailer/scene.mjs`; i video vanno in `build/trailer/`, non versionata.
 
 ## Provare
