@@ -125,12 +125,13 @@ export PLAYWRIGHT_MODULE=...                 # come le prove nel browser, se Pla
 node tools/32_trailer.mjs prova lago,palude     # un foglio di fotogrammi per scena
 node tools/32_trailer.mjs controlla lago        # chi compare dal nulla, chi si accavalla
 node tools/32_trailer.mjs gira tutte            # le riprese (~6 minuti)
-node tools/32_trailer.mjs monta [brano]         # trailer.mp4: 60 s, 1920x1080, 60 fps fissi, col brano se c'e'
-python3 tools/32_ritmo.py <brano>               # tempo, battiti e colpi forti, per gli stacchi (numpy)
+python3 tools/trailer/musica.py <brano> build/trailer/musica.wav   # il brano (non versionato) tagliato per il trailer
+node tools/32_trailer.mjs monta build/trailer/musica.wav   # trailer.mp4: un minuto, 1920x1080, 60 fps fissi (senza musica se non c'e')
+python3 tools/32_ritmo.py <brano>               # di un brano nuovo: tempo, battiti e colpi forti (numpy)
 ```
 
-Il gioco vero, ripreso un passo per fotogramma (§9.379): serve il gioco costruito e ffmpeg, il server lo apre da
-solo. Scene, ordine e durate in `tools/trailer/scene.mjs`; i video vanno in `build/trailer/`, non versionata.
+Il gioco vero, ripreso un passo per fotogramma (§9.379), con gli stacchi a tempo di musica (§9.380): serve il gioco
+costruito e ffmpeg, il server lo apre da solo. Scene, ordine e tempi in `tools/trailer/scene.mjs`; i video vanno in `build/trailer/`, non versionata.
 
 ## Provare
 

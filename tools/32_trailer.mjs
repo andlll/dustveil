@@ -1,13 +1,14 @@
-// [§9.379, richiesta dell'autore] Il trailer: 60 s di scene del gioco, 1920x1080
-// a 60 fps fissi, senza audio. Il gioco vero in un Chromium senza finestra,
+// [§9.379, §9.380, richiesta dell'autore] Il trailer: un minuto di scene del
+// gioco a tempo con la musica, 1920x1080 a 60 fps fissi. Il gioco vero in un Chromium senza finestra,
 // un passo per fotogramma: la velocita' e' giusta anche se disegnare e' lento.
 //
 //   node tools/32_trailer.mjs prova <scene|tutte> [istanti]   un foglio per scena: prova/<scena>.jpg (istanti da 0 a 1: 0,0.35,0.7,1)
 //   node tools/32_trailer.mjs controlla <scene|tutte>         chi compare o sparisce nell'inquadratura, chi si accavalla
 //   node tools/32_trailer.mjs gira <scene|tutte>              le riprese: clip/<scena>.mp4 (~6 minuti in tutto)
-//   node tools/32_trailer.mjs monta [brano]                   trailer.mp4 dalle riprese (~3 minuti), col brano se c'e'
+//   node tools/32_trailer.mjs monta [brano]                   trailer.mp4 dalle riprese (~3 minuti), con la musica se c'e'
+//                                                             (il brano tagliato da tools/trailer/musica.py)
 //
-// Le scene sono nomi separati da virgole; scene, ordine e durate in
+// Le scene sono nomi separati da virgole; scene, ordine e tempi in
 // tools/trailer/scene.mjs, gli aiuti nella pagina in tools/trailer/pagina.js.
 // `fuji` e' l'apertura col logo di Mount Fuji Software. Scrive in
 // build/trailer/ (non versionata; OUT=<cartella> per un'altra). Servono il
@@ -19,11 +20,11 @@ import { createServer } from "node:http";
 import { readFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, extname, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
-import { SCENE, MONTAGGIO } from "./trailer/scene.mjs";
+import { SCENE, MONTAGGIO, FINE, VELO, TITOLO } from "./trailer/scene.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url)), GAME = join(ROOT, "game");
 const OUT = process.env.OUT || join(ROOT, "build", "trailer"), CLIP = join(OUT, "clip"), PROVA = join(OUT, "prova");
-const W = 1920, HH = 1080, FPS = 60, FUJI = 3;
+const W = 1920, HH = 1080, FPS = 60, FUJI = 3.85;
 const [cmd, what = "", extra = ""] = process.argv.slice(2);
 if (!["prova", "controlla", "gira", "monta"].includes(cmd)) { console.error("uso: node tools/32_trailer.mjs prova|controlla|gira|monta (vedi in testa al file)"); process.exit(1); }
 for (const d of [CLIP, PROVA]) mkdirSync(d, { recursive: true });
@@ -123,7 +124,7 @@ function shot(p, k, n, step) {
 // L'apertura: il logo della schermata di caricamento (game/src/loadlogo.js)
 // con l'effetto "polvere", alla velocita' del gioco, poi sfuma nel fondo.
 async function fuji(b, base) {
-  const p = await b.newPage({ viewport: { width: W, height: HH } }), N = FUJI * FPS, FADE = 18;
+  const p = await b.newPage({ viewport: { width: W, height: HH } }), N = Math.round(FUJI * FPS), FADE = 18;
   await p.route("**/fuji.html", (r) => r.fulfill({ contentType: "text/html", body: `<!doctype html><style>
     html,body{margin:0;height:100%;overflow:hidden;background:#1b1d17}
     #loading{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);color:#e8e2d0}
@@ -151,32 +152,32 @@ async function fuji(b, base) {
 
 // ------------------------------------------------------------- montaggio
 function monta(brano) {
-  const n = MONTAGGIO.length, tot = MONTAGGIO.reduce((s, m) => s + Math.round(m[1] * FPS), 0);
+  // lo stacco sta sul fotogramma dell'attacco della nota, o su quello prima
+  const n = MONTAGGIO.length, fr = (t) => Math.floor(t * FPS + 1e-6), tot = fr(FINE), dur = FINE - MONTAGGIO[n - 1][1];
   const args = [], f = [];
-  MONTAGGIO.forEach(([name, sec], k) => {
-    const file = join(CLIP, `${name}.mp4`), N = Math.round(sec * FPS);
+  MONTAGGIO.forEach(([name, t0, da = 0], k) => {
+    const file = join(CLIP, `${name}.mp4`), A = Math.round(da * FPS), Z = A + (k + 1 < n ? fr(MONTAGGIO[k + 1][1]) : tot) - fr(t0);
     if (!existsSync(file)) throw new Error(`manca ${file}: node tools/32_trailer.mjs gira ${name}`);
     const has = Number(execFileSync("ffprobe", ["-v", "error", "-count_packets", "-show_entries", "stream=nb_read_packets", "-of", "csv=p=0", file]).toString());
-    if (has < N) throw new Error(`${name}: ${has} fotogrammi girati, ne servono ${N}`);
+    if (has < Z) throw new Error(`${name}: ${has} fotogrammi girati, ne servono ${Z}`);
     args.push("-i", file);
-    const cut = `[${k}]trim=end_frame=${N},setpts=PTS-STARTPTS`;
+    const cut = `[${k}]trim=start_frame=${A}:end_frame=${Z},setpts=PTS-STARTPTS`;
     if (name === "finale") {
       // la polvere: il campo si sfoca e si vela di chiaro, poi il titolo scuro
       f.push(`${cut},split[fa][fb]`,
-        "[fb]trim=start=2.8,setpts=PTS-STARTPTS,gblur=sigma=16,drawbox=c=0xDCD3C2@0.62:t=fill,format=yuva420p,fade=t=in:st=0:d=1.3:alpha=1,setpts=PTS+2.8/TB[fv]",
+        `[fb]trim=start=${VELO},setpts=PTS-STARTPTS,gblur=sigma=16,drawbox=c=0xDCD3C2@0.62:t=fill,format=yuva420p,fade=t=in:st=0:d=1.2:alpha=1,setpts=PTS+${VELO}/TB[fv]`,
         "[fa][fv]overlay=eof_action=pass[fc]",
-        `[${n}]format=rgba,fade=t=in:st=3.7:d=1.1:alpha=1[fl]`,
-        `[fc][fl]overlay=x=(W-w)/2:y=(H-h)/2-10:shortest=1,fade=t=out:st=${sec - 0.5}:d=0.5,format=yuv420p[v${k}]`);
+        `[${n}]format=rgba,fade=t=in:st=${TITOLO}:d=0.25:alpha=1[fl]`,
+        `[fc][fl]overlay=x=(W-w)/2:y=(H-h)/2-10:shortest=1,fade=t=out:st=${dur - 0.8}:d=0.8,format=yuv420p[v${k}]`);
     } else f.push(`${cut}${k > 0 && MONTAGGIO[k - 1][0] === "fuji" ? ",fade=t=in:st=0:d=0.4:color=0x1b1d17" : ""},format=yuv420p[v${k}]`);
   });
-  args.push("-framerate", FPS, "-loop", 1, "-t", 10, "-i", join(ROOT, "nuovi", "sprites", "logo_dustveil.png"));
+  args.push("-framerate", FPS, "-loop", 1, "-t", Math.ceil(dur) + 1, "-i", join(ROOT, "nuovi", "sprites", "logo_dustveil.png"));
   f.push(`${MONTAGGIO.map((_, k) => `[v${k}]`).join("")}concat=n=${n}:v=1,scale=in_color_matrix=bt601:out_color_matrix=bt709:out_range=tv[v]`);
   const out = join(OUT, "trailer.mp4");
   if (brano) args.push("-i", brano);
   ffmpeg(...args, "-filter_complex", f.join(";"), "-map", "[v]", ...(brano ? ["-map", `${n + 1}:a`, "-c:a", "aac", "-b:a", "320k", "-t", tot / FPS] : ["-an"]),
     "-frames:v", tot, ...X264, "-preset", "medium", "-crf", 17, "-profile:v", "high",
     "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-movflags", "+faststart", out);
-  let t = 0;
-  for (const [name, sec] of MONTAGGIO) { console.log(`${t.toFixed(1).padStart(5)}  ${name}`); t += sec; }
+  for (const [name, t] of MONTAGGIO) console.log(`${t.toFixed(2).padStart(6)}  ${name}`);
   console.log(`${out}: ${tot} fotogrammi, ${tot / FPS} s`);
 }

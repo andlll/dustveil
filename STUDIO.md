@@ -21035,3 +21035,35 @@ caso. `controlla` su tutte e venti le scene (la scorta compresa): non compare
 niente, a parte il castello finito e la rovina. Montaggio con un brano finto:
 l'audio c'e' e dura quanto il video; di quel brano `32_ritmo.py` ritrova tempo
 (97 BPM), primo battito e colpo forte. Il gioco non cambia, la versione nemmeno.
+
+### 9.380 Il trailer a tempo con la musica
+
+*Richiesta dell'autore* (27 dicembre 2026): col brano scelto da lui, "decidi tu
+come usarlo nel montaggio"; poi: "non e' mandatorio stare nel minuto, capisci
+come fare una tempistica giusta in modo da incastrare brano e sequenze". Il
+brano e il video non stanno nel repository.
+
+- *Il brano* (264 s, circa 141,5 battiti al minuto, un accordo ogni 8 battiti)
+  si taglia con `tools/trailer/musica.py`: il piano da solo dell'inizio, il
+  crescendo e il picco presi 96,6 s dopo (stesso giro di accordi, percio' la
+  giunta cade sullo stesso accordo), il vuoto prima della ripresa, la ripresa
+  coi bassi che sfuma nel finale quieto. In tutto 62,2 s.
+- *Gli stacchi* di `MONTAGGIO` sono istanti, non piu' durate, e stanno sugli
+  accordi: 3,4 s le scene lunghe, meta' le corte. Prima il paese e la raccolta
+  col piano, poi la marcia nel crescendo, la guerra nella parte forte.
+- *I fatti sui colpi*: il castello finito su una nota (20,4 s), il buio che
+  comincia con l'esplosione (34,7 s, sempre con l'orologio del gioco), le mura
+  che cadono sul battere (51,4 s) e due battiti dopo, il castello che crolla quando la
+  musica si ferma (54,8 s), il titolo sul colpo di basso (56,5 s).
+- *Scene rigirate* perche' piu' lunghe: apertura, faro, villaggio, legna, lago,
+  cantiere, monastero, palude, citta', assedio, finale. Al faro i cavalieri
+  passano piu' lontani dallo spigolo, dove si stringevano.
+
+*Prove*: sul file finito, 3733 fotogrammi a 60 fps costanti (uguali al
+precedente solo nel logo fermo), audio lungo quanto il video, 62,2 s, picco
+-0,9 dB. Col piano e nel crescendo gli stacchi stanno entro due fotogrammi
+dall'attacco dell'accordo; nella parte forte, troppo densa per misurare ogni
+attacco, seguono la griglia dei battiti. `controlla` sulle scene
+rigirate: non compare niente, a parte il castello finito e la rovina, al
+massimo due coppie sovrapposte. Come suonano le giunte lo giudica l'autore. Il
+gioco non cambia, la versione nemmeno.
