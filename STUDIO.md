@@ -21191,3 +21191,25 @@ dissolvenza tra le varie scene secondo me non rende, togliamola".
 fotogramma e nessun salto fuori dagli stacchi, audio allineato al campione col
 mix (-14,2 LUFS). `npm test`: 261 su 261. Il gioco non cambia, la versione
 nemmeno.
+
+### 9.385 Il quarto montaggio del trailer: uno scontro sotto il castello che cade
+
+*Richiesta dell'autore* (28 dicembre 2026): "l'ultima scena col castello rimane
+un po' debole, e' molto statica: sotto le catapulte possiamo mettere una
+battaglia con relativi sfx invece delle truppe ferme?".
+
+- *Lo scontro* (`finale_p`, `par.scontro`): fanteria contro fanteria, arcieri
+  alleati dietro, sei cavalieri in fila che passano sotto il fronte e prendono di
+  lato i picchieri. Le file partono all'attacco sullo stacco, si toccano dopo
+  mezzo secondo e combattono fino al velo di polvere. I soldati hanno forze
+  diverse: con la stessa cadrebbero tutti insieme. L'inquadratura sta un poco
+  piu' in basso. I montaggi 1, 2 e 3 tengono le truppe schierate.
+- *I suoni* sono quelli dello scontro (spade, archi, zoccoli, caduti): circa 15 dB
+  sotto la musica, col crollo forte come prima. Dal velo si spengono a poco a
+  poco e tacciono prima del titolo (`spegni`, in fotogrammi).
+
+*Prove*: `controlla` sulla scena: compare solo la rovina, al piu' una coppia di
+soldati accavallata. Sul file finito 4581 fotogrammi a 60 fps costanti, i
+diciannove stacchi al loro posto, audio allineato al campione col mix (-14,3
+LUFS). I montaggi 2 e 3 danno lo stesso mix di prima, byte per byte. `npm test`:
+261 su 261. Il gioco non cambia, la versione nemmeno.

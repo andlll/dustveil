@@ -71,7 +71,8 @@ export function effetti(scene, SCENE, clip, assets, tot, musica, piu = 0) {
     const r = JSON.parse(readFileSync(f, "utf8")), sc = SCENE[name] || {}, S = sc.suoni || {}, fine = t0 + (z - a) / FPS;
     const Lm = musica ? livello(musica, Math.round(t0 * SR), Math.round(fine * SR)) : RIF, su = db(SEGUE * (Lm - RIF) + EFFETTI + piu) * (S.volume || 1) * vol, ultimo = {}, voci = {};
     // i colpi (piu' quelli aggiunti a mano nella scena: [fotogramma, nome, volume, lato, altezza])
-    const L = [...r.colpi.map(([k, n, g, pan]) => [k + ((S.ritardo || {})[n] || 0), n, g, pan, 1]), ...(S.piu || [])].filter(([k]) => k >= a && k < z).sort((p, q) => p[0] - q[0]);
+    const resta = (k) => (S.spegni ? Math.max(0, Math.min(1, (S.spegni[1] - k) / (S.spegni[1] - S.spegni[0]))) : 1);
+    const L = [...r.colpi.map(([k, n, g, pan]) => [k + ((S.ritardo || {})[n] || 0), n, g * resta(k), pan, 1]), ...(S.piu || [])].filter(([k]) => k >= a && k < z).sort((p, q) => p[0] - q[0]);
     let q = 0;
     for (const [k, n, g, pan, alt] of L) {
       const m = man[n], t = t0 + (k - a) / FPS;
@@ -88,7 +89,7 @@ export function effetti(scene, SCENE, clip, assets, tot, musica, piu = 0) {
       for (let i = k0; i < Math.min(N, kf + giu); i++) {
         const e = lv[Math.min(z - 1, a + Math.floor((i - k0) / SR * FPS))] || [0, 0];
         if (g < 0) { g = e[0]; p = e[1]; } g += (e[0] - g) * passo; p += (e[1] - p) * passo;
-        const h = g * g0 * Math.min(1, (i - k0) / su_) * (i > kf ? 1 - (i - kf) / giu : 1), j = (off + i - k0) % len;
+        const h = g * g0 * resta(a + (i - k0) / SR * FPS) * Math.min(1, (i - k0) / su_) * (i > kf ? 1 - (i - kf) / giu : 1), j = (off + i - k0) % len;
         out[0][i] += x[0][j] * h * Math.min(1, 1 - p); out[1][i] += x[1][j] * h * Math.min(1, 1 + p);
       }
     }

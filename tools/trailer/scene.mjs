@@ -7,7 +7,7 @@
 //   S.stretta    il passo non si fa con la vista allargata (pioggia)
 //   S.acqua      niente riscaldamento delle particelle (gocce sull'acqua)
 // `par`: valori che `setup` trova in S (le varianti, in fondo al file).
-// `suoni` (suoni.mjs): volume, ritardo { nome: fotogrammi }, piu' [colpi aggiunti]
+// `suoni` (suoni.mjs): volume, ritardo { nome: fotogrammi }, piu' [colpi aggiunti], spegni [da, a] (fotogrammi in cui il resto tace a poco a poco)
 // Regole dell'autore: niente compare dal nulla, gli omini vanno in ordine
 // (niente mischie ne' ingorghi), il tramonto va col passo del gioco. Dopo
 // una modifica: `node tools/32_trailer.mjs controlla <scena>`.
@@ -72,7 +72,7 @@ export const MONTAGGI = {
     // l'ultimo giro: verso le mura, poi l'alba
     ["ponte_p", 54.961, 0.3], ["frecce_p", 57.281, 0.25], ["battaglia_p", 59.217, 0.133],
     ["assedio_p", 61.392, 0.167], // le mura a 62,89 e a 63,73
-    ["finale_p", 64.849, 0.283, 1.5], // il castello a 68,41, quando la musica si spegne; il titolo a 71,37
+    ["finale_p", 64.849, 0.283, 1.1], // il castello a 68,41, quando la musica si spegne; il titolo a 71,37
   ] },
 };
 
@@ -267,18 +267,29 @@ export const SCENE = {
     [113, "crollo", 0.5, 0.4, 0.7], [122, "rovina_piccola", 0.5, 0.35, 0.66], [138, "rovina", 0.3, -0.15, 0.55]] }, setup(H, S) {
     H.kill("enemy_eco");
     const X = 5000, Y = 5000, b = H.unit("enemy_castello", X, Y);
-    H.block("ally_warrior", X - 590, Y + 350, 24, 8, 66, 62);
+    if (!S.scontro) H.block("ally_warrior", X - 590, Y + 350, 24, 8, 66, 62);
     for (const i of H.all("albero")) if (Math.hypot(i.x - 4850, i.y - 5400) < 450) H.rm(i);
     const C = [[-640, -190], [-700, 0], [-640, 160]].map(([x, y]) => H.unit("ally_catapulta", X + x, Y + y));
     H.G.advance(5); for (const c of C) H.hit([c], b.x, b.y);
     b.life = b.slife;
-    const via = () => { for (const n of ["enemy", "enemy_build"]) for (const e of H.all(n)) if (e !== b && e.alive && !/castello|centro/.test(e.object)) H.w.destroy(e); };
+    const via = () => { for (const n of ["enemy", "enemy_build"]) for (const e of H.all(n)) if (e !== b && e.alive && !/castello|centro/.test(e.object) && !E.includes(e)) H.w.destroy(e); };
+    let E = []; // i nemici dello scontro
     const K = S.crollo || 101;
-    via(); H.G.advance(361 - K); via(); b.life = Math.min(b.life, b.slife * 0.3);
+    via(); H.G.advance(361 - K - (S.scontro ? 10 : 0));
+    if (S.scontro) {
+      // sotto le catapulte: fanteria contro fanteria, gli arcieri dietro, e la cavalleria che
+      // passa sotto il fronte e prende di lato i picchieri. Forze diverse: cadono uno alla volta
+      const A = H.block("ally_warrior", X - 500, Y + 300, 15, 3, 68, 60), R = H.block("ally_arciere", X - 670, Y + 350, 5, 1, 60, 46);
+      const C = H.col("ally_cavaliere", X - 420, Y + 525, 6, 1, 105, 80, 1, 0);
+      const W = H.block("enemy_warrior", X - 70, Y + 300, 10, 2, 68, 60), P = H.block("enemy_picchiere", X + 190, Y + 310, 10, 2, 68, 60);
+      E = [...W, ...P]; [...A, ...E].forEach((u, k) => { u.life *= (k < 15 ? 0.5 : 0.2) + 0.5 * ((k * 7) % 11) / 10; });
+      H.G.advance(5); H.each(A, 420, 0); H.each(C, 720, 0); for (const e of W) H.charge([e], e.x - 400, e.y); for (const e of P) H.charge([e], e.x - 420, e.y); H.G.advance(5);
+    }
+    via(); b.life = Math.min(b.life, b.slife * 0.3);
     if (S.alba) H.alba(...S.alba);
     S.tick = (k) => { if (k < K) b.life = Math.max(b.life, 200); if (k === K) b.life = 0; };
     S.after = via;
-    const c = H.cam2([X - 240, Y + 60, 1.05], [X - 60, Y + 10, 0.8], 0);
+    const c = H.cam2(...(S.cam || [[X - 240, Y + 60, 1.05], [X - 60, Y + 10, 0.8]]), 0);
     S.camera = (t) => c(1 - Math.pow(1 - t, 1.7));
   } },
 };
@@ -289,7 +300,7 @@ for (const [nome, da, o] of [
   ["roma_l", "roma", { sec: 3.05 }], ["finale_l", "finale", { sec: 11.9, suoni: { ...SCENE.finale.suoni, volume: 1.7 } }], ["assedio_l", "assedio", { sec: 3.6, par: { via: 195 } }],
   ["assedio_2", "assedio", { sec: 3.1, par: { due: 135 } }], ["citta_n", "citta", { par: { notte: 0.6 } }],
   // [§9.383] quelle del montaggio 4: piu' lunghe, le citta' in fiamme con la
-  // telecamera quasi ferma; l'alba e' una sola, con l'orologio del gioco, dal ponte al castello
+  // telecamera quasi ferma; il castello cade sopra uno scontro; l'alba e' una sola, con l'orologio del gioco, dal ponte al castello
   // (ogni scena la prende da dove l'ha lasciata quella prima: i passi dalla fine della notte)
   ["villaggio_p", "villaggio", { sec: 4.4 }], ["legna_p", "legna", { sec: 4.3 }], ["lago_p", "lago", { sec: 4.4 }], ["cantiere_p", "cantiere", { sec: 4.4 }],
   ["campi_p", "campi", { sec: 4.4 }], ["foresta_p", "foresta", { sec: 4.4 }], ["miniera_p", "miniera", { sec: 3.2 }],
@@ -299,5 +310,5 @@ for (const [nome, da, o] of [
   ["ponte_p", "ponte", { sec: 2.9, par: { alba: [0.6] } }], ["frecce_p", "frecce", { sec: 2.9, par: { alba: [0, 12] } }],
   ["battaglia_p", "battaglia", { sec: 2.9, par: { y: 3860, lontano: 60, alba: [0, 143] }, suoni: { piu: SCENE.battaglia.suoni.piu.map(([k, ...r]) => [k + 1, ...r]) } }],
   ["assedio_p", "assedio", { sec: 4, par: { via: 215, alba: [0, 273] } }],
-  ["finale_p", "finale", { sec: 11.9, par: { crollo: 230, alba: [0, 475] }, suoni: { ...SCENE.finale.suoni, piu: SCENE.finale.suoni.piu.map(([k, ...r]) => [k + 129, ...r]) } }],
+  ["finale_p", "finale", { sec: 11.9, par: { crollo: 230, alba: [0, 475], scontro: true, cam: [[4760, 5100, 1.0], [4850, 5110, 0.82]] }, suoni: { ...SCENE.finale.suoni, spegni: [300, 400], piu: SCENE.finale.suoni.piu.map(([k, n, v, ...r]) => [k + 129, n, v * 1.36, ...r]) } }],
 ]) SCENE[nome] = { ...SCENE[da], ...o };
