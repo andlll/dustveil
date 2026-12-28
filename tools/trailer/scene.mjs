@@ -70,9 +70,10 @@ export const MONTAGGI = {
     // il terzo: la notte
     ["nebbia_p", 41.232, 0.35], ["ponte4", 44.615, 0.3, 0.5], // il ponte prende forma a 45,37 ed e' finito a 46,73
     ["incendio", 47.942, 0.3], ["citta_p", 51.479, 0.3], // una casa crolla a 49,70
-    // l'ultimo giro: verso le mura, poi l'alba
-    ["ponte_p", 54.961, 0.3], ["frecce_p", 57.281, 0.25], ["battaglia_p", 59.217, 0.133],
-    ["assedio_p", 61.392, 0.167], // le mura a 62,89 e a 63,73
+    // l'ultimo giro: l'alba. Mai vicine due scene che si somigliano: l'assedio alle mura sta fra gli
+    // arcieri e la carica, le catapulte sul ponte fra la carica e il castello
+    ["frecce_p", 54.961, 0.05], ["assedio_p", 57.281, 0.483], // le mura a 58,46 e a 59,22
+    ["battaglia_p", 60.37, 0.333], ["ponte_p", 62.335, 0.3],
     ["finale_p", 64.849, 0.283, 1.1], // il castello a 68,41, quando la musica si spegne; il titolo a 71,37
   ] },
 };
@@ -248,6 +249,11 @@ export const SCENE = {
     H.block("ally_arciere", X - 430, Y, 12, 2, 74, 74);
     const E = H.block("enemy_picchiere", X + 560, Y, 12, 2, 84, 74);
     H.G.advance(5); for (const e of E) H.charge([e], e.x - 900, e.y); H.G.advance(30);
+    // `compatti`: colpiti dalle frecce non si sparpagliano, vengono avanti in fila; qualcuno cade
+    if (S.compatti) {
+      E.forEach((e, k) => { e.riga = e.y; if (k % 5 === 0) e.life = 6; });
+      S.tick = (k) => { for (const e of E) if (e.alive && (e.action !== 1 || k % 6 === 0)) { const s = e.step, a = e.alarm.get(0); H.charge([e], X - 700, e.riga); e.warwork = 0; e.step = s; if (a > 0) e.alarm.set(0, a); } }; // (il passo continua da dov'era)
+    }
     if (S.alba) H.alba(...S.alba); else S.after = () => H.night(0);
     S.camera = H.cam2([X - 90, Y, 0.9], [X - 60, Y, 0.78]);
   } },
@@ -344,14 +350,14 @@ for (const [nome, da, o] of [
   ["roma_l", "roma", { sec: 3.05 }], ["finale_l", "finale", { sec: 11.9, suoni: { ...SCENE.finale.suoni, volume: 1.7 } }], ["assedio_l", "assedio", { sec: 3.6, par: { via: 195 } }],
   ["assedio_2", "assedio", { sec: 3.1, par: { due: 135 } }], ["citta_n", "citta", { par: { notte: 0.6 } }],
   // [§9.383] quelle del montaggio 4: piu' lunghe, le citta' in fiamme con la
-  // telecamera quasi ferma; il castello cade sopra uno scontro; l'alba e' una sola, con l'orologio del gioco, dal ponte al castello
+  // telecamera quasi ferma; il castello cade sopra uno scontro; l'alba e' una sola, con l'orologio del gioco, dagli arcieri al castello
   // (ogni scena la prende da dove l'ha lasciata quella prima: i passi dalla fine della notte)
   ["villaggio_p", "villaggio", { sec: 4.4 }], ["legna_p", "legna", { sec: 4.3 }], ["lago_p", "lago", { sec: 4.4 }], ["cantiere_p", "cantiere", { sec: 4.4 }],
   ["campi_p", "campi", { sec: 4.4 }], ["foresta_p", "foresta", { sec: 4.4 }], ["miniera_p", "miniera", { sec: 3.2 }],
   ["palude_p", "palude", { sec: 7.7, par: { buio: 229 } }], ["nebbia_p", "nebbia", { sec: 4.3 }],
   ["citta_p", "citta", { sec: 4.3, par: { notte: 0.6, cam: [[3390, 2660, 1.36], [3580, 2470, 1.22]] } }],
-  ["ponte_p", "ponte", { sec: 2.9, par: { alba: [0.6] } }], ["frecce_p", "frecce", { sec: 2.9, par: { alba: [0, 12] } }],
-  ["battaglia_p", "battaglia", { sec: 2.9, par: { y: 3860, lontano: 60, alba: [0, 143] }, suoni: { piu: SCENE.battaglia.suoni.piu.map(([k, ...r]) => [k + 1, ...r]) } }],
-  ["assedio_p", "assedio", { sec: 4, par: { via: 215, alba: [0, 273], paese: true, breccia: 104, cam: [[6290, 2370, 1.1], [6340, 2390, 1.0]] } }],
+  ["ponte_p", "ponte", { sec: 2.9, par: { alba: [0, 324] } }], ["frecce_p", "frecce", { sec: 2.9, par: { alba: [0.6], compatti: true } }],
+  ["battaglia_p", "battaglia", { sec: 2.9, par: { y: 3860, lontano: 60, alba: [0, 204] }, suoni: { piu: SCENE.battaglia.suoni.piu.map(([k, ...r]) => [k + 1, ...r]) } }],
+  ["assedio_p", "assedio", { sec: 4, par: { via: 215, due: 136, alba: [0, 9], paese: true, breccia: 104, cam: [[6290, 2370, 1.1], [6340, 2390, 1.0]] } }],
   ["finale_p", "finale", { sec: 11.9, par: { crollo: 230, alba: [0, 475], scontro: true, cam: [[4760, 5100, 1.0], [4850, 5110, 0.82]] }, suoni: { ...SCENE.finale.suoni, spegni: [300, 400], piu: SCENE.finale.suoni.piu.map(([k, n, v, ...r]) => [k + 129, n, v * 1.36, ...r]) } }],
 ]) SCENE[nome] = { ...SCENE[da], ...o };

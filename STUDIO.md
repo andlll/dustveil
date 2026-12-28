@@ -21244,3 +21244,26 @@ accavallato nell'incendio e nell'assedio. Sul file finito 4581 fotogrammi a 60
 fps costanti, i diciannove stacchi al loro posto, audio allineato al campione col
 mix (-14,3 LUFS). I montaggi 2 e 3 danno lo stesso mix di prima, byte per byte.
 `npm test`: 261 su 261. Il gioco non cambia, la versione nemmeno.
+
+### 9.387 Il quarto montaggio del trailer: lontane le scene che si somigliano
+
+*Richiesta dell'autore* (28 dicembre 2026), approvato §9.386: "separiamo la scena
+degli arcieri da quella della carica dei cavalieri e quella dell'assedio alle mura
+da quella dell'assedio al castello che sono molto simili tra loro".
+
+- *L'ordine dell'ultimo giro* era ponte, arcieri, carica, mura, castello; ora e'
+  arcieri (54,96), mura (57,28), carica (60,37), catapulte sul ponte (62,34),
+  castello (64,85). Fra arcieri e carica c'e' l'assedio; fra mura e castello la
+  carica e il fiume, con le catapulte che arrivano. Ogni stacco e' su una nota; le
+  mura cadono a 58,46 e a 59,22 (`due: 136`).
+- *L'alba* e' sempre una, con l'orologio del gioco: ora comincia sugli arcieri, e
+  ogni scena la prende da dove la lascia quella prima.
+- *Gli arcieri* (`frecce_p`, `par.compatti`): la scena dura mezzo secondo in piu', e
+  i picchieri colpiti si sarebbero sparpagliati. Vengono avanti in fila, due
+  cadono sotto la prima raffica. Gli altri montaggi non cambiano.
+
+*Prove*: `controlla` sulle quattro scene girate di nuovo: non compare niente e
+nessuna coppia di soldati accavallata negli scontri. Sul file finito 4581
+fotogrammi a 60 fps costanti, i diciannove stacchi al loro posto, audio allineato
+al campione col mix (-14,3 LUFS). I montaggi 2 e 3 danno lo stesso mix di prima,
+byte per byte. `npm test`: 261 su 261. Il gioco non cambia, la versione nemmeno.
