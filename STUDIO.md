@@ -21172,3 +21172,22 @@ tocca niente. `controlla` sulle diciassette riprese nuove: compaiono solo il cas
 finito e la rovina. I montaggi 1, 2 e 3 danno lo stesso mix di prima, byte per
 byte, e i tre brani lo stesso taglio. `npm test`: 261 su 261. Come suonano le
 dissolvenze lo giudica l'autore. Il gioco non cambia, la versione nemmeno.
+
+### 9.384 Il quarto montaggio del trailer: via le dissolvenze fra le scene
+
+*Richiesta dell'autore* (28 dicembre 2026), visto il montaggio di §9.383: "la
+dissolvenza tra le varie scene secondo me non rende, togliamola".
+
+- *Stacchi netti*, come negli altri tre montaggi; `sfuma` e' tolto dal codice
+  (`32_trailer.mjs` e `suoni.mjs` tornano com'erano). La musica resta quella, con
+  le sue dissolvenze fra un passaggio e l'altro.
+- *Ogni stacco su una nota*: con la sfumatura l'istante era indicativo, ora no. I
+  tempi vengono dagli attacchi misurati nel brano tagliato.
+- *Le riprese sono le stesse*: ogni scena comincia un poco piu' avanti, cosi' il
+  buio, l'alba e il castello restano al loro istante. La battaglia stacca appena
+  le due file si toccano.
+
+*Prove*: 4581 fotogrammi a 60 fps costanti, diciannove stacchi ognuno sul suo
+fotogramma e nessun salto fuori dagli stacchi, audio allineato al campione col
+mix (-14,2 LUFS). `npm test`: 261 su 261. Il gioco non cambia, la versione
+nemmeno.

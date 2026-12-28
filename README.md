@@ -134,7 +134,7 @@ python3 tools/32_ritmo.py <brano>               # di un brano nuovo: tempo, batt
 
 Il gioco vero, ripreso un passo per fotogramma (§9.379), con gli stacchi a tempo di musica (§9.380) e i
 suoni del gioco al loro fotogramma (§9.381, volumi in `tools/trailer/suoni.mjs`): serve il gioco
-costruito e ffmpeg, il server lo apre da solo. I montaggi sono quattro, uno per brano (§9.382); il quarto a dissolvenze invece che a stacchi (§9.383). Scene, ordine e tempi in `tools/trailer/scene.mjs`; i video vanno in `build/trailer/`, non versionata.
+costruito e ffmpeg, il server lo apre da solo. I montaggi sono quattro, uno per brano (§9.382, §9.384). Scene, ordine e tempi in `tools/trailer/scene.mjs`; i video vanno in `build/trailer/`, non versionata.
 
 ## Provare
 

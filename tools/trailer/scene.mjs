@@ -12,16 +12,14 @@
 // (niente mischie ne' ingorghi), il tramonto va col passo del gioco. Dopo
 // una modifica: `node tools/32_trailer.mjs controlla <scena>`.
 
-// [§9.380, §9.382, §9.383] I montaggi, uno per brano, a tempo con la musica
+// [§9.380, §9.382, §9.384] I montaggi, uno per brano, a tempo con la musica
 // (musica.py ne stampa gli istanti): la scena, il secondo del trailer in cui
 // comincia e, se serve, da che secondo della ripresa e quanto alzarne i suoni
 // (1: come sono). `suoni`: dB in piu' ai suoni di tutto il montaggio (un brano
 // pieno di piatti e chitarre li copre di piu'). La raccolta delle
 // risorse (legna, miniera, campi, pietra) sta sparsa. `fine`: la durata;
 // `velo` e `titolo`: secondi dall'inizio del castello che crolla (il velo di
-// polvere, poi il titolo su una nota). `sfuma`: niente stacchi, ogni scena si
-// scioglie nella seguente, a cavallo dell'istante scritto: quanti secondi la
-// prima dissolvenza e l'ultima (in mezzo si accorciano a poco a poco).
+// polvere, poi il titolo su una nota).
 export const MONTAGGI = {
   // un accordo dura circa 3,4 s: le scene lunghe tengono un accordo, quelle corte mezzo
   1: { fine: 62.23, velo: 2.1, titolo: 3.35, scene: [
@@ -61,35 +59,22 @@ export const MONTAGGI = {
     ["finale_l", 51.566], // il castello a 53,25, sull'accordo finale; il titolo a 56,05, dove rientra il piano
   ] },
   // un brano che cresce piano (una battuta 3,42 s): giorno, tramonto, notte, alba, una volta sola
-  4: { fine: 76.36, sfuma: [1, 0.5], velo: 5.2, titolo: 6.8, suoni: -8, scene: [
+  4: { fine: 76.36, velo: 4.92, titolo: 6.52, suoni: -8, scene: [
     // la nota bassa da sola
-    ["fuji", 0], ["faro_l", 3.85], ["villaggio_p", 7.2], ["legna_p", 10.5],
+    ["fuji", 0], ["faro_l", 3.85], ["villaggio_p", 7.409, 0.5], ["legna_p", 10.333, 0.47],
     // le voci: una scena per battuta
-    ["lago_p", 13.75], ["cantiere_p", 17.17], ["campi_p", 20.62], ["foresta_p", 24.01],
+    ["lago_p", 13.765, 0.45], ["cantiere_p", 17.247, 0.55], ["campi_p", 20.549, 0.4], ["foresta_p", 24.051, 0.4],
     // il secondo strato: due terzi di battuta
-    ["urbe", 27.48], ["miniera_p", 29.76], ["monastero", 32.04],
-    ["palude_p", 34.32], // il buio comincia sulla battuta, a 37,73
+    ["urbe", 27.539, 0.35], ["miniera_p", 30.267, 0.4], ["monastero", 32.268, 0.6],
+    ["palude_p", 34.448, 0.617], // il buio comincia sulla battuta, a 37,65
     // il terzo: la notte
-    ["nebbia_p", 41.18], ["roma_p", 44.62], ["pioggia_p", 47.99], ["citta_p", 51.44],
+    ["nebbia_p", 41.232, 0.35], ["roma_p", 44.615, 0.3], ["pioggia_p", 47.942, 0.3], ["citta_p", 51.479, 0.3],
     // l'ultimo giro: verso le mura, poi l'alba
-    ["ponte_p", 54.95], ["frecce_p", 57.13], ["battaglia_p", 59.31], ["assedio_p", 61.48],
-    ["finale_p", 64.83, 0, 1.5], // il castello a 68,41, quando la musica si spegne; il titolo a 71,38
+    ["ponte_p", 54.961, 0.3], ["frecce_p", 57.281, 0.25], ["battaglia_p", 59.217, 0.133],
+    ["assedio_p", 61.392, 0.167], // le mura a 62,89 e a 63,73
+    ["finale_p", 64.849, 0.283, 1.5], // il castello a 68,41, quando la musica si spegne; il titolo a 71,37
   ] },
 };
-
-// Il montaggio in fotogrammi. fr: il fotogramma dell'attacco di una nota, o quello prima. Per ogni scena `t0`
-// dove comincia nel trailer, `a`-`z` il pezzo della ripresa, `su` e `giu` quanto durano la dissolvenza da
-// quella prima e quella verso la seguente (0: uno stacco). [§9.383] Con `sfuma` la dissolvenza sta a cavallo
-// dell'istante scritto; dopo il logo, che sfuma da solo, mai
-export const FPS = 60, fr = (t) => Math.floor(t * FPS + 1e-6);
-export function scalette({ scene, fine, sfuma }) {
-  const n = scene.length, T = [...scene.map((e) => fr(e[1])), fr(fine)], quanto = (t) => (t - T[2]) / (T[n - 1] - T[2]);
-  const meta = T.map((t, k) => (!sfuma || k < 2 || k === n ? 0 : Math.round((sfuma[0] + (sfuma[1] - sfuma[0]) * quanto(t)) * FPS / 2)));
-  return scene.map(([name, , da = 0, vol], k) => {
-    const a = Math.round(da * FPS), t0 = T[k] - meta[k];
-    return { name, vol, t0, a, z: a + T[k + 1] + meta[k + 1] - t0, su: 2 * meta[k], giu: 2 * meta[k + 1] };
-  });
-}
 
 export const SCENE = {
   // ------------------------------------------------ il paese e la raccolta
@@ -303,7 +288,7 @@ for (const [nome, da, o] of [
   ["faro_l", "faro", { sec: 4.3 }], ["cantiere_l", "cantiere", { sec: 4.1 }], ["foresta_l", "foresta", { sec: 2.9 }], ["palude_l", "palude", { sec: 7.45 }],
   ["roma_l", "roma", { sec: 3.05 }], ["finale_l", "finale", { sec: 11.9, suoni: { ...SCENE.finale.suoni, volume: 1.7 } }], ["assedio_l", "assedio", { sec: 3.6, par: { via: 195 } }],
   ["assedio_2", "assedio", { sec: 3.1, par: { due: 135 } }], ["citta_n", "citta", { par: { notte: 0.6 } }],
-  // [§9.383] quelle del montaggio 4: piu' lunghe (le dissolvenze), le citta' in fiamme con la
+  // [§9.383] quelle del montaggio 4: piu' lunghe, le citta' in fiamme con la
   // telecamera quasi ferma; l'alba e' una sola, con l'orologio del gioco, dal ponte al castello
   // (ogni scena la prende da dove l'ha lasciata quella prima: i passi dalla fine della notte)
   ["villaggio_p", "villaggio", { sec: 4.4 }], ["legna_p", "legna", { sec: 4.3 }], ["lago_p", "lago", { sec: 4.4 }], ["cantiere_p", "cantiere", { sec: 4.4 }],
@@ -312,7 +297,7 @@ for (const [nome, da, o] of [
   ["roma_p", "roma", { sec: 4.2, par: { cam: [[1660, 2170, 1.1], [1880, 2240, 1.24]] } }],
   ["citta_p", "citta", { sec: 4.3, par: { notte: 0.6, cam: [[3390, 2660, 1.36], [3580, 2470, 1.22]] } }],
   ["ponte_p", "ponte", { sec: 2.9, par: { alba: [0.6] } }], ["frecce_p", "frecce", { sec: 2.9, par: { alba: [0, 12] } }],
-  ["battaglia_p", "battaglia", { sec: 2.9, par: { y: 3860, lontano: 60, alba: [0, 143] } }],
+  ["battaglia_p", "battaglia", { sec: 2.9, par: { y: 3860, lontano: 60, alba: [0, 143] }, suoni: { piu: SCENE.battaglia.suoni.piu.map(([k, ...r]) => [k + 1, ...r]) } }],
   ["assedio_p", "assedio", { sec: 4, par: { via: 215, alba: [0, 273] } }],
   ["finale_p", "finale", { sec: 11.9, par: { crollo: 230, alba: [0, 475] }, suoni: { ...SCENE.finale.suoni, piu: SCENE.finale.suoni.piu.map(([k, ...r]) => [k + 129, ...r]) } }],
 ]) SCENE[nome] = { ...SCENE[da], ...o };
