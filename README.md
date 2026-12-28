@@ -125,16 +125,16 @@ export PLAYWRIGHT_MODULE=...                 # come le prove nel browser, se Pla
 node tools/32_trailer.mjs prova lago,palude     # un foglio di fotogrammi per scena
 node tools/32_trailer.mjs controlla lago        # chi compare dal nulla, chi si accavalla
 node tools/32_trailer.mjs gira tutte            # le riprese (~10 minuti)
-python3 tools/trailer/musica.py 1 <brano> build/trailer/musica.wav   # il brano (non versionato) tagliato per il montaggio 1, 2 o 3
+python3 tools/trailer/musica.py 1 <brano> build/trailer/musica.wav   # il brano (non versionato) tagliato per il montaggio 1, 2, 3 o 4
 node tools/32_trailer.mjs monta build/trailer/musica.wav   # trailer.mp4: un minuto, 1920x1080, 60 fps fissi (senza musica se non c'e')
-node tools/32_trailer.mjs monta build/trailer/musica2.wav 2  # il montaggio 2 (o 3), per un altro brano: trailer_2.mp4
+node tools/32_trailer.mjs monta build/trailer/musica2.wav 2  # il montaggio 2 (o 3, o 4), per un altro brano: trailer_2.mp4
 node tools/32_trailer.mjs mixa build/trailer/musica.wav    # rifa' solo l'audio: musica e suoni del gioco (pochi secondi)
 python3 tools/32_ritmo.py <brano>               # di un brano nuovo: tempo, battiti e colpi forti (numpy)
 ```
 
 Il gioco vero, ripreso un passo per fotogramma (§9.379), con gli stacchi a tempo di musica (§9.380) e i
 suoni del gioco al loro fotogramma (§9.381, volumi in `tools/trailer/suoni.mjs`): serve il gioco
-costruito e ffmpeg, il server lo apre da solo. I montaggi sono tre, uno per brano (§9.382). Scene, ordine e tempi in `tools/trailer/scene.mjs`; i video vanno in `build/trailer/`, non versionata.
+costruito e ffmpeg, il server lo apre da solo. I montaggi sono quattro, uno per brano (§9.382); il quarto a dissolvenze invece che a stacchi (§9.383). Scene, ordine e tempi in `tools/trailer/scene.mjs`; i video vanno in `build/trailer/`, non versionata.
 
 ## Provare
 

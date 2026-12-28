@@ -57,6 +57,9 @@
 
   // --- cielo. Notte ferma a v (0-1); pioggia gia' piena
   H.night = (v) => { G.g.night = v; G.manager.al.set(0, -1); G.manager.al.set(1, -1); };
+  // l'alba con l'orologio del gioco (manager.js, allarmi 1 e 0): la notte da v in giu', 200 passi
+  // tutta; con v a 0 e' gia' finita da `passi` (il rosa se ne va in 900)
+  H.alba = (v, passi = 0) => { G.g.night = v || -0.001; G.manager.al.set(0, v ? -1 : 4000 - passi); G.manager.al.set(1, v ? 1 : -1); };
   H.rain = (n = 400) => {
     G.manager.al.set(4, 1); G.advance(3);
     for (let k = 0; k < 40 && !(G.manager.rain && G.manager.rain.level >= 1); k++) { G.g.raining = 1; w.overcast = 1; G.advance(60); }

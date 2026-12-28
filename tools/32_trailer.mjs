@@ -6,9 +6,9 @@
 //   node tools/32_trailer.mjs controlla <scene|tutte>         chi compare o sparisce nell'inquadratura, chi si accavalla
 //   node tools/32_trailer.mjs gira <scene|tutte>              le riprese: clip/<scena>.mp4 (~10 minuti in tutto)
 //   node tools/32_trailer.mjs suoni <scene|tutte>             i suoni del gioco, scena per scena: clip/<scena>.json (li annota anche `gira`)
-//   node tools/32_trailer.mjs mixa <musica> [1|2|3]           rifa' solo l'audio del trailer gia' montato (musica e suoni del gioco)
-//   node tools/32_trailer.mjs monta [musica] [1|2|3]          trailer.mp4 dalle riprese (~3 minuti), con la musica se c'e'
-//                                                             (il montaggio: uno per brano, §9.382; il 2 e il 3 in trailer_2.mp4, trailer_3.mp4)
+//   node tools/32_trailer.mjs mixa <musica> [1|2|3|4]          rifa' solo l'audio del trailer gia' montato (musica e suoni del gioco)
+//   node tools/32_trailer.mjs monta [musica] [1|2|3|4]         trailer.mp4 dalle riprese (~3 minuti), con la musica se c'e'
+//                                                             (il montaggio: uno per brano, §9.382; quelli dopo il primo in trailer_<n>.mp4)
 //                                                             (il brano tagliato da tools/trailer/musica.py)
 //
 // Le scene sono nomi separati da virgole, o il numero di un montaggio (le sue scene); scene, ordine e tempi in
@@ -24,17 +24,17 @@ import { readFileSync, existsSync, mkdirSync, writeFileSync, renameSync } from "
 import { join, extname, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { leggi, scrivi, effetti, mescola } from "./trailer/suoni.mjs";
-import { SCENE, MONTAGGI } from "./trailer/scene.mjs";
+import { SCENE, MONTAGGI, FPS, fr, scalette } from "./trailer/scene.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url)), GAME = join(ROOT, "game");
 const OUT = process.env.OUT || join(ROOT, "build", "trailer"), CLIP = join(OUT, "clip"), PROVA = join(OUT, "prova");
-const W = 1920, HH = 1080, FPS = 60, FUJI = 3.85;
+const W = 1920, HH = 1080, FUJI = 3.85;
 const [cmd, what = "", extra = ""] = process.argv.slice(2);
 if (!["prova", "controlla", "gira", "suoni", "mixa", "monta"].includes(cmd)) { console.error("uso: node tools/32_trailer.mjs prova|controlla|gira|suoni|mixa|monta (vedi in testa al file)"); process.exit(1); }
 // il montaggio: uno per brano (monta e mixa: il numero dopo la musica; se manca, il primo)
 const QUALE = ["monta", "mixa"].includes(cmd) ? extra || "1" : "1";
 if (!MONTAGGI[QUALE]) throw new Error(`montaggio sconosciuto: ${QUALE}`);
-const { scene: MONTAGGIO, fine: FINE, velo: VELO, titolo: TITOLO } = MONTAGGI[QUALE], NOME = (n) => join(OUT, n.replace(".", QUALE === "1" ? "." : `_${QUALE}.`));
+const { scene: MONTAGGIO, fine: FINE, velo: VELO, titolo: TITOLO, sfuma: SFUMA } = MONTAGGI[QUALE], NOME = (n) => join(OUT, n.replace(".", QUALE === "1" ? "." : `_${QUALE}.`));
 for (const d of [CLIP, PROVA]) mkdirSync(d, { recursive: true });
 const ffmpeg = (...a) => execFileSync("ffmpeg", ["-v", "error", "-y", ...a.map(String)], { stdio: "inherit" });
 const X264 = ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", FPS, "-fps_mode", "cfr"];
@@ -168,11 +168,9 @@ async function fuji(b, base) {
 }
 
 // ------------------------------------------------------------- montaggio
-function fr(t) { return Math.floor(t * FPS + 1e-6); }
 // [§9.381] la colonna sonora: la musica e i suoni del gioco (suoni.mjs) in mix.wav, i soli suoni in suoni.wav
 function colonna(musica) {
-  const n = MONTAGGIO.length, m = musica ? leggi(musica) : null;
-  const scene = MONTAGGIO.map(([name, t0, da = 0, vol], k) => { const a = Math.round(da * FPS); return { name, vol, t0: fr(t0) / FPS, a, z: a + (k + 1 < n ? fr(MONTAGGIO[k + 1][1]) : fr(FINE)) - fr(t0) }; });
+  const m = musica ? leggi(musica) : null, scene = scalette(MONTAGGI[QUALE]).map((s) => ({ ...s, t0: s.t0 / FPS, su: s.su / FPS, giu: s.giu / FPS }));
   const { out, nota } = effetti(scene, SCENE, CLIP, join(GAME, "assets", "audio"), fr(FINE) / FPS, m, MONTAGGI[QUALE].suoni), { mix, riduzione } = mescola(m, out);
   scrivi(NOME("suoni.wav"), out); scrivi(NOME("mix.wav"), mix);
   for (const s of nota) console.log(`${s.t0.toFixed(2).padStart(6)}  ${s.name.padEnd(10)} colpi ${String(s.colpi).padStart(2)}  ${s.continui.join(" ")}`);
@@ -187,10 +185,10 @@ function mixa(musica) {
 function monta(musica) {
   const brano = musica && colonna(musica);
   // lo stacco sta sul fotogramma dell'attacco della nota, o su quello prima
-  const n = MONTAGGIO.length, tot = fr(FINE), dur = FINE - MONTAGGIO[n - 1][1];
+  const L = scalette(MONTAGGI[QUALE]), n = L.length, tot = fr(FINE), dur = SFUMA ? (tot - L[n - 1].t0) / FPS : FINE - MONTAGGIO[n - 1][1];
   const args = [], f = [];
-  MONTAGGIO.forEach(([name, t0, da = 0], k) => {
-    const file = join(CLIP, `${name}.mp4`), A = Math.round(da * FPS), Z = A + (k + 1 < n ? fr(MONTAGGIO[k + 1][1]) : tot) - fr(t0);
+  L.forEach(({ name, a: A, z: Z }, k) => {
+    const file = join(CLIP, `${name}.mp4`);
     if (!existsSync(file)) throw new Error(`manca ${file}: node tools/32_trailer.mjs gira ${name}`);
     const has = Number(execFileSync("ffprobe", ["-v", "error", "-count_packets", "-show_entries", "stream=nb_read_packets", "-of", "csv=p=0", file]).toString());
     if (has < Z) throw new Error(`${name}: ${has} fotogrammi girati, ne servono ${Z}`);
@@ -206,7 +204,12 @@ function monta(musica) {
     } else f.push(`${cut}${k > 0 && MONTAGGIO[k - 1][0] === "fuji" ? ",fade=t=in:st=0:d=0.4:color=0x1b1d17" : ""},format=yuv420p[v${k}]`);
   });
   args.push("-framerate", FPS, "-loop", 1, "-t", Math.ceil(dur) + 1, "-i", join(ROOT, "nuovi", "sprites", "logo_dustveil.png"));
-  f.push(`${MONTAGGIO.map((_, k) => `[v${k}]`).join("")}concat=n=${n}:v=1,scale=in_color_matrix=bt601:out_color_matrix=bt709:out_range=tv[v]`);
+  if (SFUMA) {
+    // il logo e la prima scena in fila, poi ognuna si scioglie nella seguente (basi dei tempi in fotogrammi: niente arrotondamenti)
+    const B = `fps=${FPS},settb=1/${FPS}`; f.push(`[v0][v1]concat=n=2:v=1,${B}[x1]`);
+    for (let k = 2; k < n; k++) f.push(`[v${k}]${B}[w${k}]`, `[x${k - 1}][w${k}]xfade=transition=fade:duration=${L[k].su / FPS}:offset=${L[k].t0 / FPS}[x${k}]`);
+  }
+  f.push(`${SFUMA ? `[x${n - 1}]` : `${L.map((_, k) => `[v${k}]`).join("")}concat=n=${n}:v=1,`}scale=in_color_matrix=bt601:out_color_matrix=bt709:out_range=tv[v]`);
   const out = NOME("trailer.mp4");
   if (brano) args.push("-i", brano);
   ffmpeg(...args, "-filter_complex", f.join(";"), "-map", "[v]", ...(brano ? ["-map", `${n + 1}:a`, "-c:a", "aac", "-b:a", "320k", "-t", tot / FPS] : ["-an"]),

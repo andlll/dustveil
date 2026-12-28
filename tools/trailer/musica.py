@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""[§9.380, §9.382] La musica del trailer: taglia sui battiti un brano scelto
-dall'autore (i file non stanno nel repository). Tre brani, tre montaggi:
+"""[§9.380, §9.382, §9.383] La musica del trailer: taglia sui battiti un brano
+scelto dall'autore (i file non stanno nel repository). Un brano, un montaggio:
 
-  python3 tools/trailer/musica.py <1|2|3> <brano> <uscita.wav>
+  python3 tools/trailer/musica.py <1|2|3|4> <brano> <uscita.wav>
 
 I pezzi si uniscono dove l'accordo e' lo stesso (secondi del brano).
 1 (264 s, circa 141,5 battiti al minuto):
@@ -22,6 +22,14 @@ I pezzi si uniscono dove l'accordo e' lo stesso (secondi del brano).
   157,72 - 167,12   la quiete e l'esplosione (165,12)
   258,25 - 271,70   l'ultimo giro, fino all'accordo finale (269,13: il crollo)
   139,38 - 145,40   sotto la sua coda, una frase quieta: il titolo
+4 (282 s, un giro di quattro battute da 3,42 s che si riempie a poco a poco):
+    5,00 -  14,50   la nota bassa da sola, che sfuma in 4 s dentro la
+   62,69 -  84,30   sua ripresa; a 70,94 entrano le voci
+   95,41 - 111,80   lo stesso giro: a 98,38 il secondo strato di voci
+  150,26 - 166,80   a 153,24 il terzo
+  246,19 - 269,70   l'ultimo giro e la fine; a 261,74 si spegne (il crollo)
+  Niente tagli: ogni passaggio e' una dissolvenza di 2-4 s, dove il giro
+  torna quasi uguale.
 Gli istanti che contano nel trailer li stampa in fondo: gli stacchi dei
 MONTAGGI (scene.mjs) vengono da qui. Serve ffmpeg e numpy.
 """
@@ -29,7 +37,7 @@ import subprocess, sys, wave
 import numpy as np
 
 SR = 44100
-if len(sys.argv) != 4 or sys.argv[1] not in ("1", "2", "3"): sys.exit(__doc__)
+if len(sys.argv) != 4 or sys.argv[1] not in ("1", "2", "3", "4"): sys.exit(__doc__)
 raw = subprocess.run(["ffmpeg", "-v", "error", "-i", sys.argv[2], "-f", "f32le", "-ac", "2", "-ar", str(SR), "-"], check=True, stdout=subprocess.PIPE).stdout
 x = np.frombuffer(raw, np.float32).reshape(-1, 2).astype(np.float64)
 i = lambda s: int(round(s * SR))
@@ -80,7 +88,7 @@ elif sys.argv[1] == "2":
     giunta(B1, A2, t1)
     metti(B2 - X / 2, FINE, t2 - X / 2, su=X, giu=0.8)
     nota = f"batteria {24.285 - DA:.2f}  attesa {t1:.2f}  esplosione {t1 + 78.265 - B1:.2f}  ultimo ritornello {t2:.2f}  crollo {t2 + 204.27 - B2:.2f}  titolo {t2 + 207.27 - B2:.2f}"
-else:
+elif sys.argv[1] == "3":
     DA, A1, B1, A2, B2, A3, B3, FINE = 0.30, 8.372, 24.952, 49.85, 157.72, 167.12, 258.25, 271.70
     CROLLO, QUIETE, Q0, Q1 = 269.127, 2.75, 139.38, 145.40
     t1 = A1 - DA; t2 = t1 + A2 - B1; t3 = t2 + A3 - B2; tc = t3 + CROLLO - B3; tot = tc + QUIETE + Q1 - Q0
@@ -92,6 +100,17 @@ else:
     metti(B3 - X / 2, FINE, t3 - X / 2, su=X, giu=0.5)
     metti(Q0, Q1, tc + QUIETE, su=0.03, giu=1.6, vol=2.4)
     nota = f"seconda frase {t1:.2f}  colpi {t1 + 33.363 - B1:.2f}  quiete {t2:.2f}  esplosione {t2 + 165.119 - B2:.2f}  ultimo giro {t3:.2f}  crollo {tc:.2f}  titolo {tc + QUIETE + 0.05:.2f}"
+else:
+    # i pezzi: da, a, quanto sta indietro il trailer sul brano, dissolvenza in entrata e in uscita
+    # (i millesimi: li' le note basse dei due passaggi vanno in fase, se no il livello cala di 2 dB)
+    PEZZI = [(5.0, 14.5, 5.0, 1.5, 4.0), (62.69, 84.30, 57.19, 4.0, 2.6), (95.41, 111.80, 70.904, 2.6, 2.7),
+             (150.26, 166.80, 112.0725, 2.7, 1.9), (246.19, 269.70, 193.34, 1.9, 2.8)]
+    tot = PEZZI[-1][1] - PEZZI[-1][2]
+    y = np.zeros((i(tot), 2))
+    # la coda, molto piu' piano del resto, sale un poco (6 dB in 2 s)
+    k = np.arange(len(x)) / SR; x *= (10 ** (6 / 20 * np.clip((k - 263.0) / 2, 0, 1)))[:, None]
+    for da, a, meno, su, giu in PEZZI: metti(da, a, da - meno, su=su, giu=giu)
+    nota = f"voci {70.94 - 57.19:.2f}  secondo strato {98.38 - 70.904:.2f}  terzo {153.24 - 112.0725:.2f}  ultimo giro {248.28 - 193.34:.2f}  crollo {261.74 - 193.34:.2f}  titolo {264.71 - 193.34:.2f}"
 
 pk = np.abs(y).max()
 y *= 0.89 / pk  # un decibel di margine per la compressione

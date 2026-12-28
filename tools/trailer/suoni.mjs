@@ -46,7 +46,7 @@ export function livello(chs, a = 0, z = chs[0].length) {
 }
 
 // Le scene del montaggio: [{ name, t0 (s nel trailer), a, z (fotogrammi
-// della ripresa), vol }]; clip: la cartella; tot: s; piu: dB in piu' a tutti. Ritorna le due piste
+// della ripresa), vol, su, giu (s: le dissolvenze, se ci sono) }]; clip: la cartella; tot: s; piu: dB in piu' a tutti. Ritorna le due piste
 export function effetti(scene, SCENE, clip, assets, tot, musica, piu = 0) {
   const man = JSON.parse(readFileSync(join(assets, "audio.json"), "utf8")).sounds, N = Math.round(tot * SR), out = [new Float32Array(N), new Float32Array(N)];
   let seme = 7; const caso = () => ((seme = (seme * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
@@ -66,12 +66,14 @@ export function effetti(scene, SCENE, clip, assets, tot, musica, piu = 0) {
       out[0][i] += s * gl; out[1][i] += s * gr;
     }
   };
-  for (const { name, t0, a, z, vol = 1 } of scene) {
+  for (const { name, t0, a, z, vol = 1, su: entra = 0, giu: esce = 0 } of scene) {
     const f = join(clip, `${name}.json`); if (!existsSync(f)) continue;
     const r = JSON.parse(readFileSync(f, "utf8")), sc = SCENE[name] || {}, S = sc.suoni || {}, fine = t0 + (z - a) / FPS;
     const Lm = musica ? livello(musica, Math.round(t0 * SR), Math.round(fine * SR)) : RIF, su = db(SEGUE * (Lm - RIF) + EFFETTI + piu) * (S.volume || 1) * vol, ultimo = {}, voci = {};
     // i colpi (piu' quelli aggiunti a mano nella scena: [fotogramma, nome, volume, lato, altezza])
     const L = [...r.colpi.map(([k, n, g, pan]) => [k + ((S.ritardo || {})[n] || 0), n, g, pan, 1]), ...(S.piu || [])].filter(([k]) => k >= a && k < z).sort((p, q) => p[0] - q[0]);
+    // [§9.383] nelle dissolvenze i suoni entrano ed escono con l'immagine
+    const sfuma = (t) => (entra || esce ? Math.sin(Math.PI / 2 * Math.min(1, entra ? (t - t0) / entra : 1, esce ? (fine - t) / esce : 1)) : 1);
     let q = 0;
     for (const [k, n, g, pan, alt] of L) {
       const m = man[n], t = t0 + (k - a) / FPS;
@@ -79,7 +81,7 @@ export function effetti(scene, SCENE, clip, assets, tot, musica, piu = 0) {
       const v = voci[n] = (voci[n] || []).filter((e) => e > t); if (v.length >= VOCI) continue;
       const x = file(m.files[Math.floor(caso() * m.files.length) % m.files.length], 1)[0], vel = alt * (1 + (caso() * 2 - 1) * (m.pitch ?? 0.07));
       ultimo[n] = t; v.push(t + x.length / SR / vel); q++;
-      suona(x, t, vel, g * m.gain * COLPI * su * (1 + (caso() * 2 - 1) * 0.15), pan, fine);
+      suona(x, t, vel, g * m.gain * COLPI * su * (1 + (caso() * 2 - 1) * 0.15) * sfuma(t), pan, fine);
     }
     // i continui: dallo stacco, col livello di ogni fotogramma
     for (const [n, lv] of Object.entries(r.continui)) {
@@ -88,7 +90,7 @@ export function effetti(scene, SCENE, clip, assets, tot, musica, piu = 0) {
       for (let i = k0; i < Math.min(N, kf + giu); i++) {
         const e = lv[Math.min(z - 1, a + Math.floor((i - k0) / SR * FPS))] || [0, 0];
         if (g < 0) { g = e[0]; p = e[1]; } g += (e[0] - g) * passo; p += (e[1] - p) * passo;
-        const h = g * g0 * Math.min(1, (i - k0) / su_) * (i > kf ? 1 - (i - kf) / giu : 1), j = (off + i - k0) % len;
+        const h = g * g0 * sfuma(Math.min(i / SR, fine)) * Math.min(1, (i - k0) / su_) * (i > kf ? 1 - (i - kf) / giu : 1), j = (off + i - k0) % len;
         out[0][i] += x[0][j] * h * Math.min(1, 1 - p); out[1][i] += x[1][j] * h * Math.min(1, 1 + p);
       }
     }
