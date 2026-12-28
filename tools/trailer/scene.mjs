@@ -68,7 +68,8 @@ export const MONTAGGI = {
     ["urbe", 27.539, 0.35], ["miniera_p", 30.267, 0.4], ["monastero", 32.268, 0.6],
     ["palude_p", 34.448, 0.617], // il buio comincia sulla battuta, a 37,65
     // il terzo: la notte
-    ["nebbia_p", 41.232, 0.35], ["roma_p", 44.615, 0.3], ["pioggia_p", 47.942, 0.3], ["citta_p", 51.479, 0.3],
+    ["nebbia_p", 41.232, 0.35], ["ponte4", 44.615, 0.3, 0.5], // il ponte prende forma a 45,37 ed e' finito a 46,73
+    ["incendio", 47.942, 0.3], ["citta_p", 51.479, 0.3], // una casa crolla a 49,70
     // l'ultimo giro: verso le mura, poi l'alba
     ["ponte_p", 54.961, 0.3], ["frecce_p", 57.281, 0.25], ["battaglia_p", 59.217, 0.133],
     ["assedio_p", 61.392, 0.167], // le mura a 62,89 e a 63,73
@@ -199,7 +200,33 @@ export const SCENE = {
     S.camera = H.cam2([740, 1720, 0.84], [1090, 1750, 0.72]);
   } },
 
+  // il ponte del livello 4, gia' a buon punto, di notte sotto la pioggia: gli archi si chiudono
+  // al fotogramma 61 e finisce al 143, su due note; appena e' aperto i civili di qua passano
+  ponte4: { room: "lvl04", sec: 3.9, setup(H, S) {
+    S.stretta = true; H.night(0.6); H.rain(200); H.night(0.6); H.clearUnits(1650, 1950, 1100);
+    const b = H.all("ponte")[0], om = [[1450, 1800], [1500, 1760], [1420, 1880], [1540, 1730], [1930, 2120], [1980, 2080], [1900, 2180], [2000, 2150]].map(([x, y]) => H.unit("ally_omino", x, y));
+    let fila = []; H.unit("palo_1", 2010, 2090); H.G.g.wood = 5000; b.life = b.slife * 0.55; H.G.advance(5);
+    for (const o of om) H.hit([o], b.x + 270, b.y + 170); H.G.advance(260);
+    S.tick = (k) => { H.G.g.wood = 5000; if (b.alive) b.life = b.slife * (k > 142 ? 1 : k < 61 ? 0.6 + 0.14 * k / 61 : 0.76 + 0.22 * (k - 61) / 82); 
+      if (k === 143) fila = om.slice(0, 4).sort((p, q) => Math.hypot(p.x - 1475, p.y - 1822) - Math.hypot(q.x - 1475, q.y - 1822));
+      if (k >= 145 && k % 16 === 1 && fila.length) H.go([fila.shift()], 2000, 2215); };
+    S.after = () => H.night(0.6);
+    S.camera = H.cam2([1650, 1930, 0.78], [1720, 1955, 0.68]);
+  } },
+
   // ------------------------------------------------ la guerra
+  // la fanteria da' fuoco alle case: frecce incendiarie, e le case che bruciano rischiarano la notte
+  incendio: { room: "lvl05", sec: 3.9, setup(H, S) {
+    H.clearUnits(8500, 2750, 1600); H.night(0.8);
+    const C = [[8240, 2680], [8488, 2538], [8550, 2758], [8328, 2914], [8666, 2938], [8774, 2662]].map(([x, y]) => H.near("enemy_house", x, y));
+    // chi, dove parte e quale casa: due per casa, uno in mezzo
+    const L = [[8060, 2700, 0], [8080, 2760, 0], [8290, 2500, 1], [8330, 2450, 1], [8400, 2800, 2], [8150, 2950, 3], [8170, 3010, 3], [8500, 3010, 4], [8530, 3070, 4], [8970, 2660, 5], [8950, 2720, 5]]
+      .map(([x, y, c]) => [H.unit("ally_warrior", x, y), C[c]]);
+    H.G.advance(5); for (const [u, c] of L) H.hit([u], c.x, c.y); H.G.advance(12);
+    S.tick = (k) => { if (k === 120) C[3].life = 0; }; // una casa crolla, su una nota
+    S.after = () => H.night(0.8);
+    S.camera = H.cam2([8440, 2760, 0.84], [8500, 2770, 0.75]);
+  } },
   monastero: { room: "lvl03", sec: 3.45, setup(H, S) {
     H.G.advance(60); H.night(0); H.kill("enemy_manager_lv3");
     H.block("ally_arciere", 5250, 1160, 12, 6, 62, 58);
@@ -250,14 +277,31 @@ export const SCENE = {
     H.G.advance(5);
     // ogni catapulta il suo pezzo di mura: una torre e un muro sul battere (fotogramma 100), gli
     // altri due battiti dopo; il crollo si vede una decina di fotogrammi piu' tardi, percio' 90 e 140
+    const giu = () => { for (const e of H.all("enemy_arciere")) if (!D.includes(e)) H.w.destroy(e); }; // gli arcieri che saltano giu' dalle torri
+    // il paese dietro le mura: municipio, case, torri, e gli arcieri che le difendono
+    const D = [];
+    if (S.paese) {
+      for (const [o, x, y] of [["enemy_centro", 7060, 2330], ["enemy_house", 6830, 2110], ["enemy_house", 7000, 2040], ["enemy_house", 7190, 2110], ["enemy_house", 6900, 2520],
+        ["enemy_house", 7090, 2570], ["enemy_house", 7020, 2740], ["enemy_house", 7220, 2700], ["enemy_torre", 6760, 2330], ["enemy_torre", 6960, 2880]]) H.unit(o, x, y);
+    }
     const at = (o, y) => H.all(o).sort((a, b) => Math.abs(a.y - y) - Math.abs(b.y - y))[0];
     const T = [at("enemy_cinta_torre", 2206), at("enemy_cinta_muro", 2030), at("enemy_cinta_torre", 2563), at("enemy_cinta_muro", 2740)];
     T.forEach((t, k) => H.hit([C[k]], t.x, t.y)); H.G.advance(330);
-    H.kill("enemy_arciere"); for (const t of T) t.life = t.slife * 0.3;
+    giu(); for (const t of T) t.life = t.slife * 0.3;
+    // gli arcieri dietro le mura, a mano: al loro posto con l'arco teso, e al primo crollo tirano
+    // alle catapulte (da soli andrebbero loro incontro: il loro tiro e' corto)
+    if (S.paese) D.push(...[[6612, 2030], [6690, 2050], [6622, 2112], [6700, 2134], [6632, 2196], [6705, 2222], [6752, 2600], [6838, 2622], [6790, 2690], [6876, 2712], [6920, 2636]].map(([x, y], j) =>
+      Object.assign(H.unit("enemy_arciere", x, y), { posto: [x, y], bers: C[j < 6 ? j % 2 : 2 + j % 2], giro: (j * 23) % 56 })));
+    const tira = (k) => { if (!S.paese) return; for (const e of D) {
+      const q = (k + e.giro) % 56; [e.x, e.y] = e.posto; e.alarm.set(2, -1);
+      Object.assign(e, { action: 2, warwork: 4, speed: 0, direction: 180, step: q < 13 ? 0 : q < 26 ? 1 : 2 });
+      if (k >= S.breccia && q === 55) { const b = H.w.create("b_arciere_bullet", e.x - 20, e.y - 40); b.direction = Math.atan2(b.y - e.bers.y + 30, e.bers.x - b.x) * 180 / Math.PI; }
+    } for (const c of C) c.life = Math.max(c.life, 60); };
+    tira(0);
     if (S.alba) H.alba(...S.alba);
-    S.after = () => H.kill("enemy_arciere"); // gli arcieri che saltano giu' dalle torri
-    S.tick = (k) => { T.forEach((t, j) => { if (t.alive) t.life = k < (j < 2 ? 90 : S.due || 140) ? Math.max(t.life, 200) : 0; }); if (k === (S.via || 165)) H.each(L, 700, 0); };
-    S.camera = H.cam2([6100, 2360, 1.08], [6250, 2390, 0.95]);
+    S.after = giu;
+    S.tick = (k) => { tira(k); T.forEach((t, j) => { if (t.alive) t.life = k < (j < 2 ? 90 : S.due || 140) ? Math.max(t.life, 200) : 0; }); if (k === (S.via || 165)) H.each(L, 700, 0); };
+    S.camera = H.cam2(...(S.cam || [[6100, 2360, 1.08], [6250, 2390, 0.95]]));
   } },
   // il castello crolla al fotogramma 101 (o `crollo`); il velo di polvere e il titolo li
   // mette il montaggio. Il centro nemico resta vivo: senza, compare "Vittoria"
@@ -304,11 +348,10 @@ for (const [nome, da, o] of [
   // (ogni scena la prende da dove l'ha lasciata quella prima: i passi dalla fine della notte)
   ["villaggio_p", "villaggio", { sec: 4.4 }], ["legna_p", "legna", { sec: 4.3 }], ["lago_p", "lago", { sec: 4.4 }], ["cantiere_p", "cantiere", { sec: 4.4 }],
   ["campi_p", "campi", { sec: 4.4 }], ["foresta_p", "foresta", { sec: 4.4 }], ["miniera_p", "miniera", { sec: 3.2 }],
-  ["palude_p", "palude", { sec: 7.7, par: { buio: 229 } }], ["nebbia_p", "nebbia", { sec: 4.3 }], ["pioggia_p", "pioggia", { sec: 4.2 }],
-  ["roma_p", "roma", { sec: 4.2, par: { cam: [[1660, 2170, 1.1], [1880, 2240, 1.24]] } }],
+  ["palude_p", "palude", { sec: 7.7, par: { buio: 229 } }], ["nebbia_p", "nebbia", { sec: 4.3 }],
   ["citta_p", "citta", { sec: 4.3, par: { notte: 0.6, cam: [[3390, 2660, 1.36], [3580, 2470, 1.22]] } }],
   ["ponte_p", "ponte", { sec: 2.9, par: { alba: [0.6] } }], ["frecce_p", "frecce", { sec: 2.9, par: { alba: [0, 12] } }],
   ["battaglia_p", "battaglia", { sec: 2.9, par: { y: 3860, lontano: 60, alba: [0, 143] }, suoni: { piu: SCENE.battaglia.suoni.piu.map(([k, ...r]) => [k + 1, ...r]) } }],
-  ["assedio_p", "assedio", { sec: 4, par: { via: 215, alba: [0, 273] } }],
+  ["assedio_p", "assedio", { sec: 4, par: { via: 215, alba: [0, 273], paese: true, breccia: 104, cam: [[6290, 2370, 1.1], [6340, 2390, 1.0]] } }],
   ["finale_p", "finale", { sec: 11.9, par: { crollo: 230, alba: [0, 475], scontro: true, cam: [[4760, 5100, 1.0], [4850, 5110, 0.82]] }, suoni: { ...SCENE.finale.suoni, spegni: [300, 400], piu: SCENE.finale.suoni.piu.map(([k, n, v, ...r]) => [k + 129, n, v * 1.36, ...r]) } }],
 ]) SCENE[nome] = { ...SCENE[da], ...o };

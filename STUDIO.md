@@ -21213,3 +21213,34 @@ soldati accavallata. Sul file finito 4581 fotogrammi a 60 fps costanti, i
 diciannove stacchi al loro posto, audio allineato al campione col mix (-14,3
 LUFS). I montaggi 2 e 3 danno lo stesso mix di prima, byte per byte. `npm test`:
 261 su 261. Il gioco non cambia, la versione nemmeno.
+
+### 9.386 Il quarto montaggio del trailer: il ponte in costruzione, le case bruciate, un paese dietro le mura
+
+*Richiesta dell'autore* (28 dicembre 2026): la fila nella pioggia (da 47 a 51 s)
+"ha gli omini che si fermano spesso, sostituiamola con una scena in cui succede
+altro", magari il ponte del livello 4 "in costruzione gia' a buon punto"; dietro
+le mura dell'assedio "dovrebbe esserci altro (torri? case? arcieri?)"; e "far
+vedere i soldati che bruciano case come meccanica di gioco".
+
+- *Il ponte* (`ponte4`): livello 4, notte e pioggia, quattro civili per riva. Il
+  cantiere parte oltre la meta', gli archi si chiudono a 45,37 s e il ponte e'
+  finito a 46,73, su due note; i civili di qua passano uno alla volta. La vita del
+  cantiere la porta avanti la scena: coi colpi veri ci vorrebbero minuti.
+- *Le case bruciate* (`incendio`): il villaggio nemico del livello 5, di notte;
+  undici guerrieri con l'ordine del gioco ("dare fuoco alle case") tirano le
+  frecce incendiarie a sei case. Una crolla a 49,70, su una nota.
+- *L'ordine della notte*: pattuglie, ponte, case bruciate, citta' in fiamme. Escono
+  la fila nella pioggia e la piazza con la fanteria ferma (`roma_p`).
+- *L'assedio* (`assedio_p`, `par.paese`): dietro le mura un municipio, sette case,
+  due torri e undici arcieri, che al primo crollo tirano alle catapulte. Sono mossi
+  a mano: da soli uscirebbero, perche' il loro tiro e' corto. La telecamera sta
+  piu' a destra. I montaggi 1, 2 e 3 tengono l'assedio di prima.
+- *I suoni* sono quelli delle scene (martelli, frecce, fuoco, pioggia), una decina
+  di dB sotto la musica nella banda chiara; i martelli del ponte a meta' volume.
+
+*Prove*: `controlla` sulle tre scene: nascono solo il ponte finito, le fiaccole
+delle case (prima dello stacco) e la rovina della casa; nessun soldato
+accavallato nell'incendio e nell'assedio. Sul file finito 4581 fotogrammi a 60
+fps costanti, i diciannove stacchi al loro posto, audio allineato al campione col
+mix (-14,3 LUFS). I montaggi 2 e 3 danno lo stesso mix di prima, byte per byte.
+`npm test`: 261 su 261. Il gioco non cambia, la versione nemmeno.
