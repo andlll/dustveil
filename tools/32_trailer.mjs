@@ -205,8 +205,9 @@ function monta(musica) {
   });
   args.push("-framerate", FPS, "-loop", 1, "-t", Math.ceil(dur) + 1, "-i", join(ROOT, "nuovi", "sprites", "logo_dustveil.png"));
   if (SFUMA) {
-    // il logo e la prima scena in fila, poi ognuna si scioglie nella seguente (basi dei tempi in fotogrammi: niente arrotondamenti)
-    const B = `fps=${FPS},settb=1/${FPS}`; f.push(`[v0][v1]concat=n=2:v=1,${B}[x1]`);
+    // il logo e la prima scena in fila, poi ognuna si scioglie nella seguente (i tempi contati in
+    // fotogrammi: con fps= l'arrotondamento mangiava l'ultimo)
+    const B = `settb=1/${FPS},setpts=N`; f.push(`[v0][v1]concat=n=2:v=1,${B}[x1]`);
     for (let k = 2; k < n; k++) f.push(`[v${k}]${B}[w${k}]`, `[x${k - 1}][w${k}]xfade=transition=fade:duration=${L[k].su / FPS}:offset=${L[k].t0 / FPS}[x${k}]`);
   }
   f.push(`${SFUMA ? `[x${n - 1}]` : `${L.map((_, k) => `[v${k}]`).join("")}concat=n=${n}:v=1,`}scale=in_color_matrix=bt601:out_color_matrix=bt709:out_range=tv[v]`);

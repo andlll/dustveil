@@ -21165,3 +21165,10 @@ bruschi". Anche questo brano non sta nel repository.
   occupavano due posti): qui il campo e' un poco piu' su. I montaggi 1, 2 e 3
   restano come sono: le scene ritoccate sono varianti (`_p`).
 
+*Prove*: 4581 fotogrammi a 60 fps costanti, ogni scena sul suo fotogramma prima e
+dopo le dissolvenze (confronto con le riprese), nessun salto fra due fotogrammi
+di fila, audio allineato al campione col mix, -14,2 LUFS, il limitatore non
+tocca niente. `controlla` sulle diciassette riprese nuove: compaiono solo il castello
+finito e la rovina. I montaggi 1, 2 e 3 danno lo stesso mix di prima, byte per
+byte, e i tre brani lo stesso taglio. `npm test`: 261 su 261. Come suonano le
+dissolvenze lo giudica l'autore. Il gioco non cambia, la versione nemmeno.
