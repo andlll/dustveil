@@ -21137,3 +21137,31 @@ sulle varianti: compaiono solo il castello finito e la rovina. Il montaggio 1
 da' la stessa musica e lo stesso mix di prima, byte per byte. `npm test`: 261
 su 261. Come suonano le giunte lo giudica l'autore. Il gioco non cambia, la
 versione nemmeno.
+
+### 9.383 Il quarto montaggio del trailer: una sola crescita, a dissolvenze
+
+*Richiesta dell'autore* (28 dicembre 2026), con un quarto brano: "lo zoom out
+citta' in fiamme di notte falli meno intensi, gli sfx riducili di un bel po' di
+dB, ti carico una nuova canzone (...) molto progressiva per cui eviterei salti
+bruschi". Anche questo brano non sta nel repository.
+
+- *La musica* (`musica.py 4`): un giro di quattro battute che si riempie per
+  quattro minuti. Cinque passaggi del giro, dal piu' vuoto al piu' pieno, uniti
+  da dissolvenze di 2-4 s dove il giro torna quasi uguale: 76 s. I passaggi
+  stanno in fase al millesimo: senza, le note basse si annullavano e a meta'
+  dissolvenza il livello calava di 2 dB.
+- *Il montaggio* (`sfuma` in `MONTAGGI`): niente stacchi, ogni scena si scioglie
+  nella seguente a cavallo della battuta, in 1 s all'inizio e in mezzo secondo
+  verso la fine; anche i suoni del gioco entrano ed escono con l'immagine. La
+  luce fa un giro solo: giorno, tramonto (il buio sulla battuta, a 37,7), notte,
+  alba. Il castello cade a 68,4, quando la musica si spegne.
+- *L'alba* e' quella dell'orologio del gioco (`H.alba`): comincia sul ponte e
+  ogni scena la riprende dal passo in cui l'ha lasciata quella prima.
+- *Le citta' in fiamme* (`roma_p`, `citta_p`): la scala cambia del 13% e del 10%,
+  prima del 61% e del 29%, e in piu' tempo.
+- *I suoni* sono 8 dB sotto quelli del montaggio 1 (`suoni: -8`); solo il crollo
+  del castello scende meno, perche' la musica in quel punto finisce.
+- La cavalleria della battaglia partiva storta (un banco e una pietra le
+  occupavano due posti): qui il campo e' un poco piu' su. I montaggi 1, 2 e 3
+  restano come sono: le scene ritoccate sono varianti (`_p`).
+

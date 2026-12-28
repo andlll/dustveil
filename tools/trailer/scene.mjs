@@ -73,7 +73,7 @@ export const MONTAGGI = {
     ["nebbia_p", 41.18], ["roma_p", 44.62], ["pioggia_p", 47.99], ["citta_p", 51.44],
     // l'ultimo giro: verso le mura, poi l'alba
     ["ponte_p", 54.95], ["frecce_p", 57.13], ["battaglia_p", 59.31], ["assedio_p", 61.48],
-    ["finale_p", 64.83], // il castello a 68,41, quando la musica si spegne; il titolo a 71,38
+    ["finale_p", 64.83, 0, 1.5], // il castello a 68,41, quando la musica si spegne; il titolo a 71,38
   ] },
 };
 
