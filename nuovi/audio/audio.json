@@ -416,6 +416,21 @@
       "gain": 0.13,
       "nota": "il loop del fiume, leggero (game/src/audio.js ambient, col livello di effects.js riverNoise: quanta acqua c'e' nella vista e attorno, da che parte; §9.169). Dalla registrazione caricata dall'autore il 21 novembre 2026 (MP3 320 kbit/s, 44,1 kHz, stereo, 11 s): entra in dissolvenza nel primo secondo (-66 -> -21 dB) e finisce a 10,95 s; in mezzo costante (RMS -19..-22 dB ogni 0,5 s), gorgoglii con picchi fino a -0,3 dB. Niente sotto i 150 Hz (gia' tagliati nella registrazione), il 60% dell'energia fra 600 e 2500 Hz. Il tratto da 1,2 a 9,4 s, con la fine dissolta in 1,5 s sull'inizio (8,2 s di giro); un calo largo di 3 dB attorno ai 2 kHz (due ottave e mezza) per un fondo meno tagliente; picco a -3 dB (livello medio -25,5), MP3 stereo a 192 kbit/s. Gain 0,13: a pieno livello ~ -43 dB di media, leggero, sotto il fuoco (-35) e la musica"
     },
+    "onde": {
+      "da": "onde.wav",
+      "tagli": [
+        [
+          0,
+          24000
+        ]
+      ],
+      "loop": {
+        "incrocio_ms": 0,
+        "stereo": true
+      },
+      "gain": 0.16,
+      "nota": "il mare che arriva a riva (game/src/audio.js ambient, col livello di beach.js surfNoise: quanta battigia c'e' nella vista e attorno, da che parte; al posto del fiume dove il mare tocca una spiaggia; \u00a79.388). Sintetizzato da tools/33_onde.py (niente registrazioni): quattro onde diverse in 24 s, che ricominciano senza attacco"
+    },
     "musica_archi": {
       "da": "loop1_archi.wav",
       "tagli": [[0, 42000]],

@@ -7,7 +7,8 @@
 //   S.stretta    il passo non si fa con la vista allargata (pioggia)
 //   S.acqua      niente riscaldamento delle particelle (gocce sull'acqua)
 // `par`: valori che `setup` trova in S (le varianti, in fondo al file).
-// `suoni` (suoni.mjs): volume, ritardo { nome: fotogrammi }, piu' [colpi aggiunti], spegni [da, a] (fotogrammi in cui il resto tace a poco a poco)
+// `suoni` (suoni.mjs): volume, ritardo { nome: fotogrammi }, piu' [colpi aggiunti], spegni [da, a] (fotogrammi in cui il resto tace a poco a poco),
+// da { nome: s } (da che punto del suo giro parte un suono continuo, al fotogramma 0: l'onda che si rompe quando serve)
 // Regole dell'autore: niente compare dal nulla, gli omini vanno in ordine
 // (niente mischie ne' ingorghi), il tramonto va col passo del gioco. Dopo
 // una modifica: `node tools/32_trailer.mjs controlla <scena>`.
@@ -68,7 +69,7 @@ export const MONTAGGI = {
     ["urbe", 27.539, 0.35], ["miniera_p", 30.267, 0.4], ["monastero", 32.268, 0.6],
     ["palude_p", 34.448, 0.617], // il buio comincia sulla battuta, a 37,65
     // il terzo: la notte
-    ["nebbia_p", 41.232, 0.35], ["ponte4", 44.615, 0.3, 0.5], // il ponte prende forma a 45,37 ed e' finito a 46,73
+    ["nebbia_p", 41.232, 0.35], ["ponte4", 44.615, 0.3, 0.5], // la campata in piu' a 45,37 (§9.388: non si finisce)
     ["incendio", 47.942, 0.3], ["citta_p", 51.479, 0.3], // una casa crolla a 49,70
     // l'ultimo giro: l'alba. Mai vicine due scene che si somigliano: l'assedio alle mura sta fra gli
     // arcieri e la carica, le catapulte sul ponte fra la carica e il castello
@@ -80,11 +81,13 @@ export const MONTAGGI = {
 
 export const SCENE = {
   // ------------------------------------------------ il paese e la raccolta
-  faro: { room: "sk_salento", sec: 3.5, setup(H, S) {
+  // [§9.388] sulla sabbia: zoccoli, suole e solchi restano dietro alla colonna; le onde arrivano a riva
+  faro: { room: "sk_salento", sec: 3.5, suoni: { da: { onde: 6.9 } }, setup(H, S) {
     H.kill("enemy_eco");
-    const L = H.col("ally_cavaliere", 4060, 3420, 10, 2, 105, 84, -0.42, 1);
-    H.G.advance(5); H.each(L, -370, 1000); H.G.advance(10);
-    S.camera = H.cam2([3420, 3800, 1.15], [3560, 3830, 1.02]);
+    const L = H.col("ally_cavaliere", 3818, 3720, 10, 2, 112, 72, 0, 1), C = [H.unit("ally_catapulta", 4000, 3190)];
+    H.G.advance(5); H.each(L, 0, 1300); H.go(C, 3818, 4300); H.G.advance(62);
+    S.tick = (k) => { if (!k) H.G.beach.surfClock(H.G.world).t = 6.9; }; // l'onda grossa si rompe a 1,4 s, a tempo col suo suono
+    S.camera = H.cam2([3600, 3940, 0.92], [3700, 3760, 0.84]);
   } },
   villaggio: { room: "match", sec: 3.55, setup(H, S) {
     H.night(0); H.kill("fog01", "fog_controller"); H.G.g.fogville = 0;
@@ -138,9 +141,8 @@ export const SCENE = {
     H.kill("enemy_eco");
     const c = H.all("centro")[0], x = c.x + 760, y = c.y - 40, f = H.unit("castello_fond", x, y);
     const om = [[-230, 90], [-160, 150], [-60, 190], [60, 200], [170, 160], [240, 90], [-260, 10]].map(([a, b]) => H.unit("ally_omino", x + a, y + b));
-    H.G.advance(5); H.hit(om, x, y + 20); H.G.advance(200);
-    // il castello cresce e finisce al fotogramma 162, su una nota
-    S.tick = (k) => { if (f.alive) f.life = f.slife * (k > 161 ? 1 : Math.min(0.98, 0.2 + k / 200)); };
+    f.life = f.slife * 0.52; H.G.advance(5); H.hit(om, x, y + 20); H.G.advance(200);
+    S.tick = H.tappa(f, 0.666, 162); // le mura salgono di un piano, su una nota
     S.camera = H.cam2([x - 120, y - 30, 0.92], [x + 20, y - 60, 0.78]);
   } },
 
@@ -206,11 +208,10 @@ export const SCENE = {
   ponte4: { room: "lvl04", sec: 3.9, setup(H, S) {
     S.stretta = true; H.night(0.6); H.rain(200); H.night(0.6); H.clearUnits(1650, 1950, 1100);
     const b = H.all("ponte")[0], om = [[1450, 1800], [1500, 1760], [1420, 1880], [1540, 1730], [1930, 2120], [1980, 2080], [1900, 2180], [2000, 2150]].map(([x, y]) => H.unit("ally_omino", x, y));
-    let fila = []; H.unit("palo_1", 2010, 2090); H.G.g.wood = 5000; b.life = b.slife * 0.55; H.G.advance(5);
+    H.unit("palo_1", 2010, 2090); H.G.g.wood = 5000; b.life = b.slife * 0.6; H.G.advance(5);
     for (const o of om) H.hit([o], b.x + 270, b.y + 170); H.G.advance(260);
-    S.tick = (k) => { H.G.g.wood = 5000; if (b.alive) b.life = b.slife * (k > 142 ? 1 : k < 61 ? 0.6 + 0.14 * k / 61 : 0.76 + 0.22 * (k - 61) / 82); 
-      if (k === 143) fila = om.slice(0, 4).sort((p, q) => Math.hypot(p.x - 1475, p.y - 1822) - Math.hypot(q.x - 1475, q.y - 1822));
-      if (k >= 145 && k % 16 === 1 && fila.length) H.go([fila.shift()], 2000, 2215); };
+    const T = H.tappa(b, 0.75, 61); // una campata in piu', su una nota; il ponte resta da finire
+    S.tick = (k) => { H.G.g.wood = 5000; T(k); };
     S.after = () => H.night(0.6);
     S.camera = H.cam2([1650, 1930, 0.78], [1720, 1955, 0.68]);
   } },

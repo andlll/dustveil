@@ -295,6 +295,37 @@ function insidePoly(px, py, q) {
   return ins;
 }
 
+// Le celle sotto la parte percorribile dei ponti (dipinti, modulari e a
+// linee) a 0: li' non c'e' acqua, ne' sabbia (beach.js, §9.388)
+export function clearBridges(w, grid, C, gw, gh) {
+  // [§9.100] sotto i ponti dipinti (il piano percorribile: la loro maschera)
+  // niente acqua
+  for (const name of PAINTED_BRIDGES) {
+    for (const i of w.all(name)) {
+      const bb = w.bbox(i);
+      if (!bb) continue;
+      for (let cy = Math.max(0, Math.floor(bb[1] / C)); cy <= Math.min(gh - 1, Math.floor(bb[3] / C)); cy++) {
+        for (let cx = Math.max(0, Math.floor(bb[0] / C)); cx <= Math.min(gw - 1, Math.floor(bb[2] / C)); cx++) {
+          if (grid[cy * gw + cx] && w.pointIn(i, (cx + 0.5) * C, (cy + 0.5) * C)) grid[cy * gw + cx] = 0;
+        }
+      }
+    }
+  }
+  // [§9.245] sotto la parte percorribile dei ponti modulari niente acqua
+  // (modbridge.js clearWalk, che il gioco e l'editor appendono al mondo:
+  // questo file va anche nell'anteprima di Tiled, da solo)
+  if (w.clearWalk) w.clearWalk(grid, C, gw, gh);
+  // sotto i ponti (e la loro facciata) niente acqua: si passa
+  for (const b of w.bridges || []) {
+    const q = b.cover, xs = q.map((p) => p[0]), ys = q.map((p) => p[1]);
+    const cx0 = Math.max(0, Math.floor(Math.min(...xs) / C)), cx1 = Math.min(gw - 1, Math.floor(Math.max(...xs) / C));
+    const cy0 = Math.max(0, Math.floor(Math.min(...ys) / C)), cy1 = Math.min(gh - 1, Math.floor(Math.max(...ys) / C));
+    for (let cy = cy0; cy <= cy1; cy++) {
+      for (let cx = cx0; cx <= cx1; cx++) if (insidePoly((cx + 0.5) * C, (cy + 0.5) * C, q)) grid[cy * gw + cx] = 0;
+    }
+  }
+}
+
 // Le celle d'acqua dei fiumi a linee di w.rivers (una volta, poi da
 // w._riverCells): grid 1 = acqua; stretch, per ogni cella, il tratto di
 // fiume che la contiene (stretches: l'angolo del tratto, in gradi come
@@ -343,32 +374,7 @@ export function riverCells(w) {
       }
     }
   }
-  // [§9.100] sotto i ponti dipinti (il piano percorribile: la loro maschera)
-  // niente acqua
-  for (const name of PAINTED_BRIDGES) {
-    for (const i of w.all(name)) {
-      const bb = w.bbox(i);
-      if (!bb) continue;
-      for (let cy = Math.max(0, Math.floor(bb[1] / C)); cy <= Math.min(gh - 1, Math.floor(bb[3] / C)); cy++) {
-        for (let cx = Math.max(0, Math.floor(bb[0] / C)); cx <= Math.min(gw - 1, Math.floor(bb[2] / C)); cx++) {
-          if (grid[cy * gw + cx] && w.pointIn(i, (cx + 0.5) * C, (cy + 0.5) * C)) grid[cy * gw + cx] = 0;
-        }
-      }
-    }
-  }
-  // [§9.245] sotto la parte percorribile dei ponti modulari niente acqua
-  // (modbridge.js clearWalk, che il gioco e l'editor appendono al mondo:
-  // questo file va anche nell'anteprima di Tiled, da solo)
-  if (w.clearWalk) w.clearWalk(grid, C, gw, gh);
-  // sotto i ponti (e la loro facciata) niente acqua: si passa
-  for (const b of w.bridges || []) {
-    const q = b.cover, xs = q.map((p) => p[0]), ys = q.map((p) => p[1]);
-    const cx0 = Math.max(0, Math.floor(Math.min(...xs) / C)), cx1 = Math.min(gw - 1, Math.floor(Math.max(...xs) / C));
-    const cy0 = Math.max(0, Math.floor(Math.min(...ys) / C)), cy1 = Math.min(gh - 1, Math.floor(Math.max(...ys) / C));
-    for (let cy = cy0; cy <= cy1; cy++) {
-      for (let cx = cx0; cx <= cx1; cx++) if (insidePoly((cx + 0.5) * C, (cy + 0.5) * C, q)) grid[cy * gw + cx] = 0;
-    }
-  }
+  clearBridges(w, grid, C, gw, gh);
   return (w._riverCells = { C, gw, gh, grid, stretch, stretches });
 }
 

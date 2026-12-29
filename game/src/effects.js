@@ -200,7 +200,9 @@ export function waterMap(w) {
 // del 3% a meta', uno appena fuori dal bordo si sente piano. pan: la media
 // delle posizioni dell'acqua, pesata.
 export const RIVER_STEP = 48, RIVER_FULL = 0.12, RIVER_MARGIN = 700;
-export function riverNoise(w, cam, place) {
+// [§9.388] skip: le celle che non contano (il mare davanti a una spiaggia,
+// beach.js: li' si sentono le onde)
+export function riverNoise(w, cam, place, skip = null) {
   const wm = waterMap(w);
   if (!wm || !cam) return { level: 0, pan: 0 };
   const S = RIVER_STEP, M = RIVER_MARGIN;
@@ -211,7 +213,7 @@ export function riverNoise(w, cam, place) {
       const inView = x >= cam.x && x <= cam.x + cam.w && y >= cam.y && y <= cam.y + cam.h;
       if (inView) view++;
       const cx = Math.floor(x / wm.C);
-      if (cx < 0 || cy < 0 || cx >= wm.gw || cy >= wm.gh || !wm.grid[cy * wm.gw + cx]) continue;
+      if (cx < 0 || cy < 0 || cx >= wm.gw || cy >= wm.gh || !wm.grid[cy * wm.gw + cx] || (skip && skip[cy * wm.gw + cx])) continue;
       const [g, p] = place(x, y);
       water += g; pan += g * p;
     }

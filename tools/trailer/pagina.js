@@ -49,6 +49,16 @@
   // la colonna fino a che la testa e' a X (o a Y), ripetuta ogni tanto: con un ordine solo gli
   // ultimi, che trovano il loro posto occupato da chi ci passa, si fermano subito
   H.march = (L, X, Y) => { const d = X ? X - L[0].x : Y - L[0].y; if (d > 30) H.each(L, X ? d : 0, X ? 0 : d); };
+  // [§9.388] un cantiere col suo passo vero, dai colpi di chi ci lavora: solo la soglia (parte della
+  // vita piena) che cambia il disegno si passa al fotogramma k0, su una nota
+  H.tappa = (f, soglia, k0) => {
+    const v = f.slife * soglia;
+    f.life = v - 40; // (in un passo i colpi di tutti sommano qualche punto: il tetto sta sotto la soglia)
+    return (k) => {
+      if (f.alive && k < k0) f.life = Math.min(f.life, v - 20);
+      if (f.alive && k === k0) f.life = Math.max(f.life, v + 0.5);
+    };
+  };
   // i nemici avanzano verso (x,y)
   H.charge = (L, x, y) => {
     const ff = p.flowField(p.goalField(x, y, true, false, true));

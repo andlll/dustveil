@@ -15,7 +15,8 @@ browser). Scrive game/assets/audio/<nome>_<n>.mp3 e game/assets/audio/audio.json
 
 Unica dipendenza: ffmpeg (con libmp3lame).
 
-  python3 tools/18_audio.py
+  python3 tools/18_audio.py            # tutti
+  python3 tools/18_audio.py onde       # [§9.388] solo questi: gli altri file restano com'erano
 """
 import json
 import os
@@ -59,12 +60,23 @@ def main():
     cfg = json.load(open(os.path.join(SRC, "audio.json"), encoding="utf-8"))
     target = cfg.get("picco_db", -3)
     os.makedirs(OUT, exist_ok=True)
+    only = sys.argv[1:]
+    unknown = [n for n in only if n not in cfg["suoni"]]
+    if unknown:
+        raise SystemExit("suoni che non ci sono in audio.json: " + ", ".join(unknown))
+    old = {}
+    if only:
+        old = json.load(open(os.path.join(OUT, "audio.json"), encoding="utf-8"))["sounds"]
     for f in os.listdir(OUT):
-        if f.endswith(".mp3") or f.endswith(".wav"):
+        if (f.endswith(".mp3") or f.endswith(".wav")) and (not only or re.sub(r"_\d+\.\w+$", "", f) in only):
             os.remove(os.path.join(OUT, f))
     manifest = {"sounds": {}}
     total = 0
     for name, s in cfg["suoni"].items():
+        if only and name not in only:
+            if name in old:
+                manifest["sounds"][name] = old[name]
+            continue
         fin, fout = s.get("dissolvenza_ms", [2, 60])
         # [§9.139] il filtro di pulizia (ffmpeg -af, p.es. il passa-alto),
         # prima delle dissolvenze

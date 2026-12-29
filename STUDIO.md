@@ -21267,3 +21267,48 @@ nessuna coppia di soldati accavallata negli scontri. Sul file finito 4581
 fotogrammi a 60 fps costanti, i diciannove stacchi al loro posto, audio allineato
 al campione col mix (-14,3 LUFS). I montaggi 2 e 3 danno lo stesso mix di prima,
 byte per byte. `npm test`: 261 su 261. Il gioco non cambia, la versione nemmeno.
+
+### 9.388 La spiaggia: orme, solchi e onde a riva; nel trailer i cantieri fanno un passo solo
+
+*Richieste dell'autore* (29 dicembre 2026): "scene con cantieri (ponte e castello)
+non accelerarle in modo che finiscano per forza, basta anche che si vede un solo
+step di passaggio intermedio"; "sia in game che nel trailer orme dei cavalli sulla
+sabbia (e della fanteria se ci passa) che si dissolvono dopo un po' e sfx di onde
+del mare che arrivano a riva"; "anche i solchi delle ruote delle macchine
+d'assedio"; e per le onde "anche vfx [...] ma solo su specchi d'acqua dove abbia
+senso".
+
+- *Dove c'e' sabbia e dove c'e' mare* (`beach.js`). Sabbia: le macchie `sabbia` della
+  mappa, fino a meta' della sfumatura, senza acqua ne' ponti. Mare: l'acqua piu'
+  larga di 640 px (i fiumi piu' larghi della campagna fanno 600), e solo dove tocca
+  la sabbia. Oggi e' solo Salento; lvl08 e lvl09 hanno la sabbia lungo un fiume, e
+  li' ci sono le orme ma non le onde. Vale da se' per le mappe dell'editor.
+- *Le orme* (`footprints.js`): il ferro di cavallo della cavalleria, la suola di chi e'
+  a piedi (anche i civili), due solchi continui per arieti e catapulte, che in curva
+  girano piano. Intere 7 s, poi svaniscono in 8. Al piu' 6000 insieme: oltre, le piu'
+  vecchie sbiadiscono prima. Chi e' nella nebbia non ne lascia: direbbe dove passa.
+- *Le onde* (`surf.js`): una cresta di schiuma si avvicina, si rompe a riva, sale a
+  lingue sulla sabbia fino a una sessantina di px, si ritira e lascia la sabbia
+  bagnata, che asciuga. Ogni tratto di riva ha il suo ritardo e la sua forza. Sulla
+  riva lontana, dove si vede la parete, l'onda arriva ma non sale. Le orme che
+  raggiunge le cancella.
+- *Il suono* (`onde`, `tools/33_onde.py`): 24 s in giro, quattro onde, sintetizzate. Il
+  disegno e' a tempo col suono: gli stessi istanti, e un orologio che va dietro al
+  suono piano, senza saltare. Davanti alla spiaggia il mare non gorgoglia piu' come
+  un fiume.
+- *Solo disegno*: la partita non legge niente di tutto questo, non si salva e non tocca
+  la sequenza casuale. Con la qualita' bassa non c'e'; con l'erba spenta restano le
+  orme e non le onde.
+- *Il trailer*. Il faro (`faro`): dieci cavalieri in fila per due lungo il mare e una
+  catapulta che li segue; l'onda grossa si rompe a 1,4 s dallo stacco, col suo suono
+  (`suoni.da`). Il castello e il ponte (`cantiere`, `ponte4`) cambiano fase una volta
+  sola, su una nota (`H.tappa`), e restano da finire; il resto va al ritmo dei colpi
+  veri. Rifatto il montaggio 4; gli altri prendono le scene nuove quando si rigirano.
+
+*Prove*: `npm test` 271 su 271 (dieci nuove in `beach.test.mjs`); nel browser
+`sand.mjs` (nuova, anche nella CI), piu' ambience, rivers, ripples, bridge,
+modbridge, edwater, pvp, e su Salento replay, determinism, saves e soak. Sul
+trailer: `controlla` sulle tre scene, 4581 fotogrammi a 60 fps costanti, i
+diciannove stacchi al loro posto, audio allineato al campione col mix (-14,3
+LUFS). I montaggi 2 e 3, con le riprese che avevano, danno lo stesso mix di
+prima, byte per byte. La versione non cambia.

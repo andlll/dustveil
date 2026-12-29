@@ -24,6 +24,9 @@ import { enemyBuilding, oBox, church, crossEffect, roleAssign, ENEMY_BUILDINGS }
 import { enemyManager, enemyManagerLv2, enemyManagerLv3, enemyManagerLv4, enemyManagerLv5, enemyManagerLv6, lockedTower, levelStep, lvl05Setup, objectiveMarks } from "./levels.js";
 import { sliced, neutral, splitGroups, createNeutral } from "./scenario.js";
 import { startCrumble, crumbleStep, crumbleExtras, crumbleShadows, ruinAlpha, crumbling, crumbleFall } from "./crumble.js"; // §9.362
+import { printsStep, drawPrints, prints, printLeft, PRINTS } from "./footprints.js"; // §9.388
+import { sandMap, seaMap, surfNoise } from "./beach.js"; // §9.388
+import { drawSurf, shoreLines, surfClock, SURF } from "./surf.js"; // §9.388
 import { crumbleDust, cloudBlobs, drawCloudShadows, shadeAt, ambienceStep, treeSway, SWAY_DRAW, leafType } from "./ambience.js";
 import { allyRam, allyCatapult, catapultBullet, debris, bloodSplat, fireBullet, smoke, enemyRam, enemyCatapult, settleSiege } from "./siege.js";
 import { cintaMuro, cintaTorre, cintaPorta, cintaPaliz, cintaFond, enemyCinta, enemyCintaFond, cintaAction, cintaGateAction, cintaTurretAction,
@@ -976,6 +979,7 @@ async function main() {
     for (const w of sides) settleSiege(w); // §9.79
     pvpVisibility(world, sightK); // §9.155: la nebbia di guerra della partita a due
     ambienceStep(world, cam); // §9.84: fumo, polvere, crolli
+    if (settings.quality !== "low") printsStep(world); // §9.388: le orme sulla sabbia
     crumbleStep(world, (x, y, depth) => crumbleDust(world, cam, x, y, depth)); // §9.362
     for (const w of sides) houseTorches(w); // §9.104: le fiaccole sulle case
     recountSelection(mine); // §6.1 n.81
@@ -1022,6 +1026,10 @@ async function main() {
     const blobs = r.software || settings.quality === "low" ? [] : cloudBlobs(world, cam);
     // [§9.105] gli alberi che ondeggiano col vento (non con la qualita' bassa)
     world.sway = settings.quality === "low" ? null : (i) => (SWAY_DRAW.has(i.object) ? treeSway(world, i) : null);
+    if (settings.quality !== "low") { // §9.388: le orme sulla sabbia e le onde a riva, sotto le ombre
+      drawPrints(r, world, cam);
+      if (settings.grass) drawSurf(r, world, cam);
+    }
     drawCintaShadows(r, world, cam, crumbleShadows(world)); // §9.337: le ombre delle mura nuove, fra il suolo e gli oggetti
     drawCloudShadows(draw, blobs);
     // il Draw End del manager (con nebbia e notte) gira alla sua depth fra
@@ -1310,6 +1318,7 @@ async function main() {
                       apply();
                     },
                     ambience: { cloudBlobs, shadeAt, leafType }, // §9.84, §9.106
+                    beach: { sandMap, seaMap, surfNoise, prints, printLeft, PRINTS, shoreLines, surfClock, SURF }, // §9.388
                     crumbles: () => crumbling(world), crumbleFall, // §9.362
                     // per i test: avanza la simulazione di n passi senza disegnare
                     advance(n) { for (let k = 0; k < n; k++) step(); },

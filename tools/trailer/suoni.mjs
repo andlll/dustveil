@@ -12,7 +12,7 @@ const FPS = 60, VOCI = 4, ATTESA = 0.045; // audio.js VOICES, MIN_GAP
 // I volumi: con la musica a RIF dB (il piano) i colpi vanno al volume del
 // gioco per COLPI, i continui a tanti dB (CONTINUI). Dove la musica e' piu'
 // forte salgono con lei, di SEGUE dB ogni dB
-const RIF = -23, SEGUE = 0.9, COLPI = 0.8, CONTINUI = { pioggia: -31, zoccoli: -27, fuoco: -28, fiume: -36 };
+const RIF = -23, SEGUE = 0.9, COLPI = 0.8, CONTINUI = { pioggia: -31, zoccoli: -27, fuoco: -28, fiume: -36, onde: -28 };
 const EFFETTI = -4; // dB, tutti i suoni insieme (l'autore: "un po' piu' bassi")
 const MUSICA = 0.84, POSTO = 0.3; // la musica nel mix (-1,5 dB), e quanto si abbassa ancora sotto un suono forte (al piu' -3 dB)
 const CODA = 0.35, TETTO = 0.86; // s che un suono dura oltre lo stacco; picco finale (-1,3 dB)
@@ -84,7 +84,7 @@ export function effetti(scene, SCENE, clip, assets, tot, musica, piu = 0) {
     }
     // i continui: dallo stacco, col livello di ogni fotogramma
     for (const [n, lv] of Object.entries(r.continui)) {
-      const x = piano(file(man[n].files[0], 2)), len = x[0].length, off = Math.floor(caso() * len), k0 = Math.round(t0 * SR), kf = Math.round(fine * SR), g0 = db(CONTINUI[n] - livello(x)) * su;
+      const x = piano(file(man[n].files[0], 2)), len = x[0].length, dove = caso() * len, da = (S.da || {})[n], off = Math.floor(da === undefined ? dove : (da + a / FPS) * SR) % len, k0 = Math.round(t0 * SR), kf = Math.round(fine * SR), g0 = db(CONTINUI[n] - livello(x)) * su;
       let g = -1, p = 0; const su_ = 0.05 * SR, giu = 0.2 * SR, passo = 1 / (0.25 * SR);
       for (let i = k0; i < Math.min(N, kf + giu); i++) {
         const e = lv[Math.min(z - 1, a + Math.floor((i - k0) / SR * FPS))] || [0, 0];
