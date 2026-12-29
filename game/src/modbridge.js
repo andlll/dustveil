@@ -62,7 +62,7 @@ export const MOD_STYLES = {
   },
   m1c: { // §9.249: terzo angolo (da sopra verso chi guarda, ripido)
     item: "ponte_m1",
-    joins: { sc: [34.2, 54.4], cc: [57.4, 134.2], ce: [54.8, 135] },
+    joins: { sc: [38.1, 53.8], cc: [57.4, 134.2], ce: [54.8, 135] }, // sc: §9.390
     s: { obj: "ponte_m1c_s", ...P([202, -27.5], [252, 21], [22, 55],
       [[-7,25,26],[-6,25,27],[-5,25,28],[-4,24,29],[-3,16,30],[-2,-4,-2,10,31],[-1,-4,-1,3,32],[0,-4,32],[1,-4,32],[2,-3,33],[3,-3,33],[4,-2,34],[5,-2,35],[6,-2,36],[7,-1,35],[8,0,34],[9,0,32],[10,0,28],[11,1,22],[12,1,16],[13,1,10],[14,2,4]], "LB") },
     c: { obj: "ponte_m1c_c", ...P([215, -31.5], [272.5, 98.5], [45, 133.5],
@@ -72,7 +72,7 @@ export const MOD_STYLES = {
   },
   m1d: { // §9.249: quarto angolo (in giu' a destra)
     item: "ponte_m1",
-    joins: { sc: [137.5, 34.1], cc: [168.4, 98.4], ce: [151.8, 100.4] },
+    joins: { sc: [146.5, 29.6], cc: [168.4, 98.4], ce: [151.8, 100.4] }, // sc: §9.390
     s: { obj: "ponte_m1d_s", ...P([162.8, -75], [296.5, -61.5], [128, 17.5],
       [[-13,20,23],[-12,20,30],[-11,20,22,24,37],[-10,20,26,27,29,31,38],[-9,18,33,36,38],[-8,16,38],[-7,14,38],[-6,12,38],[-5,11,38],[-4,9,40],[-3,7,41],[-2,5,40],[-1,-1,2,4,38],[0,-1,37],[1,-1,35],[2,-1,33],[3,0,32],[4,2,30],[5,4,28],[6,5,27],[7,6,25],[8,10,23],[9,12,21],[10,13,20],[11,13,18],[12,14,16]], "LB") },
     c: { obj: "ponte_m1d_c", ...P([152.5, -91], [315.8, 8], [152.5, 101.5],
@@ -162,7 +162,7 @@ export const MOD_STYLES = {
   },
   m3: { // §9.252: stile 3 (legno a croci), primo angolo (in su a destra)
     item: "ponte_m3", edge: TRUSS,
-    joins: { sc: [87.4, -100.1], cc: [91.4, -54.5], ce: [92.5, -53.9] },
+    joins: { sc: [87.4, -100.1], cc: [91.4, -54.5], ce: [101.2, -48.7] }, // ce: §9.390
     s: { obj: "ponte_m3_s", ...P([-162, -95], [-74, -194], [91, -97],
       [[-30,-10,-9],[-29,-11,-9],[-28,-12,-9],[-27,-12,-9],[-26,-13,-9],[-25,-14,-9],[-24,-15,-7],[-23,-16,-6],[-22,-17,-4],[-21,-18,-2],[-20,-18,0],[-19,-19,1],[-18,-20,3],[-17,-21,5,10,12],[-16,-22,6,9,12],[-15,-22,12],[-14,-22,12],[-13,-22,12],[-12,-22,12],[-11,-19,11],[-10,-17,11],[-9,-15,13,14,15],[-8,-14,14],[-7,-12,12],[-6,-10,11],[-5,-8,9],[-4,-7,8],[-3,-5,5],[-2,-3,4],[-1,-1,2],[0,-1,1]], "LB") },
     c: { obj: "ponte_m3_c", ...P([-165, -95], [-71, -148], [95, -53],
@@ -172,7 +172,7 @@ export const MOD_STYLES = {
   },
   m3b: { // §9.252: stile 3 (legno a croci), secondo angolo (in su, ripido)
     item: "ponte_m3", edge: TRUSS,
-    joins: { sc: [28.5, -116.3], cc: [30.5, -73.7], ce: [28.8, -81.4] },
+    joins: { sc: [28.5, -116.3], cc: [30.5, -73.7], ce: [34.3, -80.5] }, // ce: §9.390
     s: { obj: "ponte_m3b_s", ...P([-223, -34], [-191, -154], [32, -118],
       [[-24,-24,-23],[-23,-25,-23],[-22,-25,-23],[-21,-25,-23],[-20,-25,-23,4,5],[-19,-26,-17,4,5],[-18,-26,-11,3,5],[-17,-26,-5,3,5],[-16,-26,1,3,5],[-15,-27,5],[-14,-27,5],[-13,-27,5],[-12,-27,5],[-11,-28,5,7,9],[-10,-28,8],[-9,-29,8],[-8,-29,7],[-7,-29,6],[-6,-29,6],[-5,-29,5],[-4,-26,4],[-3,-19,4],[-2,-12,3],[-1,-6,2],[0,0,1]], "LB") },
     c: { obj: "ponte_m3b_c", ...P([-213, -37], [-187, -111], [26, -76],
@@ -182,7 +182,7 @@ export const MOD_STYLES = {
   },
   m3c: { // §9.252: stile 3 (legno a croci), terzo angolo (in giu', ripido)
     item: "ponte_m3", edge: TRUSS,
-    joins: { sc: [8.0, 24.3], cc: [28.6, 73.9], ce: [33.9, 72.6] },
+    joins: { sc: [19.5, 22.9], cc: [28.6, 73.9], ce: [37.8, 72.0] }, // sc, ce: §9.390
     s: { obj: "ponte_m3c_s", ...P([195, -32], [208, -11], [13, 20],
       [[-8,24,26],[-7,23,28],[-6,23,29],[-5,23,29],[-4,-5,-3,21,29],[-3,-5,-1,14,29],[-2,-5,0,7,30],[-1,-5,31],[0,-5,32],[1,-5,33],[2,-4,32],[3,-3,31],[4,-2,25,27,29],[5,-2,18],[6,-2,12],[7,-1,6],[8,-1,1],[9,-1,1]], "LB") },
     c: { obj: "ponte_m3c_c", ...P([210, -32], [230, 42], [18, 75],
@@ -192,7 +192,7 @@ export const MOD_STYLES = {
   },
   m3d: { // §9.253: stile 3 (legno a croci), quarto angolo (in giu' a destra)
     item: "ponte_m3", edge: TRUSS,
-    joins: { sc: [72.8, 8.5], cc: [91.3, 54.8], ce: [93.1, 53.6] },
+    joins: { sc: [83.2, 2.5], cc: [91.3, 54.8], ce: [93.1, 53.6] }, // sc: §9.390
     s: { obj: "ponte_m3d_s", ...P([161, -91], [248, -92], [81, 4],
       [[-17,21,33],[-16,21,33],[-15,21,33],[-14,21,22,23,33],[-13,21,33],[-12,20,33],[-11,18,32],[-10,16,35],[-9,14,37],[-8,13,35],[-7,11,34],[-6,9,32],[-5,0,30],[-4,0,28],[-3,0,27],[-2,0,25],[-1,0,23],[0,0,21],[1,2,20],[2,6,18],[3,7,16],[4,7,14],[5,10,13],[6,11,12]], "LB") },
     c: { obj: "ponte_m3d_c", ...P([163, -91], [258, -40], [90, 55],
@@ -332,7 +332,9 @@ export function modLayout(style, x, y, wet) {
   // facevano uno scalino), ma da tools/23_ponti.py, coi due vincoli insieme:
   // il bordo d'attacco del piano (L-B, la linea nera) sul bordo d'uscita (T-R)
   // del pezzo prima, la ringhiera di destra sulla stessa retta di quella del
-  // pezzo prima (le ringhiere sono piu' lunghe del piano: si sovrappongono)
+  // pezzo prima (le ringhiere sono piu' lunghe del piano: si sovrappongono);
+  // [§9.390] dove rampa e modulo si piegano l'uno sull'altro, le teste delle
+  // due ringhiere una sull'altra
   const jSC = S.joins.sc, jCC = S.joins.cc, jCE = S.joins.ce;
   const sLow = mid(s.L, s.B), eLow = mid(e.T, e.R);
   const tv = unit(jCC), wv = sub(c.B, c.L);
@@ -415,6 +417,36 @@ export function expandModItems(room) {
   return room;
 }
 
+
+// [§9.390, segnalazione dell'autore: "il ponte stesso ha la salita di
+// sinistra disallineata"] Sette attacchi fra rampa e modulo erano spostati di
+// 4-12 px lungo la giuntura (la ringhiera di un pezzo sporgeva oltre quella
+// dell'altro): corretti nei joins. Le mappe salvate prima hanno le rampe alla
+// distanza vecchia: all'apertura (validateMap) una rampa esattamente a quella
+// distanza da un modulo va alla distanza giusta; il resto non si tocca.
+const OLD_JOINS = {
+  m1c: { sc: [34.2, 54.4] }, m1d: { sc: [137.5, 34.1] }, m3: { ce: [92.5, -53.9] }, m3b: { ce: [28.8, -81.4] },
+  m3c: { sc: [8.0, 24.3], ce: [33.9, 72.6] }, m3d: { sc: [72.8, 8.5] },
+};
+export function alignRamps(list) {
+  let n = 0;
+  for (const [st, old] of Object.entries(OLD_JOINS)) {
+    const S = MOD_STYLES[st], cs = list.filter((e) => e.object === S.c.obj);
+    if (!cs.length) continue;
+    for (const q of Object.keys(old)) {
+      const entry = q === "sc", k = entry ? -1 : 1, o = old[q], j = S.joins[q]; // (l'ingresso sta prima del modulo, l'uscita dopo)
+      for (const e of list) {
+        if (e.object !== (entry ? S.s : S.e).obj) continue;
+        const c = cs.find((m) => Math.abs((e.x - m.x) * k - o[0]) <= 1 && Math.abs((e.y - m.y) * k - o[1]) <= 1);
+        if (!c) continue;
+        e.x = Math.round(c.x + k * j[0]);
+        e.y = Math.round(c.y + k * j[1]);
+        n++;
+      }
+    }
+  }
+  return n;
+}
 
 // ------------------------------------------------- l'editor: i ponti interi
 // [§9.255, richiesta dell'autore: "quando una polilinea del sentiero e della

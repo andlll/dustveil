@@ -20998,3 +20998,408 @@ Rifatto l'assedio con 28 semi: in 3 la breccia non arrivava mai.
 *Prove*: gli stessi tre semi adesso aprono la breccia a circa 4' e colpiscono
 il centro a meno di 6'; siegecpu.test.mjs; cpusiege.mjs, parte nuova
 "ricambio", e il seme fisso nelle altre. Nella stessa versione (0.2629).
+
+### 9.379 Il trailer: gli script con cui e' girato
+
+*Richiesta dell'autore* (27 dicembre 2026): "riesci a prepararmi un trailer di
+60 secondi con varie scene di gioco? Piu' vario possibile prendendo i vari
+scenari a 60fps fissi"; poi, dopo quattro versioni, "si', salva gli script del
+trailer nel repository". I video no: si rifanno.
+
+- *Come si gira*: `tools/32_trailer.mjs` apre il gioco vero in un Chromium
+  senza finestra e fa un passo per fotogramma, percio' i 60 fps sono fissi
+  anche se disegnare e' lento. Il gioco non cambia: quello che serve solo alla
+  ripresa sta in `tools/trailer/pagina.js`, iniettato nella pagina.
+- *Le scene* sono in `tools/trailer/scene.mjs`: venti nel montaggio (l'apertura
+  col logo di Mount Fuji Software, nove mappe della schermaglia, il tutorial e
+  sette livelli della campagna), una di scorta. Velo di polvere e titolo del
+  finale li mette il montaggio.
+- *Le correzioni dell'autore*, da tenere anche per le scene nuove:
+  - "ogni tanto ci sono cose che compaiono dal nulla": nel gioco risorse,
+    rovine, pali, fuochi delle citta' e nemici si vedono solo con un alleato
+    vicino. Nel trailer sempre;
+  - "evitiamo scene in cui gli omini si incasinano": schiere ordinate su
+    terreno aperto, e la carica stacca prima della mischia;
+  - le scene di raccolta "sparse nel trailer", non di fila;
+  - la pioggia sul ponte dei cavalieri, per le gocce sull'acqua;
+  - il passaggio dal giorno alla notte "non la acceleriamo": va con l'orologio
+    del gioco, dal tramonto avviato, e stacca col buio a meta'.
+- *La musica*: `tools/32_ritmo.py` ricava da un brano tempo, battiti e colpi
+  forti, per metterci sopra gli stacchi; `monta <brano>` lo mette nel video.
+
+*Prove*: rifatto tutto da zero con questi script (riprese in 6 minuti,
+montaggio in 4) e confrontato con la quarta versione mandata all'autore:
+stesse scene e stessi movimenti, 3600 fotogrammi, 60 s, 60 fps costanti;
+cambiano solo fiori, foglie e i pezzi sparsi del logo, che il gioco mette a
+caso. `controlla` su tutte e venti le scene (la scorta compresa): non compare
+niente, a parte il castello finito e la rovina. Montaggio con un brano finto:
+l'audio c'e' e dura quanto il video; di quel brano `32_ritmo.py` ritrova tempo
+(97 BPM), primo battito e colpo forte. Il gioco non cambia, la versione nemmeno.
+
+### 9.380 Il trailer a tempo con la musica
+
+*Richiesta dell'autore* (27 dicembre 2026): col brano scelto da lui, "decidi tu
+come usarlo nel montaggio"; poi: "non e' mandatorio stare nel minuto, capisci
+come fare una tempistica giusta in modo da incastrare brano e sequenze". Il
+brano e il video non stanno nel repository.
+
+- *Il brano* (264 s, circa 141,5 battiti al minuto, un accordo ogni 8 battiti)
+  si taglia con `tools/trailer/musica.py`: il piano da solo dell'inizio, il
+  crescendo e il picco presi 96,6 s dopo (stesso giro di accordi, percio' la
+  giunta cade sullo stesso accordo), il vuoto prima della ripresa, la ripresa
+  coi bassi che sfuma nel finale quieto. In tutto 62,2 s.
+- *Gli stacchi* di `MONTAGGIO` sono istanti, non piu' durate, e stanno sugli
+  accordi: 3,4 s le scene lunghe, meta' le corte. Prima il paese e la raccolta
+  col piano, poi la marcia nel crescendo, la guerra nella parte forte.
+- *I fatti sui colpi*: il castello finito su una nota (20,4 s), il buio che
+  comincia con l'esplosione (34,7 s, sempre con l'orologio del gioco), le mura
+  che cadono sul battere (51,4 s) e due battiti dopo, il castello che crolla quando la
+  musica si ferma (54,8 s), il titolo sul colpo di basso (56,5 s).
+- *Scene rigirate* perche' piu' lunghe: apertura, faro, villaggio, legna, lago,
+  cantiere, monastero, palude, citta', assedio, finale. Al faro i cavalieri
+  passano piu' lontani dallo spigolo, dove si stringevano.
+
+*Prove*: sul file finito, 3733 fotogrammi a 60 fps costanti (uguali al
+precedente solo nel logo fermo), audio lungo quanto il video, 62,2 s, picco
+-0,9 dB. Col piano e nel crescendo gli stacchi stanno entro due fotogrammi
+dall'attacco dell'accordo; nella parte forte, troppo densa per misurare ogni
+attacco, seguono la griglia dei battiti. `controlla` sulle scene
+rigirate: non compare niente, a parte il castello finito e la rovina, al
+massimo due coppie sovrapposte. Come suonano le giunte lo giudica l'autore. Il
+gioco non cambia, la versione nemmeno.
+
+### 9.381 Il trailer coi suoni del gioco
+
+*Richiesta dell'autore* (27 dicembre 2026): "riesci a inserirci anche i vfx del
+gioco? Ad esempio la pioggia, gli zoccoli dei cavalli, i colpi di piccone".
+
+- *Da dove vengono*: il gioco chiede tutti i suoni a `audio.js` (`play` i colpi,
+  `ambient` quelli continui). Nella ripresa `pagina.js` li annota invece di
+  suonarli, col fotogramma, il volume e il lato secondo la vista
+  (`clip/<scena>.json`): ogni colpo cade sulla sua immagine. Per una scena gia'
+  girata basta `suoni <scena>` (la partita si ripete identica). Gli avvisi
+  dell'interfaccia (corno, edificio finito) restano fuori: sono note, e
+  stonerebbero con la musica.
+- *Il mix* (`tools/trailer/suoni.mjs`): file, volumi e variazioni sono quelli
+  del gioco; dove la musica e' piu' forte i suoni salgono con lei, e lei si
+  abbassa un poco (al piu' 3 dB) sotto un suono forte. Dopo il primo ascolto
+  dell'autore ("teniamo un po' piu' bassi gli sfx") tutti i suoni sono 4 dB
+  sotto (`EFFETTI`). `mixa` rifa' solo
+  l'audio, senza rimontare il video.
+- *Quello che il gioco non ha*: gli incendi e le torce messi dalla mappa sono
+  muti, nel trailer crepitano; il crollo del castello, che cade nel vuoto della
+  musica, e' fatto di piu' crolli sovrapposti; due colpi di spada in piu' nella
+  battaglia. La fanteria in marcia non ha un suono, e non ce l'ha qui.
+- *Scene ritoccate*: oro e pietra partono piu' avanti, quando tutti sono al
+  piccone (11 e 9 colpi in 1,7 s, prima 4 e 1); la battaglia stacca sul primo
+  colpo di spada; il suono delle mura che cadono si ritarda di 10 fotogrammi,
+  quando il crollo si vede.
+
+*Prove*: due passate di `suoni` sulle diciannove scene danno gli stessi suoni
+agli stessi fotogrammi. Sul file finito (3733 fotogrammi a 60 fps, 62,2 s)
+l'audio e' allineato al campione col mix; il primo colpo d'ascia, la prima
+freccia e il castello suonano entro 35 ms dal loro fotogramma. Il limitatore
+toglie al piu' 1,6 dB; -13,5 LUFS. `controlla` su oro e pietra: niente compare,
+nessuno si accavalla. L'equilibrio a orecchio lo giudica l'autore. Il gioco non
+cambia, la versione nemmeno.
+
+### 9.382 Altri due montaggi del trailer, per altri due brani
+
+*Richiesta dell'autore* (27 dicembre 2026): "preparami altre due versioni con
+queste due basi audio diverse, anche in questo caso adatta al minutaggio delle
+canzoni". I brani, come il primo, non stanno nel repository.
+
+- *Un montaggio per brano* (`MONTAGGI` in `scene.mjs`; `monta <musica> 2`): gli
+  stacchi vengono dalla musica, non dal primo trailer. `musica.py <1|2|3>` fa i
+  tagli; il primo esce identico, byte per byte, a prima.
+- *Il 2* (65 s, una battuta ogni 3 s esatti): logo e paese sul giro da solo; la
+  batteria leggera a 18,9; il tramonto nell'attesa e il buio sull'esplosione, a
+  30,9; il ritornello per la guerra. Il castello cade a 54,9, dove la batteria
+  si ferma, e il brano finisce da solo.
+- *Il 3* (62 s, a tempo libero): gli stacchi stanno sui cambi d'accordo. Il
+  castello del cantiere finisce sull'accordo a 19,2; nella quiete scende la
+  notte; l'esplosione, a 40,4, apre sulla citta' in fiamme, qui di notte. Il
+  castello nemico cade sull'accordo finale, il titolo arriva col piano.
+- *Scene nuove*: `urbe` (la colonna fra il teatro e il tempio, sk_urbs) e
+  `pioggia` rifatta (prima i soldati stavano fermi). Una colonna mandata poco
+  piu' avanti di quanto e' lunga si sfalda: gli ultimi trovano il loro posto
+  occupato da chi ci passa e si fermano. `H.march` ripete l'ordine ogni 20
+  passi. Le altre sono varianti piu' lunghe (`_l`) o ritoccate, in fondo a
+  `scene.mjs`.
+- *I suoni*: chitarre e piatti coprono di piu' del piano, percio' 3 dB in piu'
+  nel 2 e 2 nel 3; le scene che restavano coperte si alzano una per una.
+
+*Prove*: sui due file finiti 3899 e 3721 fotogrammi a 60 fps costanti, ogni
+stacco sul suo fotogramma e nessun salto fuori dagli stacchi, audio allineato
+al campione col mix (-13,4 e -14,7 LUFS). Dove il brano ha un attacco netto lo
+stacco gli sta entro due o tre fotogrammi. `controlla` sulle scene nuove e
+sulle varianti: compaiono solo il castello finito e la rovina. Il montaggio 1
+da' la stessa musica e lo stesso mix di prima, byte per byte. `npm test`: 261
+su 261. Come suonano le giunte lo giudica l'autore. Il gioco non cambia, la
+versione nemmeno.
+
+### 9.383 Il quarto montaggio del trailer: una sola crescita, a dissolvenze
+
+*Richiesta dell'autore* (28 dicembre 2026), con un quarto brano: "lo zoom out
+citta' in fiamme di notte falli meno intensi, gli sfx riducili di un bel po' di
+dB, ti carico una nuova canzone (...) molto progressiva per cui eviterei salti
+bruschi". Anche questo brano non sta nel repository.
+
+- *La musica* (`musica.py 4`): un giro di quattro battute che si riempie per
+  quattro minuti. Cinque passaggi del giro, dal piu' vuoto al piu' pieno, uniti
+  da dissolvenze di 2-4 s dove il giro torna quasi uguale: 76 s. I passaggi
+  stanno in fase al millesimo: senza, le note basse si annullavano e a meta'
+  dissolvenza il livello calava di 2 dB.
+- *Il montaggio* (`sfuma` in `MONTAGGI`): niente stacchi, ogni scena si scioglie
+  nella seguente a cavallo della battuta, in 1 s all'inizio e in mezzo secondo
+  verso la fine; anche i suoni del gioco entrano ed escono con l'immagine. La
+  luce fa un giro solo: giorno, tramonto (il buio sulla battuta, a 37,7), notte,
+  alba. Il castello cade a 68,4, quando la musica si spegne.
+- *L'alba* e' quella dell'orologio del gioco (`H.alba`): comincia sul ponte e
+  ogni scena la riprende dal passo in cui l'ha lasciata quella prima.
+- *Le citta' in fiamme* (`roma_p`, `citta_p`): la scala cambia del 13% e del 10%,
+  prima del 61% e del 29%, e in piu' tempo.
+- *I suoni* sono 8 dB sotto quelli del montaggio 1 (`suoni: -8`); solo il crollo
+  del castello scende meno, perche' la musica in quel punto finisce.
+- La cavalleria della battaglia partiva storta (un banco e una pietra le
+  occupavano due posti): qui il campo e' un poco piu' su. I montaggi 1, 2 e 3
+  restano come sono: le scene ritoccate sono varianti (`_p`).
+
+*Prove*: 4581 fotogrammi a 60 fps costanti, ogni scena sul suo fotogramma prima e
+dopo le dissolvenze (confronto con le riprese), nessun salto fra due fotogrammi
+di fila, audio allineato al campione col mix, -14,2 LUFS, il limitatore non
+tocca niente. `controlla` sulle diciassette riprese nuove: compaiono solo il castello
+finito e la rovina. I montaggi 1, 2 e 3 danno lo stesso mix di prima, byte per
+byte, e i tre brani lo stesso taglio. `npm test`: 261 su 261. Come suonano le
+dissolvenze lo giudica l'autore. Il gioco non cambia, la versione nemmeno.
+
+### 9.384 Il quarto montaggio del trailer: via le dissolvenze fra le scene
+
+*Richiesta dell'autore* (28 dicembre 2026), visto il montaggio di §9.383: "la
+dissolvenza tra le varie scene secondo me non rende, togliamola".
+
+- *Stacchi netti*, come negli altri tre montaggi; `sfuma` e' tolto dal codice
+  (`32_trailer.mjs` e `suoni.mjs` tornano com'erano). La musica resta quella, con
+  le sue dissolvenze fra un passaggio e l'altro.
+- *Ogni stacco su una nota*: con la sfumatura l'istante era indicativo, ora no. I
+  tempi vengono dagli attacchi misurati nel brano tagliato.
+- *Le riprese sono le stesse*: ogni scena comincia un poco piu' avanti, cosi' il
+  buio, l'alba e il castello restano al loro istante. La battaglia stacca appena
+  le due file si toccano.
+
+*Prove*: 4581 fotogrammi a 60 fps costanti, diciannove stacchi ognuno sul suo
+fotogramma e nessun salto fuori dagli stacchi, audio allineato al campione col
+mix (-14,2 LUFS). `npm test`: 261 su 261. Il gioco non cambia, la versione
+nemmeno.
+
+### 9.385 Il quarto montaggio del trailer: uno scontro sotto il castello che cade
+
+*Richiesta dell'autore* (28 dicembre 2026): "l'ultima scena col castello rimane
+un po' debole, e' molto statica: sotto le catapulte possiamo mettere una
+battaglia con relativi sfx invece delle truppe ferme?".
+
+- *Lo scontro* (`finale_p`, `par.scontro`): fanteria contro fanteria, arcieri
+  alleati dietro, sei cavalieri in fila che passano sotto il fronte e prendono di
+  lato i picchieri. Le file partono all'attacco sullo stacco, si toccano dopo
+  mezzo secondo e combattono fino al velo di polvere. I soldati hanno forze
+  diverse: con la stessa cadrebbero tutti insieme. L'inquadratura sta un poco
+  piu' in basso. I montaggi 1, 2 e 3 tengono le truppe schierate.
+- *I suoni* sono quelli dello scontro (spade, archi, zoccoli, caduti): circa 15 dB
+  sotto la musica, col crollo forte come prima. Dal velo si spengono a poco a
+  poco e tacciono prima del titolo (`spegni`, in fotogrammi).
+
+*Prove*: `controlla` sulla scena: compare solo la rovina, al piu' una coppia di
+soldati accavallata. Sul file finito 4581 fotogrammi a 60 fps costanti, i
+diciannove stacchi al loro posto, audio allineato al campione col mix (-14,3
+LUFS). I montaggi 2 e 3 danno lo stesso mix di prima, byte per byte. `npm test`:
+261 su 261. Il gioco non cambia, la versione nemmeno.
+
+### 9.386 Il quarto montaggio del trailer: il ponte in costruzione, le case bruciate, un paese dietro le mura
+
+*Richiesta dell'autore* (28 dicembre 2026): la fila nella pioggia (da 47 a 51 s)
+"ha gli omini che si fermano spesso, sostituiamola con una scena in cui succede
+altro", magari il ponte del livello 4 "in costruzione gia' a buon punto"; dietro
+le mura dell'assedio "dovrebbe esserci altro (torri? case? arcieri?)"; e "far
+vedere i soldati che bruciano case come meccanica di gioco".
+
+- *Il ponte* (`ponte4`): livello 4, notte e pioggia, quattro civili per riva. Il
+  cantiere parte oltre la meta', gli archi si chiudono a 45,37 s e il ponte e'
+  finito a 46,73, su due note; i civili di qua passano uno alla volta. La vita del
+  cantiere la porta avanti la scena: coi colpi veri ci vorrebbero minuti.
+- *Le case bruciate* (`incendio`): il villaggio nemico del livello 5, di notte;
+  undici guerrieri con l'ordine del gioco ("dare fuoco alle case") tirano le
+  frecce incendiarie a sei case. Una crolla a 49,70, su una nota.
+- *L'ordine della notte*: pattuglie, ponte, case bruciate, citta' in fiamme. Escono
+  la fila nella pioggia e la piazza con la fanteria ferma (`roma_p`).
+- *L'assedio* (`assedio_p`, `par.paese`): dietro le mura un municipio, sette case,
+  due torri e undici arcieri, che al primo crollo tirano alle catapulte. Sono mossi
+  a mano: da soli uscirebbero, perche' il loro tiro e' corto. La telecamera sta
+  piu' a destra. I montaggi 1, 2 e 3 tengono l'assedio di prima.
+- *I suoni* sono quelli delle scene (martelli, frecce, fuoco, pioggia), una decina
+  di dB sotto la musica nella banda chiara; i martelli del ponte a meta' volume.
+
+*Prove*: `controlla` sulle tre scene: nascono solo il ponte finito, le fiaccole
+delle case (prima dello stacco) e la rovina della casa; nessun soldato
+accavallato nell'incendio e nell'assedio. Sul file finito 4581 fotogrammi a 60
+fps costanti, i diciannove stacchi al loro posto, audio allineato al campione col
+mix (-14,3 LUFS). I montaggi 2 e 3 danno lo stesso mix di prima, byte per byte.
+`npm test`: 261 su 261. Il gioco non cambia, la versione nemmeno.
+
+### 9.387 Il quarto montaggio del trailer: lontane le scene che si somigliano
+
+*Richiesta dell'autore* (28 dicembre 2026), approvato §9.386: "separiamo la scena
+degli arcieri da quella della carica dei cavalieri e quella dell'assedio alle mura
+da quella dell'assedio al castello che sono molto simili tra loro".
+
+- *L'ordine dell'ultimo giro* era ponte, arcieri, carica, mura, castello; ora e'
+  arcieri (54,96), mura (57,28), carica (60,37), catapulte sul ponte (62,34),
+  castello (64,85). Fra arcieri e carica c'e' l'assedio; fra mura e castello la
+  carica e il fiume, con le catapulte che arrivano. Ogni stacco e' su una nota; le
+  mura cadono a 58,46 e a 59,22 (`due: 136`).
+- *L'alba* e' sempre una, con l'orologio del gioco: ora comincia sugli arcieri, e
+  ogni scena la prende da dove la lascia quella prima.
+- *Gli arcieri* (`frecce_p`, `par.compatti`): la scena dura mezzo secondo in piu', e
+  i picchieri colpiti si sarebbero sparpagliati. Vengono avanti in fila, due
+  cadono sotto la prima raffica. Gli altri montaggi non cambiano.
+
+*Prove*: `controlla` sulle quattro scene girate di nuovo: non compare niente e
+nessuna coppia di soldati accavallata negli scontri. Sul file finito 4581
+fotogrammi a 60 fps costanti, i diciannove stacchi al loro posto, audio allineato
+al campione col mix (-14,3 LUFS). I montaggi 2 e 3 danno lo stesso mix di prima,
+byte per byte. `npm test`: 261 su 261. Il gioco non cambia, la versione nemmeno.
+
+### 9.388 La spiaggia: orme, solchi e onde a riva; nel trailer i cantieri fanno un passo solo
+
+*Richieste dell'autore* (29 dicembre 2026): "scene con cantieri (ponte e castello)
+non accelerarle in modo che finiscano per forza, basta anche che si vede un solo
+step di passaggio intermedio"; "sia in game che nel trailer orme dei cavalli sulla
+sabbia (e della fanteria se ci passa) che si dissolvono dopo un po' e sfx di onde
+del mare che arrivano a riva"; "anche i solchi delle ruote delle macchine
+d'assedio"; e per le onde "anche vfx [...] ma solo su specchi d'acqua dove abbia
+senso".
+
+- *Dove c'e' sabbia e dove c'e' mare* (`beach.js`). Sabbia: le macchie `sabbia` della
+  mappa, fino a meta' della sfumatura, senza acqua ne' ponti. Mare: l'acqua piu'
+  larga di 640 px (i fiumi piu' larghi della campagna fanno 600), e solo dove tocca
+  la sabbia. Oggi e' solo Salento; lvl08 e lvl09 hanno la sabbia lungo un fiume, e
+  li' ci sono le orme ma non le onde. Vale da se' per le mappe dell'editor.
+- *Le orme* (`footprints.js`): il ferro di cavallo della cavalleria, la suola di chi e'
+  a piedi (anche i civili), due solchi continui per arieti e catapulte, che in curva
+  girano piano. Intere 7 s, poi svaniscono in 8. Al piu' 6000 insieme: oltre, le piu'
+  vecchie sbiadiscono prima. Chi e' nella nebbia non ne lascia: direbbe dove passa.
+- *Le onde* (`surf.js`): una cresta di schiuma si avvicina, si rompe a riva, sale a
+  lingue sulla sabbia fino a una sessantina di px, si ritira e lascia la sabbia
+  bagnata, che asciuga. Ogni tratto di riva ha il suo ritardo e la sua forza. Sulla
+  riva lontana, dove si vede la parete, l'onda arriva ma non sale. Le orme che
+  raggiunge le cancella.
+- *Il suono* (`onde`, `tools/33_onde.py`): 24 s in giro, quattro onde, sintetizzate. Il
+  disegno e' a tempo col suono: gli stessi istanti, e un orologio che va dietro al
+  suono piano, senza saltare. Davanti alla spiaggia il mare non gorgoglia piu' come
+  un fiume.
+- *Solo disegno*: la partita non legge niente di tutto questo, non si salva e non tocca
+  la sequenza casuale. Con la qualita' bassa non c'e'; con l'erba spenta restano le
+  orme e non le onde.
+- *Il trailer*. Il faro (`faro`): dieci cavalieri in fila per due lungo il mare e una
+  catapulta che li segue; l'onda grossa si rompe a 1,4 s dallo stacco, col suo suono
+  (`suoni.da`). Il castello e il ponte (`cantiere`, `ponte4`) cambiano fase una volta
+  sola, su una nota (`H.tappa`), e restano da finire; il resto va al ritmo dei colpi
+  veri. Rifatto il montaggio 4; gli altri prendono le scene nuove quando si rigirano.
+
+*Prove*: `npm test` 271 su 271 (dieci nuove in `beach.test.mjs`); nel browser
+`sand.mjs` (nuova, anche nella CI), piu' ambience, rivers, ripples, bridge,
+modbridge, edwater, pvp, e su Salento replay, determinism, saves e soak. Sul
+trailer: `controlla` sulle tre scene, 4581 fotogrammi a 60 fps costanti, i
+diciannove stacchi al loro posto, audio allineato al campione col mix (-14,3
+LUFS). I montaggi 2 e 3, con le riprese che avevano, danno lo stesso mix di
+prima, byte per byte. Versione 0.2630.
+
+### 9.389 Trailer: la gente scappa dalle case in fiamme, il grano al suo posto, nessun lavoratore fermo
+
+*Richieste dell'autore* (29 dicembre 2026): "la scena dei soldati che incendiano le
+case e' troppo statica, i soldati sono troppo sincronizzati tra loro e sarebbe
+sensato inserire lavoratori che scappano o in generale piu' movimento"; "verificare
+che le particelle [del grano] non finiscano sopra il centro citta'"; "nella scena
+dove si vede il tutorial evitiamo ci siano lavoratori fermi".
+
+- *L'incendio* (`incendio`). Ogni soldato parte da un posto e a un momento suo: i primi
+  tirano gia', gli altri arrivano, e i due della casa che crolla vanno ad altre due.
+  I lavoratori scappano (`H.fuga`, come l'ordine di spostamento della regia): chi
+  verso il centro a nord, chi verso il castello. Tre cavalieri attraversano. Notte
+  appena piu' chiara (0,74), se no chi scappa nel buio non si legge.
+- *Il grano* (`campi`). Lo sbaglio era della scena, non del gioco: il quinto campo, messo
+  a mano, stava sopra la pianta del centro, dove il gioco non lascia mettere campi. Ora
+  e' in un posto permesso (`placeFree`). Provati campi da tutti i lati a filo del
+  centro, dove il gioco li permette: le spighe si disegnano giuste.
+- *Il tutorial* (`villaggio`): dieci lavoratori, tutti al lavoro o in cammino verso uno
+  (legna, oro, uno semina il campo, che cresce); il cavaliere della mappa si muove.
+  Lo stesso nel cantiere del castello: i tre fermi accanto al centro vanno a far legna.
+- *Visto e non toccato*: nel livello 6 il campo a (5003, 1206) copre un angolo della
+  caserma accanto, e qualche ciuffo d'erba della macchia vicina le sta sul tetto.
+
+*Prove*: `controlla` sulle quattro scene rifatte (`villaggio_p`, `campi_p`, `incendio`,
+`cantiere_p`): non compare niente dal nulla (nell'incendio nascono solo le macerie
+della casa che crolla), al piu' una coppia di omini accavallata per un attimo.
+Contati i lavoratori fermi nell'inquadratura: nessuno, nel tutorial e nel cantiere.
+Sul file finito 4581 fotogrammi a 60 fps costanti, i diciannove stacchi al loro
+posto, audio allineato al campione col mix (-14,3 LUFS). `npm test`: 271 su 271.
+Cambiano solo gli strumenti del trailer: il gioco e gli altri montaggi restano
+com'erano. Nella stessa versione, 0.2630.
+
+### 9.390 Ponti modulari: le rampe attaccate dritte; niente erba sui tetti
+
+*Richieste dell'autore* (29 dicembre 2026): "la scena delle catapulte che attraversano
+il ponte, il ponte stesso ha la salita di sinistra disallineata, credo sia un [errore]
+che si verifica anche in game, correggi anche quello"; e il campo sopra la caserma nel
+livello 6, visto in §9.389.
+
+- *La causa*. L'errore era nel gioco. Gli attacchi (`joins`, §9.248) mettono la ringhiera
+  di un pezzo sulla *retta* di quella del pezzo prima; dove rampa e modulo si piegano
+  l'uno sull'altro l'inizio della trave ci scivola sopra, e il pezzo resta spostato lungo
+  la giuntura. Guardati tutti gli attacchi dei diciotto ponti: sette sbagliati, di 4-12
+  px. Stile 1: l'ingresso di m1c e m1d (quello di Padus). Stile 3: l'uscita di m3 e m3b,
+  l'ingresso e l'uscita di m3c, l'ingresso di m3d. Lo stile 2 andava bene.
+- *La correzione*. `tools/23_ponti.py`: se le teste delle due ringhiere restano a piu' di
+  5,5 px, si fanno combaciare quelle (2 px di sovrapposizione), sempre col bordo del
+  piano sul bordo del piano. Rifatti i conti, cambiano solo quei sette.
+- *Le mappe*. I ponti sono salvati pezzo per pezzo: spostate le undici rampe storte di
+  Padus (3), Rivoaltus (5), livello 6 (1) e livello 8 (2), e niente altro. Le mappe dei
+  giocatori salvate prima si aggiustano da sole quando si aprono (`alignRamps`, in
+  `validateMap`).
+- *L'erba e gli edifici*. I ciuffi di una macchia nati dentro la pianta di un edificio gli
+  stavano davanti per la depth, e si vedevano sul tetto e sui muri. Ora si tolgono quando
+  l'edificio nasce e all'inizio della partita (`effects.js clearGrass`, `grassStop`); lo
+  stesso nell'editor. Via anche quelli subito dietro agli spigoli, che la depth (una sola
+  per edificio) metteva davanti. L'erba davanti ai muri resta. Vale per case, caserme,
+  stalle, torri, magazzini, mulini, chiese, castelli e centri; non per le mura. Per le
+  case la pianta e' quella del loro stile (`c1m`-`c6m`): la maschera della casa nemica e' il
+  rettangolo di tutto il disegno, e avrebbe lasciato un buco squadrato nell'erba.
+- *Due sbagli trovati dalla CI e corretti*. La prima stesura puliva anche al caricamento,
+  e toglieva anche le spighe: un campo seminato accanto a una casa nemica perdeva delle
+  righe di grano riaprendo la partita (`cpusiege.mjs`, "salvata a meta' assedio e
+  ripresa: identica"). Ora le spighe non si toccano mai, e una partita ripresa resta
+  com'era salvata (nei salvataggi di prima i ciuffi sul tetto restano).
+- *Il livello 6*. Il campo che copriva un angolo della caserma va da (5003, 1206) a
+  (4987, 1214), il posto libero piu' vicino. Nelle altre mappe nessun campo del
+  giocatore copre un edificio.
+- *Il trailer*. Rigirata la scena delle catapulte (`ponte_p`) e rifatto il montaggio 4.
+  Le altre scene col ponte modulare hanno angoli che erano gia' a posto.
+
+- *La prova della colonna del livello 6* (`lvl06.mjs`, taratura) misurava tre semi con
+  limite 6. Con queste modifiche dava 6,3 e falliva, ma il percorso della colonna e'
+  identico cella per cella (cambiano otto celle, attorno al ponte alto a sinistra e al
+  campo, a piu' di 1000 px). Da un seme all'altro ne passano da 3 a 10: su 30 semi 5,4
+  prima e 6,2 dopo, insieme 5,8 con scarto 1,6, cioe' con tre semi si falliva per caso una
+  volta su tre. Ora otto semi e limite 7 (per caso, una volta su cento); la difficolta'
+  del livello non e' stata toccata.
+
+*Prove*: `npm test` 273 su 273 (due nuove in `dvmap.test.mjs`: le rampe salvate prima si
+raddrizzano una volta sola, i diciotto ponti nuovi nascono dritti; l'erba dentro la
+pianta). Nel browser modbridge (i soldati attraversano ogni ponte), editorbridge,
+edbridgemove, bridge, rivers, meadows, editor, skcustom, lvl06, lvl08, orders e sites,
+enemybuildings; saves e soak sui livelli 6 e 8 e su Rivoaltus (saves anche su Padus),
+determinism e replay su Padus; dopo la correzione, di nuovo cpusiege, lvl06 e
+saves su tutte le mappe, le altre alla CI.
+Le foto di prima e dopo: i ponti di Padus, Rivoaltus e dei livelli 6 e 8, la caserma del
+livello 6, case rosse e blu in mezzo all'erba alta. Sul trailer: 4581 fotogrammi a 60 fps
+costanti, i diciannove stacchi al loro posto, audio allineato al campione col mix (-14,3
+LUFS). Nella stessa versione, 0.2630.

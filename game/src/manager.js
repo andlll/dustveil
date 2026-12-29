@@ -10,6 +10,8 @@ import { tr } from "./i18n.js";
 import { Alarms, irandomRange } from "./alarms.js";
 import { c } from "./colours.js";
 import { rainStart, rainStep, RAIN_PUT_OUT, rainRipples, waterLife, fireNoise, riverNoise, hoovesNoise } from "./effects.js";
+import { seaMap, surfNoise } from "./beach.js"; // §9.388
+import { surfStep, surfClock } from "./surf.js"; // §9.388
 import { overcastStep } from "./ambience.js";
 import { rainGap } from "./skirmish.js";
 import { ZOOM_MIN, ZOOM_MAX } from "./camera.js";
@@ -277,8 +279,16 @@ export class Manager {
       audio.ambient("fuoco", fire.level, fire.pan);
       // [§9.169] il fiume nella vista (effects.js riverNoise), ogni 10 passi:
       // la vista si muove piano e il suono segue in ~1 s (audio.js ambient)
-      if (g.frame % 10 === 0 || !this.river) this.river = riverNoise(this.world, cam, (x, y) => audio.placement(x, y));
+      // [§9.388] il mare con la spiaggia (beach.js) non gorgoglia: ha le onde
+      // che arrivano a riva
+      if (g.frame % 10 === 0 || !this.river) {
+        const place = (x, y) => audio.placement(x, y), M = seaMap(this.world);
+        this.river = riverNoise(this.world, cam, place, M && M.sea);
+        this.surf = surfNoise(this.world, cam, place);
+      }
       audio.ambient("fiume", this.river.level, this.river.pan);
+      if (seaMap(this.world)) surfStep(this.world, audio.ambientAt ? audio.ambientAt("onde") : null);
+      audio.ambient("onde", this.surf.level, this.surf.pan, surfClock(this.world).t);
       // [§9.170] gli zoccoli dei cavalieri che si muovono (effects.js hoovesNoise)
       const hooves = hoovesNoise(this.world, (x, y) => audio.placement(x, y));
       audio.ambient("zoccoli", hooves.level, hooves.pan);

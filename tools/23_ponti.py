@@ -408,6 +408,35 @@ def solve(A_edge, B_edge, A_rail, B_rail):
     return np.linalg.solve(M,rhs)
 
 
+LAP = 2  # di quanto si coprono le teste delle travi
+
+
+def rail_ends(rail, bala_origin, dv):
+    """[§9.390] le due teste della trave della ringhiera di destra (i punti
+    dove comincia e finisce il suo bordo in alto)"""
+    a = np.asarray(rail.convert("RGBA"))[:, :, 3] > 60
+    ys, xs = np.nonzero(a)
+    X, Y = xs - bala_origin[0], ys - bala_origin[1]
+    p0, d = rail_line(rail, bala_origin, dv)
+    for _ in range(3):  # (la direzione vera della ringhiera, non quella del ponte)
+        p0, d = rail_line(rail, bala_origin, d)
+    n = np.array([d[1], -d[0]])
+    t = (X - p0[0]) * d[0] + (Y - p0[1]) * d[1]
+    s = (X - p0[0]) * n[0] + (Y - p0[1]) * n[1]
+    m = np.abs(s) < 9
+    t0 = int(np.floor(t[m].min())) - 1
+    k = np.nonzero(np.bincount(np.round(t[m] - t0).astype(int)) >= 4)[0]
+    return p0 + d * (t0 + k[0]), p0 + d * (t0 + k[-1])
+
+
+def by_ends(A_edge, B_edge, A_ends, B_ends):
+    """j con la testa della ringhiera di B su quella di A, e poi il bordo d'attacco di B sul bordo d'uscita di A"""
+    (pa, wa), (pb, _) = A_edge, B_edge
+    na = np.array([-wa[1], wa[0]])
+    j = A_ends[1] - B_ends[0]
+    return j - na * (na @ (pb + j - pa))
+
+
 def joins(style, pieces):
     """pieces: k -> (immagine, origine, ringhiera, origine della ringhiera)"""
     E = {}
@@ -418,6 +447,15 @@ def joins(style, pieces):
     j = {"sc": solve(E["s"]["TR"], E["c"]["LB"], E["s"]["rail"], E["c"]["rail"]),
          "cc": solve(E["c"]["TR"], E["c"]["LB"], E["c"]["rail"], E["c"]["rail"]),
          "ce": solve(E["c"]["TR"], E["e"]["LB"], E["c"]["rail"], E["e"]["rail"])}
+    # [§9.390] dove rampa e modulo si piegano l'uno sull'altro la retta della
+    # ringhiera non basta (l'inizio della trave del pezzo dopo ci scivola
+    # sopra, e il pezzo resta spostato lungo la giuntura): se le teste delle
+    # due travi restano lontane, si fanno combaciare quelle
+    for q, (a, b) in {"sc": "sc", "ce": "ce"}.items():
+        v = by_ends(E[a]["TR"], E[b]["LB"], rail_ends(*pieces[a][2:], TRAVEL[style]), rail_ends(*pieces[b][2:], TRAVEL[style])) - j[q]
+        far = np.hypot(*v)
+        if far > 5.5:
+            j[q] = j[q] + v / far * (far - LAP)
     return {k: [round(float(x), 1) for x in v] for k, v in j.items()}
 
 

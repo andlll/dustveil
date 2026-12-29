@@ -9,6 +9,7 @@
 import { cleanMountain, MOUNTAIN_LIMITS } from "./mountains.js"; // §9.214
 import { cleanMeadow, MEADOW_LIMITS } from "./meadows.js"; // §9.216
 import { isLake } from "./rivers.js"; // §9.375
+import { alignRamps } from "./modbridge.js"; // §9.390
 
 // [§9.232] versione 2: la partenza (la bandierina) e' solo la vista
 // iniziale, il centro e' un municipio (`hall`); le mappe della versione 1
@@ -315,6 +316,7 @@ export function validateMap(data, allowed, objects) {
   const width = (f, k) => f[k] === undefined || (num(f[k]) && f[k] > 0 && f[k] <= 2000);
   const unit = (f, k, max) => f[k] === undefined || (num(f[k]) && f[k] >= 0 && f[k] <= max);
   assignSides(instances); // §9.191
+  alignRamps(instances); // §9.390: le rampe dei ponti modulari salvate con l'attacco storto
   // [§9.232] la versione 1: la partenza era anche il centro della sua parte
   if (data.version < 2) {
     for (const s of instances.filter(isStart)) {

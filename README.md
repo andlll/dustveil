@@ -74,7 +74,7 @@ schermaglia (`nuovi/sprites/sk_*_cartolina.png`, §9.121) la fa `node tools/17_c
 in esecuzione (e poi `tools/05`). [§9.319] Le icone dell'interfaccia ad alta risoluzione (`nuovi/nitide/<sprite>.png`, 256 px, e i disegni gia' grandi di `nuovi/sprites/`, elencati in `nuovi.json` "nitide" con la scala massima a cui il gioco le disegna) le mette `tools/05` nel gruppo di atlas `nitide`, caricato con le mipmap: stessa misura logica di prima, 2,2 pixel per unita' per ogni unita' di scala (nitide anche sugli schermi al 200%). Per un'icona nuova: il file in `nuovi/nitide/` e una riga in "nitide". Le foto delle macchie a particelle nella scheda "Natura" dell'editor
 (`nuovi/sprites/ed_natura_*.png`, §9.203) le fa `node tools/19_natura.mjs` allo stesso modo (poi `tools/05`). Gli effetti sonori (`nuovi/audio/`: i file d'origine, i tagli
 delle varianti in `audio.json`, fonti e licenze in `CREDITI.md`, §9.137) li fa
-`python3 tools/18_audio.py` (serve ffmpeg) -> `game/assets/audio/`. Alla vittoria (e alla sconfitta) la musica sfuma nel secondo della sfocatura e poi suona `vittoria` (o `sconfitta`) una volta, col volume della musica (§9.294, §9.295). Per la vittoria e la sconfitta `tools/18` scrive anche
+`python3 tools/18_audio.py` (serve ffmpeg) -> `game/assets/audio/` (con dei nomi in coda rifa' solo quelli: `18_audio.py onde`). Le onde del mare le sintetizza `python3 tools/33_onde.py` (numpy): gli istanti in cui si rompono sono gli stessi di `game/src/surf.js`, che le disegna a tempo (§9.388). Alla vittoria (e alla sconfitta) la musica sfuma nel secondo della sfocatura e poi suona `vittoria` (o `sconfitta`) una volta, col volume della musica (§9.294, §9.295). Per la vittoria e la sconfitta `tools/18` scrive anche
 l'inviluppo del suono (`"inviluppo": true`: il volume per banda e i colpi);
 `game/src/endfx.js` lo usa per mettere a tempo gli effetti della fine (il
 glifo, il fuoco, l'alone, le faville; §9.297; per la vittoria la luce, §9.298).
@@ -118,6 +118,24 @@ scambiano solo i comandi (lockstep) e confrontano ogni 5 secondi
 un'impronta della partita. In partita Invio apre la chat con l'altro
 giocatore.
 
+## Il trailer
+
+```bash
+export PLAYWRIGHT_MODULE=...                 # come le prove nel browser, se Playwright non e' nel progetto
+node tools/32_trailer.mjs prova lago,palude     # un foglio di fotogrammi per scena
+node tools/32_trailer.mjs controlla lago        # chi compare dal nulla, chi si accavalla
+node tools/32_trailer.mjs gira tutte            # le riprese (~10 minuti)
+python3 tools/trailer/musica.py 1 <brano> build/trailer/musica.wav   # il brano (non versionato) tagliato per il montaggio 1, 2, 3 o 4
+node tools/32_trailer.mjs monta build/trailer/musica.wav   # trailer.mp4: un minuto, 1920x1080, 60 fps fissi (senza musica se non c'e')
+node tools/32_trailer.mjs monta build/trailer/musica2.wav 2  # il montaggio 2 (o 3, o 4), per un altro brano: trailer_2.mp4
+node tools/32_trailer.mjs mixa build/trailer/musica.wav    # rifa' solo l'audio: musica e suoni del gioco (pochi secondi)
+python3 tools/32_ritmo.py <brano>               # di un brano nuovo: tempo, battiti e colpi forti (numpy)
+```
+
+Il gioco vero, ripreso un passo per fotogramma (§9.379), con gli stacchi a tempo di musica (§9.380) e i
+suoni del gioco al loro fotogramma (§9.381, volumi in `tools/trailer/suoni.mjs`): serve il gioco
+costruito e ffmpeg, il server lo apre da solo. I montaggi sono quattro, uno per brano (§9.382, §9.384). Scene, ordine e tempi in `tools/trailer/scene.mjs`; i video vanno in `build/trailer/`, non versionata.
+
 ## Provare
 
 ```bash
@@ -153,6 +171,7 @@ node game/test/browser/alarms.mjs                       # allarmi d'attacco sull
 node game/test/browser/minimap.mjs                      # clic sulla minimappa: sposta la view, ordini col destro, riquadro della view
 node game/test/browser/zoom.mjs                         # zoom morbido con rotella, touchpad e X/Z, punto sotto il puntatore fermo
 node game/test/browser/ambience.mjs                     # nuvole, alba e tramonto rosa, pioggia, camini, crolli, polvere
+node game/test/browser/sand.mjs                         # la spiaggia: orme, zoccoli e solchi sulla sabbia, le onde a riva e il loro suono (§9.388)
 node game/test/browser/rivers.mjs                       # fiumi, strade e ponti a linee: acqua, ostacolo, pioggia, ponte
 node game/test/browser/damage.mjs                       # stadi di danno di edifici nemici di pietra, mura e porte
 node game/test/browser/crumble.mjs                      # crollo di edifici e mura distrutti: discesa, rovina che compare

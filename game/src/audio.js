@@ -200,7 +200,9 @@ export class SoundBank {
   // scende in 5 s: il suono entra ed esce con loro.
   // [§9.167] pan (-1..1, gli incendi: da che parte della vista sono), seguito
   // dolcemente come il volume; la pioggia non lo da' (0)
-  ambient(name, level, pan = 0) {
+  // [§9.388] at: da che punto del giro parte (s; se no a caso): le onde del
+  // mare, a tempo con quelle disegnate (surf.js)
+  ambient(name, level, pan = 0, at = null) {
     const ctx = this.ctx, s = this.sounds.get(name);
     let a = this.ambients.get(name);
     const ok = this.enabled && this.world && ctx && ctx.state === "running" && s && s.buffers.length;
@@ -215,8 +217,9 @@ export class SoundBank {
       const p = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
       src.connect(g).connect(p || this.master);
       if (p) p.connect(this.master);
-      src.start(0, vrand() * src.buffer.duration);
-      a = { src, g, p, target: 0, pan: 0, zeroAt: null };
+      const from = at === null ? vrand() * src.buffer.duration : at % src.buffer.duration;
+      src.start(0, from);
+      a = { src, g, p, target: 0, pan: 0, zeroAt: null, t0: ctx.currentTime - from };
       this.ambients.set(name, a);
     }
     if (a.p && Math.abs(pan - a.pan) > 0.01) {
@@ -230,6 +233,12 @@ export class SoundBank {
     if (target > 0) a.zeroAt = null;
     else if (a.zeroAt === null) a.zeroAt = ctx.currentTime;
     else if (ctx.currentTime - a.zeroAt > FADE_TAU * 6) this._stopAmbient(name);
+  }
+
+  // [§9.388] a che punto del suo giro e' un suono continuo (s), o null se non suona
+  ambientAt(name) {
+    const a = this.ambients.get(name);
+    return a && this.ctx ? (this.ctx.currentTime - a.t0) % a.src.buffer.duration : null;
   }
 
   // [§9.143] La musica: le parti in loop (audio.json "music"), ognuna lunga
