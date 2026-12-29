@@ -65,6 +65,14 @@
     for (const e of L) { e.action = 1; e.flow_field = ff; e.dirox = x; e.diroy = y; e.role = 31; e.alarm.set(0, 12 + (e.id % 5)); }
   };
 
+  // [§9.389] un lavoratore nemico scappa verso (x,y): come orderWork "move" (civilians.js)
+  H.fuga = (o, x, y) => {
+    if (!o.alive) return;
+    p.free(o); o.fleeUntil = w._stepNo + 9999; o.action = 1; o.alarm.set(0, 13); o.dirox = x; o.diroy = y;
+    o.goal_field = p.goalField(x, y, true, false, true); o.flow_field = p.flowField(o.goal_field);
+    o.goal_x = Math.floor(x / 32) * 32; o.goal_y = Math.floor(y / 32) * 32;
+  };
+
   // --- cielo. Notte ferma a v (0-1); pioggia gia' piena
   H.night = (v) => { G.g.night = v; G.manager.al.set(0, -1); G.manager.al.set(1, -1); };
   // l'alba con l'orologio del gioco (manager.js, allarmi 1 e 0): la notte da v in giu', 200 passi

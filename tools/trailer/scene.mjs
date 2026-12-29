@@ -91,14 +91,19 @@ export const SCENE = {
   } },
   villaggio: { room: "match", sec: 3.55, setup(H, S) {
     H.night(0); H.kill("fog01", "fog_controller"); H.G.g.fogville = 0;
-    const om = [[1760, 760], [1800, 800], [1700, 820], [1900, 700], [2350, 1080], [2420, 1150], [2000, 760], [1620, 1060]]
+    const om = [[1760, 760], [1800, 800], [1700, 820], [1900, 700], [2350, 1080], [2420, 1150], [2000, 760], [1720, 1190]]
       .map(([x, y]) => H.unit("ally_omino", x, y));
+    // [§9.389] nessuno fermo: anche i due della mappa (e chi cammina) vanno a un lavoro, da lontano
+    const [m1, m2] = H.all("ally_omino").filter((o) => !om.includes(o)), mine = H.near("miniera_oro", 1847, 614), campo = H.near("campo_fond", 2034, 1320);
+    const cav = H.near("ally_cavaliere", 3090, 854), legna = (o, x, y) => { const t = H.near("albero", x, y); H.hit([o], t.x, t.y - 10); };
     H.G.advance(3);
-    const mine = H.near("miniera_oro", 1847, 614);
-    for (const o of om.slice(0, 3)) { const t = H.near("albero", o.x - 60, o.y - 60); if (t) H.hit([o], t.x, t.y - 10); }
+    [[1400, 640], [1350, 900], [1500, 760]].forEach(([x, y], k) => legna(om[k], x, y));
     H.hit([om[6], om[3]], mine.x, mine.y);
-    H.go([om[4]], 1900, 1150); H.go([om[5]], 2020, 1210); H.go([om[7]], 2050, 1190);
-    H.G.advance(150);
+    H.G.advance(110);
+    H.hit([om[4]], mine.x, mine.y); H.hit([om[7]], campo.x, campo.y); legna(om[5], 2110, 1540);
+    legna(m1, 1300, 1420); legna(m2, 1330, 700);
+    H.G.advance(40);
+    S.tick = (k) => { if (k === 150) H.go([cav], 2560, 1040); };
     S.camera = H.cam2([1800, 860, 1.02], [2230, 1050, 1.02]);
   } },
   legna: { room: "sk_silva", sec: 3.5, setup(H, S) {
@@ -121,7 +126,7 @@ export const SCENE = {
   } },
   campi: { room: "lvl05", sec: 3, setup(H, S) {
     H.clearUnits(); H.night(0); H.kill("campo_fond");
-    const F = [[404, 2072], [416, 1864], [588, 1767], [888, 1789], [930, 2010]].map(([x, y]) => H.unit("campo", x, y));
+    const F = [[404, 2072], [416, 1864], [588, 1767], [888, 1789], [908, 2118]].map(([x, y]) => H.unit("campo", x, y)); // [§9.389] tutti dove il gioco li lascia mettere
     H.unit("barn", 700, 2210); H.G.advance(5);
     const om = F.map((f) => H.unit("ally_omino", f.x + 60, f.y + 60));
     H.G.advance(3); om.forEach((o, k) => H.hit([o], F[k].x, F[k].y)); H.G.advance(420);
@@ -141,7 +146,9 @@ export const SCENE = {
     H.kill("enemy_eco");
     const c = H.all("centro")[0], x = c.x + 760, y = c.y - 40, f = H.unit("castello_fond", x, y);
     const om = [[-230, 90], [-160, 150], [-60, 190], [60, 200], [170, 160], [240, 90], [-260, 10]].map(([a, b]) => H.unit("ally_omino", x + a, y + b));
-    f.life = f.slife * 0.52; H.G.advance(5); H.hit(om, x, y + 20); H.G.advance(200);
+    const altri = H.all("ally_omino").filter((o) => !om.includes(o)); // [§9.389] i tre della mappa: a far legna, non fermi
+    f.life = f.slife * 0.52; H.G.advance(5); H.hit(om, x, y + 20);
+    altri.forEach((o, k) => { const t = H.near("albero", x + 330 + k * 60, y + 330 + k * 40); H.hit([o], t.x, t.y - 10); }); H.G.advance(200);
     S.tick = H.tappa(f, 0.666, 162); // le mura salgono di un piano, su una nota
     S.camera = H.cam2([x - 120, y - 30, 0.92], [x + 20, y - 60, 0.78]);
   } },
@@ -219,14 +226,26 @@ export const SCENE = {
   // ------------------------------------------------ la guerra
   // la fanteria da' fuoco alle case: frecce incendiarie, e le case che bruciano rischiarano la notte
   incendio: { room: "lvl05", sec: 3.9, setup(H, S) {
-    H.clearUnits(8500, 2750, 1600); H.night(0.8);
+    H.clearUnits(8500, 2750, 1600); H.night(0.74);
     const C = [[8240, 2680], [8488, 2538], [8550, 2758], [8328, 2914], [8666, 2938], [8774, 2662]].map(([x, y]) => H.near("enemy_house", x, y));
-    // chi, dove parte e quale casa: due per casa, uno in mezzo
-    const L = [[8060, 2700, 0], [8080, 2760, 0], [8290, 2500, 1], [8330, 2450, 1], [8400, 2800, 2], [8150, 2950, 3], [8170, 3010, 3], [8500, 3010, 4], [8530, 3070, 4], [8970, 2660, 5], [8950, 2720, 5]]
-      .map(([x, y, c]) => [H.unit("ally_warrior", x, y), C[c]]);
-    H.G.advance(5); for (const [u, c] of L) H.hit([u], c.x, c.y); H.G.advance(12);
-    S.tick = (k) => { if (k === 120) C[3].life = 0; }; // una casa crolla, su una nota
-    S.after = () => H.night(0.8);
+    // [§9.389] ognuno col suo tempo: [fotogramma dell'ordine, chi, dove]. I primi tirano gia', altri
+    // arrivano durante la ripresa; la gente scappa a nord e verso il castello, tre cavalieri passano
+    const V = [], ordini = (o, x, y, L, f) => { const u = H.unit(o, x, y); for (const [k, X, Y] of L) V.push([k, () => f(u, X, Y)]); return u; };
+    const fuoco = (x, y, k, c, ...poi) => ordini("ally_warrior", x, y, [[k, c], ...poi], (u, n) => H.hit([u], C[n].x, C[n].y));
+    const M = [fuoco(7960, 2690, -150, 0), fuoco(7900, 2990, -150, 0), fuoco(8210, 2440, -130, 1), fuoco(8330, 2790, -115, 2), fuoco(8080, 3010, -140, 3, [132, 2]),
+      fuoco(8000, 3180, -150, 3, [141, 4]), fuoco(8400, 3400, -150, 4), fuoco(8300, 3540, -150, 4), fuoco(8960, 2980, -150, 5), fuoco(8960, 3330, -150, 5)];
+    for (const [x, y, ...L] of [[8420, 2650, [-10, 8440, 2150]], [8330, 2800, [-20, 7560, 2860]], [8440, 2640, [-34, 7700, 2800]], [8690, 2790, [-12, 8640, 2150]],
+      [8620, 2650, [-40, 8660, 2150]], [8760, 2790, [-30, 8600, 2850], [24, 8700, 2150]], [8900, 2590, [0, 8850, 2150]], [8980, 3180, [-6, 8940, 2150]],
+      [8200, 3050, [-15, 7500, 3000]]]) ordini("enemy_omino", x, y, L, H.fuga);
+    for (const [x, y, k] of [[7460, 3620, -70], [7600, 3690, -62], [7420, 3780, -52]]) M.push(ordini("ally_cavaliere", x, y, [[k, x + 520, 2280]], (u, X, Y) => H.go([u], X, Y)));
+    const ora = (k) => {
+      for (const v of V) if (v[0] === k) v[1]();
+      for (const i of [...C, ...M]) if (i.alive) i.life = Math.max(i.life, 60);
+      if (k === 120) C[3].life = 0; // una casa crolla, su una nota: i suoi due vanno ad altre case
+    };
+    for (let k = -160; k < 0; k++) { ora(k); H.G.advance(1); }
+    S.tick = ora;
+    S.after = () => H.night(0.74);
     S.camera = H.cam2([8440, 2760, 0.84], [8500, 2770, 0.75]);
   } },
   monastero: { room: "lvl03", sec: 3.45, setup(H, S) {

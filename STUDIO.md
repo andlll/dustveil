@@ -21312,3 +21312,35 @@ trailer: `controlla` sulle tre scene, 4581 fotogrammi a 60 fps costanti, i
 diciannove stacchi al loro posto, audio allineato al campione col mix (-14,3
 LUFS). I montaggi 2 e 3, con le riprese che avevano, danno lo stesso mix di
 prima, byte per byte. Versione 0.2630.
+
+### 9.389 Trailer: la gente scappa dalle case in fiamme, il grano al suo posto, nessun lavoratore fermo
+
+*Richieste dell'autore* (29 dicembre 2026): "la scena dei soldati che incendiano le
+case e' troppo statica, i soldati sono troppo sincronizzati tra loro e sarebbe
+sensato inserire lavoratori che scappano o in generale piu' movimento"; "verificare
+che le particelle [del grano] non finiscano sopra il centro citta'"; "nella scena
+dove si vede il tutorial evitiamo ci siano lavoratori fermi".
+
+- *L'incendio* (`incendio`). Ogni soldato parte da un posto e a un momento suo: i primi
+  tirano gia', gli altri arrivano, e i due della casa che crolla vanno ad altre due.
+  I lavoratori scappano (`H.fuga`, come l'ordine di spostamento della regia): chi
+  verso il centro a nord, chi verso il castello. Tre cavalieri attraversano. Notte
+  appena piu' chiara (0,74), se no chi scappa nel buio non si legge.
+- *Il grano* (`campi`). Lo sbaglio era della scena, non del gioco: il quinto campo, messo
+  a mano, stava sopra la pianta del centro, dove il gioco non lascia mettere campi. Ora
+  e' in un posto permesso (`placeFree`). Provati campi da tutti i lati a filo del
+  centro, dove il gioco li permette: le spighe si disegnano giuste.
+- *Il tutorial* (`villaggio`): dieci lavoratori, tutti al lavoro o in cammino verso uno
+  (legna, oro, uno semina il campo, che cresce); il cavaliere della mappa si muove.
+  Lo stesso nel cantiere del castello: i tre fermi accanto al centro vanno a far legna.
+- *Visto e non toccato*: nel livello 6 il campo a (5003, 1206) copre un angolo della
+  caserma accanto, e qualche ciuffo d'erba della macchia vicina le sta sul tetto.
+
+*Prove*: `controlla` sulle quattro scene rifatte (`villaggio_p`, `campi_p`, `incendio`,
+`cantiere_p`): non compare niente dal nulla (nell'incendio nascono solo le macerie
+della casa che crolla), al piu' una coppia di omini accavallata per un attimo.
+Contati i lavoratori fermi nell'inquadratura: nessuno, nel tutorial e nel cantiere.
+Sul file finito 4581 fotogrammi a 60 fps costanti, i diciannove stacchi al loro
+posto, audio allineato al campione col mix (-14,3 LUFS). `npm test`: 271 su 271.
+Cambiano solo gli strumenti del trailer: il gioco e gli altri montaggi restano
+com'erano. Nella stessa versione, 0.2630.
