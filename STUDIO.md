@@ -21437,3 +21437,28 @@ e l'altra dovrebbe esserci una schermata con titolo [...] Minutaggio direi sul m
 *Prove*: 5538 fotogrammi a 60 fps costanti (1:32,3), i ventiquattro stacchi al fotogramma previsto,
 -15,4 LUFS con picco a -1,2 dB; i fogli di tutte le scene guardati uno per uno. Il primo trailer, con la
 `pagina.js` nuova, viene come prima.
+
+
+### 9.392 La musica riparte senza schiocco
+
+*L'autore, alla proposta di togliere anche dal gioco lo schiocco nella musica del menu (§9.391): "Sì".*
+
+- *Da dove veniva*. Due cause. L'MP3: il file comincia e finisce di colpo, e la compressione sporca proprio il
+  primo e l'ultimo pezzetto, quelli che al giro si toccano; succedeva in tutti i brani, non solo nel menu. E
+  l'esportazione: in undici parti la fine del loop non continua nell'inizio, e a 32 kHz l'ultimo e il primo
+  millisecondo hanno un'oscillazione di pochi campioni.
+- *Il margine* (tools/18 `_margin`). Ogni file della musica ha un quarto di secondo in piu' prima e dopo: la
+  fine del giro prima dell'inizio, l'inizio dopo la fine. Lo sporco resta li'. In `audio.json` del gioco `giro`
+  dice da dove e per quanto si suona, e `audio.js` (`loopSpan`) lo passa a `loopStart` e `loopEnd`. Un file
+  senza margine gira intero, come prima.
+- *Il raccordo* (tools/18 `_seam`, rifatto). Prima spostava i primi 4 ms: toglieva il salto ma lasciava lo
+  spigolo. Ora la fine continua oltre se stessa e in 10 ms lascia il posto all'inizio; il millisecondo sporco
+  dell'esportazione non si usa. `raccordo_ms` l'avevano organ e sub bass; ora anche string2, e fuori dal menu
+  le tre parti del brano 1, piano e basso del 2, la prima e la terza del 3, il primo fagotto del 5. Le
+  percussioni no: il loro primo colpo e' sul primo campione.
+- Durate, volumi e sequenze non cambiano.
+
+*Prove*: la ripartenza suonata da Chromium, prima e dopo, per le ventuno parti: lo spigolo alla giunta contro
+il piu' grande dei 400 ms attorno. Nel menu il sub bass da 20,4 volte a 0,7, l'organ da 6,1 a 1,1, string2 da
+6,2 a 0,9; altrove da 47,9 volte (il fagotto) a 1 o meno. Fa eccezione il drone del brano 1: da 28,9 a 4,3
+volte, ma lo spigolo e' di 0,0003, sotto il soffio. Test nuovo in `sfx.test.mjs`.

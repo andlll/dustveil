@@ -7,7 +7,8 @@ elemento, se c'e', e' un altro file d'origine). Per ogni variante: taglio,
 mono, il filtro di pulizia (`filtro`, se c'e'), dissolvenza in entrata e in
 uscita (per un loop, `loop`: la dissolvenza incrociata della fine
 sull'inizio, anche stereo; volume sul livello medio `rms_db` e limitatore a
-`limite_db`, §9.141, o `volume_originale`, §9.142), picco portato a
+`limite_db`, §9.141, o `volume_originale`, §9.142; le parti della musica
+hanno un margine attorno al giro, `_margin`, §9.392), picco portato a
 `picco_db` (le varianti dello stesso suono hanno cosi' lo stesso volume; il
 volume nel gioco lo da' `gain`), MP3 mono a 96 kbit/s (lo leggono tutti i
 browser). Scrive game/assets/audio/<nome>_<n>.mp3 e game/assets/audio/audio.json
@@ -30,6 +31,9 @@ from _paths import REPO_DIR  # noqa: E402
 
 SRC = os.path.join(REPO_DIR, "nuovi", "audio")
 OUT = os.path.join(REPO_DIR, "game", "assets", "audio")
+# [§9.392] il margine (s) prima e dopo il giro nei file della musica: un quarto
+# di secondo e' un numero intero di campioni a 32, 44,1 e 48 kHz
+MARGINE = 0.25
 
 
 def ffmpeg(*args, capture=False):
@@ -82,7 +86,7 @@ def main():
         # prima delle dissolvenze
         filt = (s["filtro"] + ",") if s.get("filtro") else ""
         files = []
-        loop = s.get("loop")
+        loop, giro = s.get("loop"), None
         for k, cut in enumerate(s.get("strati") or s["tagli"], 1):
             tmp = os.path.join(OUT, "%s_%d.wav" % (name, k))
             if s.get("strati"):
@@ -121,6 +125,8 @@ def main():
                            % (a / 1000, b / 1000, ("," + mono[:-1]) if mono else ""), "-c:a", "pcm_f32le", tmp)
                 if loop.get("raccordo_ms"):  # [§9.287] il salto al giro, raccordato
                     _seam(tmp, loop["raccordo_ms"])
+                if s.get("musica"):  # [§9.392] il margine attorno al giro (giro: da dove, quanto dura)
+                    giro = [MARGINE, _margin(tmp)]
             elif loop:
                 # [§9.141] un loop (la pioggia): il tratto [a, b] e i `incrocio_ms`
                 # dopo b, dissolti (a potenza costante, qsin) sull'inizio: l'ultimo
@@ -174,7 +180,7 @@ def main():
             total += size
             print("%-14s %4d-%4d ms  %+5.1f dB  %5d byte" % (out, a, b, gain, size))
             if loop:  # la durata decodificata, che deve essere quella del taglio
-                print("   durata %.4f s (taglio %.4f s)" % (_duration(os.path.join(OUT, out)), dur))
+                print("   durata %.4f s (taglio %.4f s)" % (_duration(os.path.join(OUT, out)) - (2 * MARGINE if giro else 0), dur))
             files.append(out)
         manifest["sounds"][name] = {"files": files, "gain": s.get("gain", 1)}
         if "altezza" in s:  # [§9.140] +- variazione d'altezza (velocita'); se no quella di audio.js (0,07)
@@ -183,6 +189,8 @@ def main():
             manifest["sounds"][name]["loop"] = True
         if s.get("musica"):  # [§9.143] una parte della musica (audio.js music)
             manifest["sounds"][name]["music"] = True
+        if giro:  # [§9.392] il giro dentro il file: [inizio, durata] in s (audio.js, loopStart e loopEnd)
+            manifest["sounds"][name]["giro"] = giro
         if s.get("inviluppo"):  # [§9.297] il volume nel tempo, per gli effetti a tempo col suono
             manifest["sounds"][name]["envelope"] = envelope(os.path.join(OUT, files[0]))
     with open(os.path.join(OUT, "audio.json"), "w", encoding="utf-8") as f:
@@ -219,28 +227,47 @@ def _layers(layers, filt, fin, fout, out):
     return dur
 
 
-def _seam(path, ms):
-    """[§9.287] Un loop gia' pronto che al giro salta (l'ultimo campione non
-    continua nel primo: un "tic" a ogni giro): i primi `ms` ms, per canale,
-    spostati di quanto manca fra il primo campione e dove sarebbe arrivata
-    la fine (l'ultimo campione piu' l'ultimo passo), con una curva coseno che
-    va a zero. Durata, tempo e attacchi restano: cambia solo l'andamento
-    lento dei primi millisecondi."""
+def _seam(path, ms, guard=1):
+    """[§9.287, §9.392] Un loop gia' pronto che al giro salta (la fine non
+    continua nell'inizio: un "tic" a ogni giro). La fine continua oltre se
+    stessa (il suo riflesso attorno all'ultimo punto buono: stesso valore,
+    stessa pendenza) e in `ms` ms lascia il posto all'inizio, con una curva
+    coseno. L'ultimo ms e il primo non si usano: l'esportazione a 32 kHz ci
+    lascia un'oscillazione di pochi campioni. Durata e tempo restano."""
     import math
     from array import array
     rate, ch = _rate(path), _channels(path)
     raw = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-f", "f32le", "-"], capture_output=True, check=True).stdout
     x = array("f")
     x.frombytes(raw)
-    frames, n = len(x) // ch, max(1, round(rate * ms / 1000))
+    frames, m, n = len(x) // ch, round(rate * guard / 1000), max(1, round(rate * ms / 1000))
+    p = frames - m  # da qui: la continuazione della fine
     for c in range(ch):
-        end, prev, first = x[(frames - 1) * ch + c], x[(frames - 2) * ch + c], x[c]
-        d = (2 * end - prev) - first
-        for i in range(min(n, frames)):
-            x[i * ch + c] += d * 0.5 * (1 + math.cos(math.pi * i / n))
+        last = x[(p - 1) * ch + c]
+        ext = [2 * last - x[(p - 2 - i) * ch + c] for i in range(2 * m + n)]
+        for i, v in enumerate(ext):
+            w = 1 if i < 2 * m else 0.5 * (1 + math.cos(math.pi * (i - 2 * m) / n))
+            k = ((p + i) % frames) * ch + c
+            x[k] = v * w + x[k] * (1 - w)
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(rate), "-ac", str(ch), "-i", "-",
                     "-c:a", "pcm_f32le", path + ".tmp.wav"], input=x.tobytes(), check=True)
     os.replace(path + ".tmp.wav", path)
+
+
+def _margin(path):
+    """[§9.392] Una parte della musica col margine: MARGINE s della fine del
+    giro prima dell'inizio, e altrettanti dell'inizio dopo la fine. L'MP3
+    sporca il primo e l'ultimo pezzetto del file (li' il suono comincia e
+    finisce di colpo): col margine lo sporco resta fuori dal giro, che il
+    gioco suona da MARGINE per la sua durata. Restituisce la durata del giro
+    (s), quella vera, in campioni interi."""
+    rate, ch = _rate(path), _channels(path)
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-f", "f32le", "-"], capture_output=True, check=True).stdout
+    m = round(rate * MARGINE) * ch * 4
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(rate), "-ac", str(ch), "-i", "-",
+                    "-c:a", "pcm_f32le", path + ".tmp.wav"], input=raw[-m:] + raw + raw[:m], check=True)
+    os.replace(path + ".tmp.wav", path)
+    return round(len(raw) / 4 / ch / rate, 9)
 
 
 # [§9.297] Le bande dell'inviluppo: tutto il suono, i bassi (cassa, timpani,

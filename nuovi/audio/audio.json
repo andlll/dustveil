@@ -436,7 +436,8 @@
       "tagli": [[0, 42000]],
       "loop": {
         "incrocio_ms": 0,
-        "stereo": true
+        "stereo": true,
+        "raccordo_ms": 10
       },
       "musica": true,
       "volume_originale": true,
@@ -449,7 +450,8 @@
       "tagli": [[0, 92000]],
       "loop": {
         "incrocio_ms": 0,
-        "stereo": true
+        "stereo": true,
+        "raccordo_ms": 10
       },
       "musica": true,
       "volume_originale": true,
@@ -462,7 +464,8 @@
       "tagli": [[0, 214000]],
       "loop": {
         "incrocio_ms": 0,
-        "stereo": true
+        "stereo": true,
+        "raccordo_ms": 10
       },
       "musica": true,
       "volume_originale": true,
@@ -475,7 +478,8 @@
       "tagli": [[0, 10000]],
       "loop": {
         "incrocio_ms": 0,
-        "stereo": true
+        "stereo": true,
+        "raccordo_ms": 10
       },
       "musica": true,
       "volume_originale": true,
@@ -488,7 +492,8 @@
       "tagli": [[0, 40000]],
       "loop": {
         "incrocio_ms": 0,
-        "stereo": true
+        "stereo": true,
+        "raccordo_ms": 10
       },
       "musica": true,
       "volume_originale": true,
@@ -527,7 +532,8 @@
       "tagli": [[0, 34000]],
       "loop": {
         "incrocio_ms": 0,
-        "stereo": true
+        "stereo": true,
+        "raccordo_ms": 10
       },
       "musica": true,
       "volume_originale": true,
@@ -553,7 +559,8 @@
       "tagli": [[0, 34000]],
       "loop": {
         "incrocio_ms": 0,
-        "stereo": true
+        "stereo": true,
+        "raccordo_ms": 10
       },
       "musica": true,
       "volume_originale": true,
@@ -567,13 +574,13 @@
       "loop": {
         "incrocio_ms": 0,
         "stereo": true,
-        "raccordo_ms": 4
+        "raccordo_ms": 10
       },
       "musica": true,
       "volume_originale": true,
       "kbit": 256,
       "gain": 0.29,
-      "nota": "il brano 4, \"Hot Chocolate\" (dell'autore: Ableton, 16,410 s = 525129 campioni, 8 battute a 117 bpm, WAV 16 bit, 32 kHz, caricato il 12 dicembre 2026): l'organ, la parte che suona sempre (la sequenza parte e torna con lui da solo). Volume medio -29,5 dB, picco -15,0. Al giro un passo di 0,078, 3,5 volte il piu' grande di quelli vicini (al 99,9 percentile 0,022): raccordato in 4 ms (raccordo_ms). [§9.287] gain 0,29 (-10,8 dB) uguale per le sei parti: il brano al pieno a -20,6 LUFS come il brano 3 (-20,8), l'equilibrio fra le parti quello dell'autore. I volumi: la sequenza di game/src/music.js (SEQ4). MP3 a 256 kbit/s come gli altri brani."
+      "nota": "il brano 4, \"Hot Chocolate\" (dell'autore: Ableton, 16,410 s = 525129 campioni, 8 battute a 117 bpm, WAV 16 bit, 32 kHz, caricato il 12 dicembre 2026): l'organ, la parte che suona sempre (la sequenza parte e torna con lui da solo). Volume medio -29,5 dB, picco -15,0. Al giro un passo di 0,078, 3,5 volte il piu' grande di quelli vicini (al 99,9 percentile 0,022): raccordato in 10 ms (raccordo_ms, §9.392). [§9.287] gain 0,29 (-10,8 dB) uguale per le sei parti: il brano al pieno a -20,6 LUFS come il brano 3 (-20,8), l'equilibrio fra le parti quello dell'autore. I volumi: la sequenza di game/src/music.js (SEQ4). MP3 a 256 kbit/s come gli altri brani."
     },
     "musica4_string1": {
       "da": "loop4_string1.wav",
@@ -607,20 +614,21 @@
       "loop": {
         "incrocio_ms": 0,
         "stereo": true,
-        "raccordo_ms": 4
+        "raccordo_ms": 10
       },
       "musica": true,
       "volume_originale": true,
       "kbit": 256,
       "gain": 0.205,
-      "nota": "il brano 4, \"Hot Chocolate\" (dell'autore: Ableton, 16,410 s = 525129 campioni, 8 battute a 117 bpm, WAV 16 bit, 32 kHz, caricato il 12 dicembre 2026): il sub bass, la quarta. Volume medio -7,8 dB, picco 0,0 (la parte piu' forte: da sola -10,7 LUFS, quasi tutto il volume del brano). Al giro un passo di 0,072, 9 volte il piu' grande di quelli vicini (0,008): raccordato in 4 ms (raccordo_ms). [§9.287] gain 0,29 (-10,8 dB) uguale per le sei parti: il brano al pieno a -20,6 LUFS come il brano 3 (-20,8), l'equilibrio fra le parti quello dell'autore. I volumi: la sequenza di game/src/music.js (SEQ4). MP3 a 256 kbit/s come gli altri brani. [§9.327, richiesta dell'autore: \"abbassa un po' il volume del sub bass che con le airpods spacca le orecchie\"] gain 0,205 (-3 dB, come l'evil bass in §9.288)."
+      "nota": "il brano 4, \"Hot Chocolate\" (dell'autore: Ableton, 16,410 s = 525129 campioni, 8 battute a 117 bpm, WAV 16 bit, 32 kHz, caricato il 12 dicembre 2026): il sub bass, la quarta. Volume medio -7,8 dB, picco 0,0 (la parte piu' forte: da sola -10,7 LUFS, quasi tutto il volume del brano). Al giro un passo di 0,072, 9 volte il piu' grande di quelli vicini (0,008): raccordato in 10 ms (raccordo_ms, §9.392). [§9.287] gain 0,29 (-10,8 dB) uguale per le sei parti: il brano al pieno a -20,6 LUFS come il brano 3 (-20,8), l'equilibrio fra le parti quello dell'autore. I volumi: la sequenza di game/src/music.js (SEQ4). MP3 a 256 kbit/s come gli altri brani. [§9.327, richiesta dell'autore: \"abbassa un po' il volume del sub bass che con le airpods spacca le orecchie\"] gain 0,205 (-3 dB, come l'evil bass in §9.288)."
     },
     "musica4_string2": {
       "da": "loop4_string2.wav",
       "tagli": [[0, 16410.28125]],
       "loop": {
         "incrocio_ms": 0,
-        "stereo": true
+        "stereo": true,
+        "raccordo_ms": 10
       },
       "musica": true,
       "volume_originale": true,
@@ -674,7 +682,8 @@
       "tagli": [[0, 12500]],
       "loop": {
         "incrocio_ms": 0,
-        "stereo": true
+        "stereo": true,
+        "raccordo_ms": 10
       },
       "musica": true,
       "volume_originale": true,
