@@ -21311,4 +21311,4 @@ modbridge, edwater, pvp, e su Salento replay, determinism, saves e soak. Sul
 trailer: `controlla` sulle tre scene, 4581 fotogrammi a 60 fps costanti, i
 diciannove stacchi al loro posto, audio allineato al campione col mix (-14,3
 LUFS). I montaggi 2 e 3, con le riprese che avevano, danno lo stesso mix di
-prima, byte per byte. La versione non cambia.
+prima, byte per byte. Versione 0.2630.
