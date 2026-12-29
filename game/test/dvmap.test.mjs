@@ -9,7 +9,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { validateMap, isStart, startsOf, MAP_FEATURES, newMap, cleanCinta } from "../src/mapfile.js";
 import { MOD_STYLES, alignRamps, bridgeGroups, modLayout } from "../src/modbridge.js"; // §9.390
-import { clearGrass, grassFree } from "../src/effects.js";
+import { clearGrass, footprint, grassFree, grassStop } from "../src/effects.js";
 import { allowedObjects, CATALOG, SPECIAL_OBJECTS, HIDDEN_OBJECTS, catalogObjects } from "../src/editmap.js";
 
 const objects = JSON.parse(readFileSync(new URL("../assets/objects.json", import.meta.url), "utf8"));
@@ -314,10 +314,17 @@ test("§9.390 le rampe dei ponti modulari: le mappe salvate prima si raddrizzano
 
 test("§9.390 l'erba alta non cresce dentro gli edifici", () => {
   assert.ok(["caserma", "enemy_house", "centro", "torre"].every(grassFree) && !["campo", "mura_ori", "caserma_fond", "burst_grano1"].some(grassFree));
-  const sys = (cat, ys) => ({ cat, depth: -ys[0], parts: ys.map((y) => ({ x: 100, y })) });
-  const a = sys("grass", [100, 101]), b = sys("grass", [100, 160]), fire = sys("fire", [100]), far = sys("grass", [400]);
-  const w = { particles: { systems: [a, b, fire, far], count: 6, wake() {} }, bbox: () => [50, 50, 150, 150], pointIn: (i, x, y) => x >= 50 && x < 150 && y >= 50 && y < 150 };
+  const sys = (cat, ys, sprite = "filo") => ({ cat, depth: -ys[0], parts: ys.map((y) => ({ t: { sprite }, x: 100, y })) });
+  const a = sys("grass", [100, 101]), b = sys("grass", [100, 160]), fire = sys("fire", [100]), far = sys("grass", [400]), crop = sys("grass", [100], "spiga");
+  const w = { particles: { systems: [a, b, fire, far, crop], count: 7, wake() {} }, bbox: () => [50, 50, 150, 150], pointIn: (i, x, y) => x >= 50 && x < 150 && y >= 50 && y < 150 };
   clearGrass(w, { alive: true, x: 100, y: 100 });
-  assert.deepEqual([a, b, fire, far].map((s) => s.parts.length), [0, 1, 1, 1]);
-  assert.equal(w.particles.count, 3);
+  assert.deepEqual([a, b, fire, far, crop].map((s) => s.parts.length), [0, 1, 1, 1, 1]); // (le spighe di un campo restano)
+  assert.equal(w.particles.count, 4);
+  // una pianta a rombo: via anche chi e' dietro allo spigolo ma davanti per la depth (y oltre l'origine), non chi e' davanti ai muri o piu' indietro
+  const stop = grassStop({ ...w, pointIn: (i, x, y) => Math.abs(x - 100) + Math.abs(y - 100) <= 50 }, { x: 100, y: 70 });
+  assert.deepEqual([[100, 100], [60, 78], [60, 125], [60, 55], [100, 160]].map(([x, y]) => stop(x, y)), [true, true, false, false, false]);
+  // le case: la pianta del loro stile, non il rettangolo del disegno
+  assert.equal(footprint({ masks: { c4m: {} } }, { x: 1, y: 2, sprite_index: "c4b" }).mask_index, "c4m");
+  const t = { x: 1, y: 2, sprite_index: "torre_spr" };
+  assert.equal(footprint({ masks: { c4m: {} } }, t), t);
 });

@@ -744,20 +744,49 @@ export function clipDecor(w, i, blocked, keep = false) {
     s.parts = out;
   }
 }
-// [§9.390] L'erba alta (macchie, chiazze, spighe) non sta dentro un
-// edificio: chi e' nato nella sua pianta (la maschera), davanti all'edificio per
-// la depth, gli finiva disegnato sul tetto e sui muri. Si toglie quando
-// l'edificio nasce e all'inizio della partita (app.js); le mura no (la loro
-// pianta e' sottile). grassFree: gli edifici per cui vale
+// [§9.390] L'erba alta (macchie e chiazze) non sta dentro un edificio: chi e'
+// nato nella sua pianta (la maschera), davanti all'edificio per la depth, gli
+// finiva disegnato sul tetto e sui muri. Si toglie quando l'edificio nasce e
+// all'inizio della partita (app.js); al caricamento no (una partita ripresa e'
+// identica a com'era salvata). Le mura no (la loro pianta e' sottile).
+// grassFree: gli edifici per cui vale
 export const grassFree = (name) => /^(enemy_)?(centro|casa|house|caserma|stalla|torre|magazzino|barn|chiesa|castello)$/.test(name);
+// la pianta a terra di un edificio: per le case quella del loro stile (cNm):
+// la maschera della casa nemica e' il rettangolo di tutto il disegno
+export function footprint(w, b) {
+  const st = /^c([1-6])[sbf]$/.exec(b.sprite_index || ""), m = st && "c" + st[1] + "m";
+  return m && w.masks && w.masks[m]
+    ? { x: b.x, y: b.y, image_xscale: b.image_xscale, image_yscale: b.image_yscale, image_angle: b.image_angle || 0, image_index: 0, sprite_index: b.sprite_index, mask_index: m }
+    : b;
+}
+// dove l'erba non sta per colpa dell'edificio b: (x, y) => vero dentro la
+// pianta, o subito dietro ai suoi spigoli (piu' su sullo schermo, ma davanti
+// per la depth, che e' una sola per tutto l'edificio: -y dell'origine), con un
+// margine di 6 px (il disegno e' un po' piu' largo della maschera). null
+// senza maschera; box: il riquadro in cui puo' essere vero
+const GRASS_SIDE = [0, -6, 6];
+export function grassStop(w, b) {
+  const f = footprint(w, b), bb = w.bbox(f, f.x, f.y);
+  if (!bb) return null;
+  const box = [bb[0] - 6, Math.min(bb[1], f.y - DECOR_BAND), bb[2] + 6, bb[3]];
+  const stop = (x, y) => {
+    if (x < box[0] || x >= box[2] || y < box[1] || y >= box[3]) return false;
+    if (w.pointIn(f, x, y)) return true;
+    if (y > f.y - DECOR_BAND) for (let k = y; k < bb[3]; k += 8) for (const d of GRASS_SIDE) if (w.pointIn(f, x + d, k)) return true;
+    return false;
+  };
+  stop.box = box;
+  return stop;
+}
 export function clearGrass(w, b) {
-  const bb = b.alive && w.particles ? w.bbox(b, b.x, b.y) : null;
-  if (!bb) return;
-  const inside = (x, y) => w.pointIn(b, x, y);
+  const stop = b.alive && w.particles ? grassStop(w, b) : null;
+  if (!stop) return;
   for (const s of w.particles.systems) {
-    // (le fasce che toccano la pianta: depth -y del mezzo della fascia)
-    if (s.cat !== "grass" || -s.depth < bb[1] - DECOR_BAND || -s.depth > bb[3] + DECOR_BAND) continue;
-    if (s.parts.some((q) => inside(q.x, q.y))) clipDecor(w, { grass_rows: [s] }, inside);
+    // (le fasce che toccano la pianta: depth -y del mezzo della fascia; le
+    // spighe dei campi, "spiga", non si toccano)
+    if (s.cat !== "grass" || !s.parts.length || s.parts[0].t.sprite === "spiga"
+        || -s.depth < stop.box[1] - DECOR_BAND || -s.depth > stop.box[3] + DECOR_BAND) continue;
+    if (s.parts.some((q) => stop(q.x, q.y))) clipDecor(w, { grass_rows: [s] }, stop);
   }
 }
 // una chiazza d'erba: le sue particelle (meadowPoints), a fasce come le

@@ -409,15 +409,13 @@ async function main() {
   const useMeadows = (flatOnly = false) => {
     const blocked = (x, y) => world.inTerrain(x, y, x, y);
     world.meadowFlat = (world.meadowList || []).flatMap((m) => meadowFlat(m, blocked));
-    // [§9.390] niente erba dentro gli edifici che ci sono gia' (anche in un
-    // salvataggio di prima)
-    const clear = () => { for (const i of world.instances) if (i.alive && grassFree(i.object)) clearGrass(world, i); };
-    if (flatOnly) { clear(); return; }
+    if (flatOnly) return;
     for (const rows of world.meadowRows || []) for (const s of rows) world.particles.systemDestroy(s);
     world.meadowRows = (world.meadowList || []).map((m) => meadowCreate(world, m, blocked));
     // [§9.217] e le macchie di "Natura": tagliate da fiumi e montagne
     for (const i of world.instances) if (i.alive && i.grass_rows) clipDecor(world, i, blocked);
-    clear();
+    // [§9.390] e niente erba dentro gli edifici della mappa
+    for (const i of world.instances) if (i.alive && grassFree(i.object)) clearGrass(world, i);
   };
   world.routes = room.paths || []; // §9.101: i percorsi della regia (livello regia di Tiled)
   const path = new Pathing(world, room.width, room.height);

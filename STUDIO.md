@@ -21365,12 +21365,19 @@ livello 6, visto in §9.389.
   Padus (3), Rivoaltus (5), livello 6 (1) e livello 8 (2), e niente altro. Le mappe dei
   giocatori salvate prima si aggiustano da sole quando si aprono (`alignRamps`, in
   `validateMap`).
-- *L'erba e gli edifici*. I ciuffi di una macchia (o le spighe) nati dentro la pianta di
-  un edificio gli stavano davanti per la depth, e si vedevano sul tetto e sui muri. Ora
-  si tolgono quando l'edificio nasce e all'inizio della partita, anche in un salvataggio
-  di prima (`effects.js clearGrass`); lo stesso nell'editor. L'erba davanti ai muri
-  resta. Vale per case, caserme, stalle, torri, magazzini, mulini, chiese, castelli e
-  centri; non per le mura.
+- *L'erba e gli edifici*. I ciuffi di una macchia nati dentro la pianta di un edificio gli
+  stavano davanti per la depth, e si vedevano sul tetto e sui muri. Ora si tolgono quando
+  l'edificio nasce e all'inizio della partita (`effects.js clearGrass`, `grassStop`); lo
+  stesso nell'editor. Via anche quelli subito dietro agli spigoli, che la depth (una sola
+  per edificio) metteva davanti. L'erba davanti ai muri resta. Vale per case, caserme,
+  stalle, torri, magazzini, mulini, chiese, castelli e centri; non per le mura. Per le
+  case la pianta e' quella del loro stile (`c1m`-`c6m`): la maschera della casa nemica e' il
+  rettangolo di tutto il disegno, e avrebbe lasciato un buco squadrato nell'erba.
+- *Due sbagli trovati dalla CI e corretti*. La prima stesura puliva anche al caricamento,
+  e toglieva anche le spighe: un campo seminato accanto a una casa nemica perdeva delle
+  righe di grano riaprendo la partita (`cpusiege.mjs`, "salvata a meta' assedio e
+  ripresa: identica"). Ora le spighe non si toccano mai, e una partita ripresa resta
+  com'era salvata (nei salvataggi di prima i ciuffi sul tetto restano).
 - *Il livello 6*. Il campo che copriva un angolo della caserma va da (5003, 1206) a
   (4987, 1214), il posto libero piu' vicino. Nelle altre mappe nessun campo del
   giocatore copre un edificio.
@@ -21390,7 +21397,9 @@ raddrizzano una volta sola, i diciotto ponti nuovi nascono dritti; l'erba dentro
 pianta). Nel browser modbridge (i soldati attraversano ogni ponte), editorbridge,
 edbridgemove, bridge, rivers, meadows, editor, skcustom, lvl06, lvl08, orders e sites,
 enemybuildings; saves e soak sui livelli 6 e 8 e su Rivoaltus (saves anche su Padus),
-determinism e replay su Padus. Le foto di prima e dopo: i ponti di Padus, Rivoaltus e
-dei livelli 6 e 8, la caserma del livello 6, una casa e una stalla in mezzo all'erba
-alta. Sul trailer: 4581 fotogrammi a 60 fps costanti, i diciannove stacchi al loro
-posto, audio allineato al campione col mix (-14,3 LUFS). Nella stessa versione, 0.2630.
+determinism e replay su Padus; dopo la correzione, di nuovo cpusiege, lvl06 e
+saves su tutte le mappe, le altre alla CI.
+Le foto di prima e dopo: i ponti di Padus, Rivoaltus e dei livelli 6 e 8, la caserma del
+livello 6, case rosse e blu in mezzo all'erba alta. Sul trailer: 4581 fotogrammi a 60 fps
+costanti, i diciannove stacchi al loro posto, audio allineato al campione col mix (-14,3
+LUFS). Nella stessa versione, 0.2630.
