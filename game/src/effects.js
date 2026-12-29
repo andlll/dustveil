@@ -744,6 +744,22 @@ export function clipDecor(w, i, blocked, keep = false) {
     s.parts = out;
   }
 }
+// [§9.390] L'erba alta (macchie, chiazze, spighe) non sta dentro un
+// edificio: chi e' nato nella sua pianta (la maschera), davanti all'edificio per
+// la depth, gli finiva disegnato sul tetto e sui muri. Si toglie quando
+// l'edificio nasce e all'inizio della partita (app.js); le mura no (la loro
+// pianta e' sottile). grassFree: gli edifici per cui vale
+export const grassFree = (name) => /^(enemy_)?(centro|casa|house|caserma|stalla|torre|magazzino|barn|chiesa|castello)$/.test(name);
+export function clearGrass(w, b) {
+  const bb = b.alive && w.particles ? w.bbox(b, b.x, b.y) : null;
+  if (!bb) return;
+  const inside = (x, y) => w.pointIn(b, x, y);
+  for (const s of w.particles.systems) {
+    // (le fasce che toccano la pianta: depth -y del mezzo della fascia)
+    if (s.cat !== "grass" || -s.depth < bb[1] - DECOR_BAND || -s.depth > bb[3] + DECOR_BAND) continue;
+    if (s.parts.some((q) => inside(q.x, q.y))) clipDecor(w, { grass_rows: [s] }, inside);
+  }
+}
 // una chiazza d'erba: le sue particelle (meadowPoints), a fasce come le
 // macchie (le unita' ci restano immerse); restituisce le fasce
 export function meadowCreate(w, m, blocked) {

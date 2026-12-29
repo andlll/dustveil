@@ -8,6 +8,8 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { validateMap, isStart, startsOf, MAP_FEATURES, newMap, cleanCinta } from "../src/mapfile.js";
+import { MOD_STYLES, alignRamps, bridgeGroups, modLayout } from "../src/modbridge.js"; // §9.390
+import { clearGrass, grassFree } from "../src/effects.js";
 import { allowedObjects, CATALOG, SPECIAL_OBJECTS, HIDDEN_OBJECTS, catalogObjects } from "../src/editmap.js";
 
 const objects = JSON.parse(readFileSync(new URL("../assets/objects.json", import.meta.url), "utf8"));
@@ -282,4 +284,40 @@ test("§9.367 la palizzata contro un muro: taglio verticale", async () => {
     assert.ok(Math.abs(n(-220, -face - 10) - n(-220, 0)) <= 1, id);
     assert.equal(n(-220, face + 20), n(-220, 0), id);
   }
+});
+
+// [§9.390] gli attacchi fra rampa e modulo raddrizzati: una mappa salvata
+// prima (le rampe alla distanza vecchia) si aggiusta all'apertura, una volta
+// sola; nelle mappe del gioco non ce ne sono piu'
+test("§9.390 le rampe dei ponti modulari: le mappe salvate prima si raddrizzano", () => {
+  const I = (object, x, y) => ({ object, x, y, scale_x: 1, scale_y: 1, rotation: 0 });
+  // (le posizioni di un ponte di Padus com'era, e uno dello stile 3 com'era nel livello 8)
+  const old = [I("ponte_m1d_s", 3204, 3412), I("ponte_m1d_c", 3341, 3446), I("ponte_m1d_e", 3493, 3547),
+               I("ponte_m3_e", 1957, 7361), I("ponte_m3_c", 1864, 7415), I("ponte_m3_c", 1773, 7469), I("ponte_m3_s", 1686, 7569)];
+  const v = validateMap({ ...newMap({ width: 9000, height: 9000 }), instances: old.map((e) => ({ ...e })) }, allowedObjects(), objects);
+  assert.ok(!v.errors, String(v.errors));
+  const l = v.map.instances, off = (a, b) => [b.x - a.x, b.y - a.y];
+  const near = (d, j) => assert.ok(Math.abs(d[0] - j[0]) <= 1 && Math.abs(d[1] - j[1]) <= 1, `${d} invece di ${j}`);
+  near(off(l[0], l[1]), MOD_STYLES.m1d.joins.sc);
+  near(off(l[4], l[3]), MOD_STYLES.m3.joins.ce);
+  assert.deepEqual(l.map((e, k) => (e.x === old[k].x && e.y === old[k].y ? 0 : 1)), [1, 0, 0, 1, 0, 0, 0]); // solo le due rampe storte
+  assert.equal(alignRamps(l), 0);
+  assert.deepEqual(bridgeGroups(l).map((g) => [g.style, g.pieces.length]), [["m1d", 3], ["m3", 4]]);
+  for (const f of files) assert.equal(alignRamps(load(f).instances), 0, f);
+  // un ponte nuovo di ogni stile nasce gia' dritto, e i suoi pezzi sono un ponte solo
+  for (const st of Object.keys(MOD_STYLES)) {
+    const n = modLayout(st, 3000, 3000, () => false);
+    assert.equal(alignRamps(n), 0, st);
+    assert.equal(bridgeGroups(n).length, 1, st);
+  }
+});
+
+test("§9.390 l'erba alta non cresce dentro gli edifici", () => {
+  assert.ok(["caserma", "enemy_house", "centro", "torre"].every(grassFree) && !["campo", "mura_ori", "caserma_fond", "burst_grano1"].some(grassFree));
+  const sys = (cat, ys) => ({ cat, depth: -ys[0], parts: ys.map((y) => ({ x: 100, y })) });
+  const a = sys("grass", [100, 101]), b = sys("grass", [100, 160]), fire = sys("fire", [100]), far = sys("grass", [400]);
+  const w = { particles: { systems: [a, b, fire, far], count: 6, wake() {} }, bbox: () => [50, 50, 150, 150], pointIn: (i, x, y) => x >= 50 && x < 150 && y >= 50 && y < 150 };
+  clearGrass(w, { alive: true, x: 100, y: 100 });
+  assert.deepEqual([a, b, fire, far].map((s) => s.parts.length), [0, 1, 1, 1]);
+  assert.equal(w.particles.count, 3);
 });

@@ -13,7 +13,7 @@
 
 import { World } from "./world.js";
 import { Particles } from "./particles.js";
-import { DECOR_OBJECTS, decorCreate, campoCreate, meadowCreate, clipDecor } from "./effects.js";
+import { DECOR_OBJECTS, decorCreate, campoCreate, meadowCreate, clipDecor, grassFree } from "./effects.js";
 import { sliced } from "./scenario.js";
 import { riverGeometry, riverJoin, roadGeometry, bridgeGeometry, patchGeometry, PAINTED_BRIDGES, riverCells, riverIn, isLake } from "./rivers.js";
 import { MOD_PIECES, MOD_ITEMS, ALL_RAILS as BRIDGE_RAILS, BAKED_BRIDGES, clearWalk } from "./modbridge.js"; // §9.245
@@ -525,14 +525,21 @@ export class EditScene {
     this.meadowRows = now;
   }
 
-  // [§9.217] dove le particelle non stanno: l'acqua dei fiumi, le montagne
+  // [§9.217] dove le particelle non stanno: l'acqua dei fiumi, le montagne,
+  // [§9.390] la pianta degli edifici (come in partita: effects.js clearGrass)
   _blocked() {
-    const w = this.world, rc = riverCells(w), mc = mountainCells(w);
-    return (x, y) => (!!rc && riverIn(rc, x, y, x, y)) || (!!mc && mountainIn(mc, x, y, x, y));
+    const w = this.world, rc = riverCells(w), mc = mountainCells(w), bs = [];
+    for (const i of this.byEntry.values()) {
+      const bb = i.alive && grassFree(i.object) && w.bbox(i, i.x, i.y);
+      if (bb) bs.push([i, ...bb]);
+    }
+    return (x, y) => (!!rc && riverIn(rc, x, y, x, y)) || (!!mc && mountainIn(mc, x, y, x, y))
+      || bs.some((b) => x >= b[1] && x < b[3] && y >= b[2] && y < b[4] && w.pointIn(b[0], x, y));
   }
   _clipDecors() {
     const b = this._blocked();
     for (const i of this.byEntry.values()) if (i.alive && i.grass_rows) clipDecor(this.world, i, b, true);
+    for (const v of (this.meadowRows || new Map()).values()) clipDecor(this.world, { grass_rows: v.rows }, b, true); // §9.390: le chiazze
   }
 
   _after(changes) {
@@ -546,7 +553,8 @@ export class EditScene {
     for (const k of [...keys].sort((a, b) => (a.startsWith("meadows") ? 1 : 0) - (b.startsWith("meadows") ? 1 : 0))) {
       if (k === "meadows!") this._meadows(true); else this._features(k);
     }
-    if (keys.has("rivers") || keys.has("mountains")) this._clipDecors(); // §9.217
+    const built = (e) => !!e && grassFree(e.object);
+    if (keys.has("rivers") || keys.has("mountains") || keys.has("meadows") || changes.some((c) => !c.key && (built(c.from) || built(c.to)))) this._clipDecors(); // §9.217, §9.390
     if ([...keys].some((k) => k !== "cinte") || changes.some((c) => !c.key && (baked((c.from || c.to).object) || (c.to && baked(c.to.object))))) this.ground.reset();
     this.version++;
   }

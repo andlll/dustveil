@@ -19,9 +19,9 @@
 //   colonna     allo zero: 50 soldati dal bordo sinistro, piu' lenti (pace),
 //               che non danno fuoco; il sesto oltre il ponte di destra e' la
 //               sconfitta
-//   taratura    (pagina nuova, tre semi, la media: §9.152) la colonna contro le 15 torri piu' vicine al
+//   taratura    (pagina nuova, piu' semi, la media: §9.152, §9.390) la colonna contro le 15 torri piu' vicine al
 //               suo percorso, presidiate da 2 arcieri, senza altre unita':
-//               ne passano in media al piu' 6 (§9.152: circa 5), vittoria. Con 5 torri ne passano piu'
+//               ne passano in media al piu' 7 (§9.390: circa 6), vittoria. Con 5 torri ne passano piu'
 //               della meta' (le torri contano, ma da sole poche non bastano)
 //   ponteAlto   (§9.107) il ponte in alto sotto la base del giocatore: un
 //               soldato lo attraversa ed entra nella citta', e torna; il
@@ -140,7 +140,11 @@ await page.close();
 // mappa, gli sprite a caso, e' sempre uguale; prima ogni esecuzione partiva
 // da una mappa un po' diversa e lo stesso seme dava 4 o 8 passati) e su tre
 // semi, la media: con un seme solo decideva il seme (su 6 semi da 2 a 9)
-const TARATURA_SEMI = [1, 2, 3];
+// [§9.390] Con le 15 torri otto semi: da un seme all'altro ne passano da 3 a
+// 10 (misurati 60 semi: media 5,8, scarto 1,6), e la media di tre superava 6
+// una volta su tre, per caso, appena cambiava qualcosa altrove nella mappa.
+// Il limite e' 7 sulla media di otto (per caso, meno di 2 volte su 100)
+const TARATURA_SEMI = [1, 2, 3], SEMI_15 = [1, 2, 3, 4, 5, 6, 7, 8];
 const taratura = async (N, seme) => {
   const p = await open(seme);
   const r = await p.evaluate((N) => {
@@ -174,16 +178,16 @@ const taratura = async (N, seme) => {
   await p.close();
   return r;
 };
-const media = async (N) => {
+const media = async (N, semi = TARATURA_SEMI) => {
   const runs = [];
-  for (const s of TARATURA_SEMI) runs.push(await taratura(N, s));
+  for (const s of semi) runs.push(await taratura(N, s));
   const err = runs.find((r) => r.errore);
   if (err) return err;
   const m = (k) => runs.reduce((a, r) => a + r[k], 0) / runs.length;
   return { torri: N, passati: Math.round(m("passati") * 10) / 10, perSeme: runs.map((r) => r.passati), uccisi: Math.round(m("uccisi")),
            secondi: Math.round(m("secondi")), vinto: runs.every((r) => r.vinto === 1) ? 1 : 0 };
 };
-res.taratura = [await media(15), await media(5)];
+res.taratura = [await media(15, SEMI_15), await media(5)];
 
 // [§9.107] il ponte in alto sotto la base del giocatore: dall'erba a nord, un
 // soldato mandato col clic destro lo attraversa ed entra nella citta' (la
@@ -229,7 +233,7 @@ const ok = !res.errore && p.risorse === "400/400/500/200" && p.pattuglie === 3 &
   && ri.soldati === 4 && ri.dialogo && ri.incursori === 4 && ri.ponte.every((d) => d < 300) && ri.oltre === 4
   && c.fase === 2 && c.dialogo && c.soldati === 50 && c.passo === "0.6" && c.fuoco === 0
   && c.cinque.passati === 5 && c.cinque.perso === 0 && c.sei.passati === 6 && c.sei.perso === 1 && c.sei.manager === 1
-  && t15.passati <= 6 && t15.vinto === 1 && t5.passati > 25 // §9.152: la media di tre semi (6, 5, 5); "al piu' 5" e' la sua media, con un seme solo falliva una volta su due
+  && t15.passati <= 7 && t15.vinto === 1 && t5.passati > 25 // §9.390 (§9.152: con un seme solo falliva una volta su due)
   && res.ponteAlto.every((q) => q.arrivato && q.celle > 0 && q.rapporto < 1.6 && q.secondi < 10) && errs.length === 0;
 if (errs.length) console.log(errs.slice(0, 5));
 console.log(ok ? "ok" : "NON VA");

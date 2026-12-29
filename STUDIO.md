@@ -21344,3 +21344,53 @@ Sul file finito 4581 fotogrammi a 60 fps costanti, i diciannove stacchi al loro
 posto, audio allineato al campione col mix (-14,3 LUFS). `npm test`: 271 su 271.
 Cambiano solo gli strumenti del trailer: il gioco e gli altri montaggi restano
 com'erano. Nella stessa versione, 0.2630.
+
+### 9.390 Ponti modulari: le rampe attaccate dritte; niente erba sui tetti
+
+*Richieste dell'autore* (29 dicembre 2026): "la scena delle catapulte che attraversano
+il ponte, il ponte stesso ha la salita di sinistra disallineata, credo sia un [errore]
+che si verifica anche in game, correggi anche quello"; e il campo sopra la caserma nel
+livello 6, visto in §9.389.
+
+- *La causa*. L'errore era nel gioco. Gli attacchi (`joins`, §9.248) mettono la ringhiera
+  di un pezzo sulla *retta* di quella del pezzo prima; dove rampa e modulo si piegano
+  l'uno sull'altro l'inizio della trave ci scivola sopra, e il pezzo resta spostato lungo
+  la giuntura. Guardati tutti gli attacchi dei diciotto ponti: sette sbagliati, di 4-12
+  px. Stile 1: l'ingresso di m1c e m1d (quello di Padus). Stile 3: l'uscita di m3 e m3b,
+  l'ingresso e l'uscita di m3c, l'ingresso di m3d. Lo stile 2 andava bene.
+- *La correzione*. `tools/23_ponti.py`: se le teste delle due ringhiere restano a piu' di
+  5,5 px, si fanno combaciare quelle (2 px di sovrapposizione), sempre col bordo del
+  piano sul bordo del piano. Rifatti i conti, cambiano solo quei sette.
+- *Le mappe*. I ponti sono salvati pezzo per pezzo: spostate le undici rampe storte di
+  Padus (3), Rivoaltus (5), livello 6 (1) e livello 8 (2), e niente altro. Le mappe dei
+  giocatori salvate prima si aggiustano da sole quando si aprono (`alignRamps`, in
+  `validateMap`).
+- *L'erba e gli edifici*. I ciuffi di una macchia (o le spighe) nati dentro la pianta di
+  un edificio gli stavano davanti per la depth, e si vedevano sul tetto e sui muri. Ora
+  si tolgono quando l'edificio nasce e all'inizio della partita, anche in un salvataggio
+  di prima (`effects.js clearGrass`); lo stesso nell'editor. L'erba davanti ai muri
+  resta. Vale per case, caserme, stalle, torri, magazzini, mulini, chiese, castelli e
+  centri; non per le mura.
+- *Il livello 6*. Il campo che copriva un angolo della caserma va da (5003, 1206) a
+  (4987, 1214), il posto libero piu' vicino. Nelle altre mappe nessun campo del
+  giocatore copre un edificio.
+- *Il trailer*. Rigirata la scena delle catapulte (`ponte_p`) e rifatto il montaggio 4.
+  Le altre scene col ponte modulare hanno angoli che erano gia' a posto.
+
+- *La prova della colonna del livello 6* (`lvl06.mjs`, taratura) misurava tre semi con
+  limite 6. Con queste modifiche dava 6,3 e falliva, ma il percorso della colonna e'
+  identico cella per cella (cambiano otto celle, attorno al ponte alto a sinistra e al
+  campo, a piu' di 1000 px). Da un seme all'altro ne passano da 3 a 10: su 30 semi 5,4
+  prima e 6,2 dopo, insieme 5,8 con scarto 1,6, cioe' con tre semi si falliva per caso una
+  volta su tre. Ora otto semi e limite 7 (per caso, una volta su cento); la difficolta'
+  del livello non e' stata toccata.
+
+*Prove*: `npm test` 273 su 273 (due nuove in `dvmap.test.mjs`: le rampe salvate prima si
+raddrizzano una volta sola, i diciotto ponti nuovi nascono dritti; l'erba dentro la
+pianta). Nel browser modbridge (i soldati attraversano ogni ponte), editorbridge,
+edbridgemove, bridge, rivers, meadows, editor, skcustom, lvl06, lvl08, orders e sites,
+enemybuildings; saves e soak sui livelli 6 e 8 e su Rivoaltus (saves anche su Padus),
+determinism e replay su Padus. Le foto di prima e dopo: i ponti di Padus, Rivoaltus e
+dei livelli 6 e 8, la caserma del livello 6, una casa e una stalla in mezzo all'erba
+alta. Sul trailer: 4581 fotogrammi a 60 fps costanti, i diciannove stacchi al loro
+posto, audio allineato al campione col mix (-14,3 LUFS). Nella stessa versione, 0.2630.

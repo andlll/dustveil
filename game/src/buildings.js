@@ -13,7 +13,7 @@
 
 import { tr } from "./i18n.js";
 import { hintOnce } from "./hints.js";
-import { fireStep, fireStop, burnTick, campoCreate, campoStep, campoDestroy, campoFondCreate, campoFondStream } from "./effects.js";
+import { fireStep, fireStop, burnTick, campoCreate, campoStep, campoDestroy, campoFondCreate, campoFondStream, clearGrass } from "./effects.js";
 import { pointDirection, pointDistance, irandomRange } from "./gm.js";
 import { vrand } from "./rng.js";
 import { GRID, generateFields } from "./pathing.js";
@@ -490,6 +490,7 @@ export function built(fam, p) {
       // barn Create [C]: action_sprite_set(mul1, 0, 0.3), il mulino che gira
       if (fam === "barn") { i.sprite_index = "mul1"; i.image_index = 0; i.image_speed = 0.3; i.mask_index = "barn_mask"; w.moved(i); }
       if (fam === "magazzino") sendBuildersToWork(i, w, p);
+      clearGrass(w, i); // §9.390
     },
     // Destroy [C]: celle libere e, per gli edifici di legno, via le fiamme
     destroy(i, w) { p.markInstance(i, 1); if (b.fire) fireStop(i, w); },

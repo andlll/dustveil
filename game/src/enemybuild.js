@@ -9,7 +9,7 @@ import { hintOnce, dialogOpen } from "./hints.js";
 import { sightK, seenNear, inHunterSightDrawn } from "./fog.js"; // §9.257: inHunterSightDrawn
 import { irandomRange, pointDistance, pointDirection, degtorad } from "./gm.js";
 import { fireOrder } from "./siege.js";
-import { fireStep, fireStop, burnTick } from "./effects.js";
+import { fireStep, fireStop, burnTick, clearGrass } from "./effects.js";
 import { creazioneAttaccantiGenerico } from "./levels.js";
 import { towerTarget, towerArrow } from "./archery.js";
 import { lostBuilding } from "./economy.js";
@@ -121,6 +121,7 @@ export function enemyBuilding(kind, p) {
         i.sprite_index = ind === 3 ? "c3b" : "c" + ind + "b";
         w.moved(i);
       }
+      clearGrass(w, i); // §9.390
     },
     alarm0(i, w) {
       i.alarm.set(0, K.smoke);
