@@ -136,6 +136,19 @@ Il gioco vero, ripreso un passo per fotogramma (§9.379), con gli stacchi a temp
 suoni del gioco al loro fotogramma (§9.381, volumi in `tools/trailer/suoni.mjs`): serve il gioco
 costruito e ffmpeg, il server lo apre da solo. I montaggi sono quattro, uno per brano (§9.382, §9.384). Scene, ordine e tempi in `tools/trailer/scene.mjs`; i video vanno in `build/trailer/`, non versionata.
 
+### Il trailer delle funzioni
+
+```bash
+node tools/32_trailer.mjs gira fuji,ponte4,incendio,battaglia_p,finale_p   # l'apertura e il finale, dal primo trailer
+node tools/33_trailer_funzioni.mjs prova editor,duo   # un foglio di fotogrammi per scena
+node tools/33_trailer_funzioni.mjs gira tutte         # le riprese (~12 minuti)
+node tools/33_trailer_funzioni.mjs monta              # build/trailer_funzioni/funzioni_it.mp4: un minuto e mezzo
+```
+
+Campagna, schermaglia, multiplayer ed editor come li vede chi gioca (§9.391): nebbia di guerra, interfaccia e un
+mouse vero che clicca, un cartello prima di ogni modalità, la musica del menu. `LINGUA=en` rifà tutto in inglese.
+Scene in `tools/trailer_funzioni/scene.mjs`, il mouse in `vivo.js`, la musica in `musica.py`.
+
 ## Provare
 
 ```bash

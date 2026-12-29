@@ -21403,3 +21403,34 @@ Le foto di prima e dopo: i ponti di Padus, Rivoaltus e dei livelli 6 e 8, la cas
 livello 6, case rosse e blu in mezzo all'erba alta. Sul trailer: 4581 fotogrammi a 60 fps
 costanti, i diciannove stacchi al loro posto, audio allineato al campione col mix (-14,3
 LUFS). Nella stessa versione, 0.2630.
+
+### 9.391 Il trailer delle funzioni
+
+*Richiesta dell'autore* (29 dicembre 2026): "un trailer che illustri le varie funzioni pensato così:
+sempre logo mount Fuji, qualche schermata di gameplay (catturata in game, quindi compresa nebbia di
+guerra, interfaccia e mouse che si muove), campagna (sia menù che qualche scenario in game),
+schermaglia e multiplayer, editor. Usiamo una musica che ho fatto per il gioco [...] Tra una modalità
+e l'altra dovrebbe esserci una schermata con titolo [...] Minutaggio direi sul minuto e mezzo".
+
+- *Il tempo*. La musica del menu (117 al minuto, giro di otto battute, 16,4 s): un giro per capitolo,
+  gli stacchi sulle battute. Gioco (raccolta, costruzione, scontro), campagna, schermaglia, multiplayer
+  online, editor di mappe, poi tre inquadrature del primo trailer e il titolo: 1:32.
+- *Dal vivo*. `tools/33_trailer_funzioni.mjs`: il gioco com'e' (nebbia, interfaccia, suoni dell'interfaccia),
+  un passo per fotogramma, con l'orologio della pagina fermo fra uno e l'altro (`orologio.js`), cosi' i 60 fps
+  sono esatti. Il mouse (`vivo.js`) manda eventi veri alla pagina: ogni selezione, ordine, cantiere e
+  pulsante e' un clic che il gioco riceve, con la mano che accelera, frena e curva un poco.
+  `tools/trailer/pagina.js` e' lo stesso del primo trailer: `DAL_VIVO` lascia accesi nebbia e interfaccia.
+- *Multiplayer*. Due partite collegate dal canale di prova (`?net=fake`), una di fianco all'altra: la
+  stessa battaglia vista dai due giocatori, con la chat. Alla fine le due impronte sono uguali.
+- *Editor*. Una ripresa sola: fiume, strada (il ponte viene da se'), montagna, bosco, paese, "Prova
+  mappa"; e la scena dopo e' quella mappa in partita.
+- *Musica*. `musica.py` monta gli strumenti del giro (`nuovi/audio/loop4_*.wav`) uno per capitolo, dall'organo
+  da solo alla batteria, con la forza che cresce da -19 a -12 LUFS. Sotto, bassi, i suoni del gioco.
+- *Uno schiocco nel giro*. Nei file dell'organo e del basso profondo la fine e l'inizio del giro non
+  combaciano (uno scalino di 0,07-0,08 a ogni ripartenza); nel trailer si scioglie in 15 ms. Nel gioco
+  c'e' ancora, piu' piano: da decidere con l'autore.
+- Il gioco non e' cambiato.
+
+*Prove*: 5538 fotogrammi a 60 fps costanti (1:32,3), i ventiquattro stacchi al fotogramma previsto,
+-15,4 LUFS con picco a -1,2 dB; i fogli di tutte le scene guardati uno per uno. Il primo trailer, con la
+`pagina.js` nuova, viene come prima.
