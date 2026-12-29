@@ -21426,6 +21426,9 @@ e l'altra dovrebbe esserci una schermata con titolo [...] Minutaggio direi sul m
   mappa"; e la scena dopo e' quella mappa in partita.
 - *Musica*. `musica.py` monta gli strumenti del giro (`nuovi/audio/loop4_*.wav`) uno per capitolo, dall'organo
   da solo alla batteria, con la forza che cresce da -19 a -12 LUFS. Sotto, bassi, i suoni del gioco.
+- *Niente spoiler*. L'autore, vista la prima versione: "quando fai vedere il menù campagna non andare troppo
+  in là con gli scenari altrimenti fai un mezzo spoiler". Nella ripresa sono sbloccati solo i primi tre: gli
+  altri non sono nemmeno in elenco, e l'ultimo clic e' sul primo, che e' la scena dopo.
 - *Uno schiocco nel giro*. Nei file dell'organo e del basso profondo la fine e l'inizio del giro non
   combaciano (uno scalino di 0,07-0,08 a ogni ripartenza); nel trailer si scioglie in 15 ms. Nel gioco
   c'e' ancora, piu' piano: da decidere con l'autore.

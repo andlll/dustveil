@@ -32,9 +32,11 @@ export const SCENE = {
     S.mouse = [[0, 560, 520], [14, () => H.s(X - 790, Y - 320), "punto"], [17, "giu"], [48, () => H.s(X - 120, Y + 240), "punto", 28], [51, "su"], [84, () => H.s(X + 460, Y - 40), "punto"], [88, "destro"], [170, () => H.s(X + 160, Y + 280), "punto"]];
   } },
   // ---------------------------------------------------------------- la campagna
+  // (richiesta dell'autore: solo i primi scenari, gli altri nemmeno in elenco; l'ultimo clic e' sul primo, che e' la scena dopo)
   m_campagna: { room: "menu", pre: 45, sec: 2.5 * B, setup(H, S, G) {
+    G.g.unlock = 3;
     const col = (n, k) => [640, 720 - 100 - n * 70 - (n - 1) * 20 + k * 90 + 35], r = (k) => [150, 61 + 40 * k];
-    S.mouse = [[0, 860, 500], [34, ...col(5, 0)], [44, "clic"], [80, ...col(3, 1)], [90, "clic"], [124, ...r(1)], [160, ...r(3), 22], [200, ...r(6), 24], [244, ...r(9), 24], [296, "clic"]];
+    S.mouse = [[0, 860, 500], [34, ...col(5, 0)], [44, "clic"], [80, ...col(3, 1)], [90, "clic"], [126, ...r(1)], [174, ...r(2), 22], [222, ...r(3), 22], [278, ...r(1), 28], [298, "clic"]];
   } },
   l1: { room: "lvl01", sec: 1.25 * B, dettagli: 1, setup(H, S, G) {
     G.advance(200); const L = [...H.all("ally_warrior"), ...H.all("ally_picchiere"), ...H.all("ally_arciere"), ...H.all("ally_cavaliere")]; S.nota = L.map((o) => [o.object, o.x | 0, o.y | 0]);
