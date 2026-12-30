@@ -187,3 +187,27 @@ test("§9.295 la sconfitta: la musica sfuma, poi il suono", async () => {
   const s = JSON.parse(readFileSync(new URL("../../nuovi/audio/audio.json", import.meta.url))).suoni.sconfitta;
   assert.ok(s.stereo && !s.loop && !s.musica && s.volume_originale && s.altezza === 0 && s.gain === 1);
 });
+
+// [§9.392] Il giro di una parte della musica sta dentro il suo file, fra due
+// margini: parte e riparte da li', al campione
+test("§9.392 la musica gira fra i margini del file", async () => {
+  const { SoundBank, loopSpan } = await import("../src/audio.js");
+  const buf = { duration: 16.91028125, sampleRate: 48000 }, [from, d] = loopSpan([0.25, 16.41028125], buf);
+  assert.equal(from, 0.25);
+  assert.ok(Math.abs(d * 48000 - 787694) < 1e-6, "campioni interi");
+  assert.deepEqual(loopSpan(undefined, buf), [0, buf.duration], "senza margine: il file intero");
+  assert.deepEqual(loopSpan([0.25, 16.41], { duration: 16.41, sampleRate: 48000 }), [0, 16.41], "un file vecchio: intero");
+  const started = [], param = () => ({ value: 1, setValueAtTime() {}, setTargetAtTime() {}, cancelScheduledValues() {}, linearRampToValueAtTime() {} });
+  const ctx = { state: "running", currentTime: 10, destination: {}, createGain: () => ({ gain: param(), connect: (x) => x }),
+    createBufferSource: () => ({ connect: (x) => x, loop: false, buffer: null, start(t, o) { started.push([this, t, o]); }, stop() {} }) };
+  const b = new SoundBank();
+  b.ctx = ctx; b.master = ctx.createGain();
+  b.sounds.set("musica_archi", { buffers: [{ duration: 42.5, sampleRate: 48000 }], gain: 1, giro: [0.25, 42], last: -1, playing: 0, at: -1e9 });
+  b.sounds.set("musica_drone", { buffers: [{ duration: 214.5, sampleRate: 48000 }], gain: 1, giro: [0.25, 214], last: -1, playing: 0, at: -1e9 });
+  b.music({ musica_archi: 1 });
+  const [s, t, o] = started[0];
+  assert.deepEqual([s.loop, s.loopStart, s.loopEnd, t, o], [true, 0.25, 42.25, 10.05, 0.25]); // (il turno comincia 0,05 s dopo)
+  ctx.currentTime = 60; // una parte che entra dopo: al punto giusto del suo giro
+  b.music({ musica_archi: 1, musica_drone: 1 });
+  assert.ok(Math.abs(started[1][2] - (0.25 + 49.95)) < 1e-9);
+});

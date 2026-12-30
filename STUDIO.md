@@ -21403,3 +21403,99 @@ Le foto di prima e dopo: i ponti di Padus, Rivoaltus e dei livelli 6 e 8, la cas
 livello 6, case rosse e blu in mezzo all'erba alta. Sul trailer: 4581 fotogrammi a 60 fps
 costanti, i diciannove stacchi al loro posto, audio allineato al campione col mix (-14,3
 LUFS). Nella stessa versione, 0.2630.
+
+### 9.391 Il trailer delle funzioni
+
+*Richiesta dell'autore* (29 dicembre 2026): "un trailer che illustri le varie funzioni pensato così:
+sempre logo mount Fuji, qualche schermata di gameplay (catturata in game, quindi compresa nebbia di
+guerra, interfaccia e mouse che si muove), campagna (sia menù che qualche scenario in game),
+schermaglia e multiplayer, editor. Usiamo una musica che ho fatto per il gioco [...] Tra una modalità
+e l'altra dovrebbe esserci una schermata con titolo [...] Minutaggio direi sul minuto e mezzo".
+
+- *Il tempo*. La musica del menu (117 al minuto, giro di otto battute, 16,4 s): un giro per capitolo,
+  gli stacchi sulle battute. Gioco (raccolta, costruzione, scontro), campagna, schermaglia, multiplayer
+  online, editor di mappe, poi tre inquadrature del primo trailer e il titolo: 1:32.
+- *Dal vivo*. `tools/33_trailer_funzioni.mjs`: il gioco com'e' (nebbia, interfaccia, suoni dell'interfaccia),
+  un passo per fotogramma, con l'orologio della pagina fermo fra uno e l'altro (`orologio.js`), cosi' i 60 fps
+  sono esatti. Il mouse (`vivo.js`) manda eventi veri alla pagina: ogni selezione, ordine, cantiere e
+  pulsante e' un clic che il gioco riceve, con la mano che accelera, frena e curva un poco.
+  `tools/trailer/pagina.js` e' lo stesso del primo trailer: `DAL_VIVO` lascia accesi nebbia e interfaccia.
+- *Multiplayer*. Due partite collegate dal canale di prova (`?net=fake`), una di fianco all'altra: la
+  stessa battaglia vista dai due giocatori, con la chat. Alla fine le due impronte sono uguali.
+- *Editor*. Una ripresa sola: fiume, strada (il ponte viene da se'), montagna, bosco, paese, "Prova
+  mappa"; e la scena dopo e' quella mappa in partita.
+- *Musica*. `musica.py` monta gli strumenti del giro (`nuovi/audio/loop4_*.wav`) uno per capitolo, dall'organo
+  da solo alla batteria, con la forza che cresce da -19 a -12 LUFS. Sotto, bassi, i suoni del gioco.
+- *Niente spoiler*. L'autore, vista la prima versione: "quando fai vedere il menù campagna non andare troppo
+  in là con gli scenari altrimenti fai un mezzo spoiler". Nella ripresa sono sbloccati solo i primi tre: gli
+  altri non sono nemmeno in elenco, e l'ultimo clic e' sul primo, che e' la scena dopo.
+- *Uno schiocco nel giro*. Nei file dell'organo e del basso profondo la fine e l'inizio del giro non
+  combaciano (uno scalino di 0,07-0,08 a ogni ripartenza); nel trailer si scioglie in 15 ms. Nel gioco
+  c'e' ancora, piu' piano: da decidere con l'autore.
+- Il gioco non e' cambiato.
+
+*Prove*: 5538 fotogrammi a 60 fps costanti (1:32,3), i ventiquattro stacchi al fotogramma previsto,
+-15,4 LUFS con picco a -1,2 dB; i fogli di tutte le scene guardati uno per uno. Il primo trailer, con la
+`pagina.js` nuova, viene come prima.
+
+
+### 9.392 La musica riparte senza schiocco
+
+*L'autore, alla proposta di togliere anche dal gioco lo schiocco nella musica del menu (§9.391): "Sì".*
+
+- *Da dove veniva*. Due cause. L'MP3: il file comincia e finisce di colpo, e la compressione sporca proprio il
+  primo e l'ultimo pezzetto, quelli che al giro si toccano; succedeva in tutti i brani, non solo nel menu. E
+  l'esportazione: in undici parti la fine del loop non continua nell'inizio, e a 32 kHz l'ultimo e il primo
+  millisecondo hanno un'oscillazione di pochi campioni.
+- *Il margine* (tools/18 `_margin`). Ogni file della musica ha un quarto di secondo in piu' prima e dopo: la
+  fine del giro prima dell'inizio, l'inizio dopo la fine. Lo sporco resta li'. In `audio.json` del gioco `giro`
+  dice da dove e per quanto si suona, e `audio.js` (`loopSpan`) lo passa a `loopStart` e `loopEnd`. Un file
+  senza margine gira intero, come prima.
+- *Il raccordo* (tools/18 `_seam`, rifatto). Prima spostava i primi 4 ms: toglieva il salto ma lasciava lo
+  spigolo. Ora la fine continua oltre se stessa e in 10 ms lascia il posto all'inizio; il millisecondo sporco
+  dell'esportazione non si usa. `raccordo_ms` l'avevano organ e sub bass; ora anche string2, e fuori dal menu
+  le tre parti del brano 1, piano e basso del 2, la prima e la terza del 3, il primo fagotto del 5. Le
+  percussioni no: il loro primo colpo e' sul primo campione.
+- Durate, volumi e sequenze non cambiano.
+
+*Prove*: la ripartenza suonata da Chromium, prima e dopo, per le ventuno parti: lo spigolo alla giunta contro
+il piu' grande dei 400 ms attorno. Nel menu il sub bass da 20,4 volte a 0,7, l'organ da 6,1 a 1,1, string2 da
+6,2 a 0,9; altrove da 47,9 volte (il fagotto) a 1 o meno. Fa eccezione il drone del brano 1: da 28,9 a 4,3
+volte, ma lo spigolo e' di 0,0003, sotto il soffio. Test nuovo in `sfx.test.mjs`.
+
+
+### 9.393 Mura: la porta vicina a una torretta tagliava il muro in mezzo
+
+*L'autore, guardando i trailer: "le torrette dei muri verticali sono sovrapposte male coi muri sotto"; e sullo
+screenshot dell'assedio: "guarda il cambio di direzione ... il muro sotto si sovrappone male e sembra tagliato".*
+
+- *La causa* (`cintadraw.js` pieceGeo). Un pezzo corto fra una torretta (in alto) e una porta (sotto) deve
+  stare davanti alla torretta e dietro la porta. Il fondo della porta pero' sta piu' indietro dello spigolo
+  davanti della torretta: messo dietro la porta, il pezzo finiva dietro anche alla torretta, a strisce. Restava
+  un taglio in diagonale, e i merli sospesi sulla torretta. Succedeva in tutte e sei le direzioni: col centro
+  della porta fino a circa 300 px a terra dalla torretta (370 in salita a 45 gradi), e nei muri a 75 gradi, i
+  "verticali", anche oltre 460.
+- *La regola nuova*: dove il pezzo copre la torretta e' la porta a venire avanti, solo nelle strisce che lo
+  toccano; e la porta passa davanti alla torretta oltre il pezzo (`turretBeyond`).
+- *I merli dalla grata*: il pezzo sotto la porta era tagliato di sbieco e in alto andava oltre il pilastro. Ora
+  finisce allo spigolo dietro della sua testata.
+- *Il gradino*: nei tratti a 8 gradi la torretta "scende" di 12 px (§9.337) e il muro che ne esce con lei, ma la
+  porta restava sull'asse (o scendeva con la torretta in fondo). Ora tutta la fila, muro, porta e muro, segue la
+  torretta in cima (`sink`; `slip`: di quanto la porta si sposta lungo l'asse per toccare la torretta in fondo).
+- E' solo disegno: maschere, passaggi e salvataggi non cambiano.
+
+*Prove*: un banco nel gioco con una torretta, un muro sopra e uno sotto, nelle sei direzioni, con le due facce
+e la porta a varie distanze, guardato prima e dopo; la scena dell'assedio del trailer. Test nuovo
+`cinta.test.mjs`: 420 casi di davanti e dietro e l'altezza della fila; col codice di prima falliscono tutti e due.
+
+
+### 9.394 Mount Fuji Software nella descrizione del sito
+
+*L'autore: "l'indicizzazione trova il sito ma non ci sono riferimenti a mount Fuji software, sarebbe da inserirli
+nella descrizione del sito".* La pagina e' un canvas e non aveva nessuna descrizione: lo studio c'era solo nel
+manifest e disegnato nel menu, dove un motore di ricerca non legge.
+
+- `index.html`: il titolo "Dust Veil: Collapse | Mount Fuji Software", la descrizione, l'autore, le righe `og:`
+  (l'anteprima di chi condivide il link), la scheda schema.org (VideoGame, autore ed editore) e una riga in
+  `noscript`. In inglese come la pagina. Nessun indirizzo assoluto: il gioco sta anche sui portali.
+- I motori di ricerca rileggono il sito dopo la pubblicazione, coi loro tempi (giorni o settimane).

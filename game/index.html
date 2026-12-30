@@ -3,7 +3,35 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dust Veil: Collapse</title>
+<title>Dust Veil: Collapse | Mount Fuji Software</title>
+<!-- [§9.394, richiesta dell'autore] Chi cerca il gioco o lo studio: la
+     descrizione che i motori di ricerca mostrano sotto il titolo, quella di
+     chi condivide il link (og:) e la scheda (schema.org). La pagina e' un
+     canvas: senza queste righe di testo non ce n'e'. Niente indirizzi
+     assoluti: il gioco sta anche sui portali. -->
+<meta name="description" content="Dust Veil: Collapse is a free real-time strategy game by Mount Fuji Software, set in early medieval Italy. Campaign, skirmish, online multiplayer and map editor, in your browser.">
+<meta name="author" content="Mount Fuji Software">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Mount Fuji Software">
+<meta property="og:title" content="Dust Veil: Collapse">
+<meta property="og:description" content="A free real-time strategy game by Mount Fuji Software, set in early medieval Italy. Campaign, skirmish, online multiplayer and map editor, in your browser.">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoGame",
+  "name": "Dust Veil: Collapse",
+  "description": "A free real-time strategy game set in early medieval Italy, with a campaign, skirmish, online multiplayer and a map editor.",
+  "genre": "Real-time strategy",
+  "gamePlatform": "Web browser",
+  "applicationCategory": "Game",
+  "operatingSystem": "Any",
+  "inLanguage": ["en", "it", "es", "pt", "de", "fr"],
+  "playMode": ["SinglePlayer", "MultiPlayer"],
+  "author": { "@type": "Organization", "name": "Mount Fuji Software" },
+  "publisher": { "@type": "Organization", "name": "Mount Fuji Software" },
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" }
+}
+</script>
 <!-- Icone (tools/09_icons.py, dal logo DV) e PWA: manifest
      (schermo intero, orizzontale) e service worker (./sw.js, prima la
      rete: installabile e avviabile offline, mai una build vecchia al posto
@@ -88,6 +116,7 @@
 <!-- [§9.305] il logo e i rombi (src/loadlogo.js); la scritta finale col
      font del gioco (domtext.js) -->
 <div id="loading"><div id="logo"></div><div id="status"><div id="bar"></div><div id="loading-text"></div></div></div>
+<noscript>Dust Veil: Collapse, a free real-time strategy game by Mount Fuji Software. It needs JavaScript to run.</noscript>
 <div id="message" hidden></div>
 <div id="toast" hidden></div>
 <pre id="diag" hidden></pre>

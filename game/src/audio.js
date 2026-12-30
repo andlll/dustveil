@@ -58,6 +58,17 @@ export function planAt(plan, t) {
            played: round * segs.filter(([b]) => b === segs[k][0]).reduce((a, [, d]) => a + d, 0) + segs.slice(0, k).filter(([b]) => b === segs[k][0]).reduce((a, [, d]) => a + d, 0) };
 }
 
+// [§9.392] Il giro di una parte della musica dentro il suo file: [da dove, quanto
+// dura] in s, in campioni interi. I file hanno un margine prima e dopo il giro
+// (tools/18_audio.py _margin), dove resta lo sporco che l'MP3 mette ai bordi:
+// si sentiva come un piccolo schiocco a ogni ripartenza. Senza margine (o con
+// un file piu' corto del previsto) il giro e' il file intero
+export function loopSpan(giro, buffer) {
+  const D = buffer.duration, sr = buffer.sampleRate || 48000;
+  if (!giro || D < giro[0] + giro[1]) return [0, D];
+  return [Math.round(giro[0] * sr) / sr, Math.round(giro[1] * sr) / sr];
+}
+
 export class SoundBank {
   constructor(base = "assets/audio/") {
     this.base = base;
@@ -151,7 +162,7 @@ export class SoundBank {
             return q.ok ? await this.ctx.decodeAudioData(await q.arrayBuffer()) : null;
           } catch (e) { return null; }
         }));
-        this.sounds.set(name, { buffers: bufs.filter(Boolean), gain: s.gain ?? 1, pitch: s.pitch ?? PITCH, last: -1, playing: 0, at: -1e9 });
+        this.sounds.set(name, { buffers: bufs.filter(Boolean), gain: s.gain ?? 1, pitch: s.pitch ?? PITCH, giro: s.giro, last: -1, playing: 0, at: -1e9 });
       } finally { onProgress(++done, want.length); }
     };
     let timer;
@@ -332,8 +343,10 @@ export class SoundBank {
         const g = ctx.createGain();
         g.gain.value = 0;
         src.connect(g).connect(this.musicBus);
-        const d = src.buffer.duration, t = Math.max(ctx.currentTime, B.t0);
-        src.start(t, (((t - B.t0) % d) + d) % d);
+        const [from, d] = loopSpan(s.giro, src.buffer), t = Math.max(ctx.currentTime, B.t0);
+        src.loopStart = from;
+        src.loopEnd = from + d;
+        src.start(t, from + (((t - B.t0) % d) + d) % d);
         L = { src, g, target: 0 };
         this.layers.set(name, L);
       }

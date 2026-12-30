@@ -2,14 +2,15 @@
 // tools/32_trailer.mjs: window.H. Valgono solo per la ripresa: il gioco in
 // game/src non cambia.
 (() => {
-  const G = window.__game, w = G.world, p = w.path, cam = G.cam, H = (window.H = { G, w, p, cam });
+  const G = window.__game, VIVO = !!window.DAL_VIVO; if (!G) return;
+  const w = G.world, p = w.path, cam = G.cam, H = (window.H = { G, w, p, cam });
 
   // --- niente interfaccia, avvisi, trofei, barre della vita
-  for (const o of [w, G.manager]) for (const k of ["drawGUI", "drawGUIEnd", "drawMouser"]) if (o[k]) o[k] = () => {};
-  G.pause.drawButton = () => {}; G.popups.draw = () => {}; G.trophies.step = () => {};
-  G.draw.lifeBar = () => {};
+  if (!VIVO) for (const o of [w, G.manager]) for (const k of ["drawGUI", "drawGUIEnd", "drawMouser"]) if (o[k]) o[k] = () => {};
+  if (!VIVO) { G.pause.drawButton = () => {}; G.draw.lifeBar = () => {}; }
+  G.popups.draw = () => {}; G.trophies.step = () => {};
   G.r.software = false; G.settings.quality = "high"; G.settings.dynamicResolution = false;
-  cam.follow = null; G.input.inside = false;
+  if (!VIVO) { cam.follow = null; G.input.inside = false; }
 
   // --- chi c'e', chi nasce, chi si toglie
   const all = H.all = (o) => [...w.all(o)].filter((i) => i.alive);
@@ -39,6 +40,17 @@
     }
     return L;
   };
+
+  // --- dal vivo: un paese gia' avviato, da una lista [oggetto, x, y]; dove il posto non c'e' lo dice
+  H.paese = (L) => L.map(([o, x, y]) => { const i = w.create(o, x, y); if (!w.placeFree(i, x, y)) (S.occupati = S.occupati || []).push([o, x, y]); return i; });
+  // la vista del gioco (zoom del gioco: da 1 a 1.7) centrata su un punto; un punto del mondo sullo schermo
+  // terreno gia' esplorato (in penombra dove adesso non guarda nessuno)
+  H.esplora = (...Z) => { const f = G.fog; for (const [x, y, r, r2] of Z) f.stamp(f.explored, x, y, r, r2 || r * 0.8); };
+  H.guarda = (x, y, s) => { cam.scaleview = s; cam.w = cam.cssW * s; cam.h = cam.cssH * s; cam.x = x - cam.w / 2; cam.y = y - cam.h / 2; cam.clamp(); };
+  H.s = (x, y) => [(x - cam.x) / cam.scaleview, (y - cam.y) / cam.scaleview];
+  H.ricco = (o = {}) => Object.assign(G.g, { food: 640, wood: 815, gold: 470, stone: 390, ...o });
+  // la vista che scorre da sola, dolce, fra due fotogrammi (come coi tasti freccia)
+  H.scorri = (k, a, b, dx, dy) => { if (k <= a || k > b) return; const e = (u) => u * u * (3 - 2 * u), q = e((k - a) / (b - a)) - e((k - 1 - a) / (b - a)); cam.x += dx * q; cam.y += dy * q; cam.clamp(); };
 
   // --- ordini: a un punto, su un bersaglio, ognuno verso il suo posto spostato (la schiera resta schiera)
   const order = (L, x, y, over) => G.commands.issue("ordine",
@@ -87,12 +99,11 @@
   // --- niente che compare dal nulla. Nel gioco risorse, rovine, pali, fuochi
   // delle citta' e nemici si vedono solo con un alleato vicino: qui sempre.
   // La nebbia di guerra non fa ombra (notte, alba e luci restano)
-  G.g.fogville = 1; G.fog.explored.fill(255); G.fog.update = () => {};
-  G.fog.compose = function () { this.shade.fill(0); this.visible.fill(255); };
+  if (!VIVO) { G.g.fogville = 1; G.fog.explored.fill(255); G.fog.update = () => {}; G.fog.compose = function () { this.shade.fill(0); this.visible.fill(255); }; }
   const own = w.shown.bind(w);
-  w.shown = (i) => own(i) || (!i.ui && !!i.sprite_index && !/manager|_fond_placer|eco$/.test(i.object) &&
+  if (!VIVO) w.shown = (i) => own(i) || (!i.ui && !!i.sprite_index && !/manager|_fond_placer|eco$/.test(i.object) &&
     (w.is(i, "enemy") || w.is(i, "enemy_build") || /^(enemy_|b_)/.test(i.object)));
-  for (const n of ["firestarter", "firestarter_small"]) {
+  if (!VIVO) for (const n of ["firestarter", "firestarter_small"]) {
     const o = w.behaviours[n];
     if (o) w.behaviours[n] = { ...o, step(i) {
       const near = Math.hypot(i.x - cam.x - cam.w / 2, i.y - cam.y - cam.h / 2) < 2600;
@@ -150,20 +161,23 @@
   const A = G.audio, AVVISI = /^(edificio_finito|unita_pronta|risorse|obiettivo|corno|clic|chat|lucchetto)/, LONTANO = 3500, FUORI = 700;
   let vista = null, nastro = null, fot = 0;
   const posto = (x, y) => {
+    if (VIVO) vista = cam;
     if (!vista || x === undefined) return [0, 0];
     const dx = Math.max(vista.x - x, 0, x - vista.x - vista.w), dy = Math.max(vista.y - y, 0, y - vista.y - vista.h);
     return [Math.hypot(dx, dy), Math.max(-1, Math.min(1, (x - vista.x - vista.w / 2) / (vista.w / 2))) * 0.6];
   };
   A.placement = (x, y) => { const [d, pan] = posto(x, y); return [Math.max(0, 1 - d / FUORI), pan]; };
   A.play = (name, x, y, vol = 1, ui = false, far = false) => {
-    if (!nastro || ui || AVVISI.test(name)) return false;
+    if (!nastro || (VIVO ? !A.world && !ui : ui || AVVISI.test(name))) return false; // (nel menu principale il mondo e' muto)
+    if (VIVO && window.__K !== undefined) fot = window.__K;
     const [d, pan] = posto(x, y), t = far ? d / LONTANO : 0;
     const g = far ? (d <= 0 ? 1 : t > 1 ? 0 : 0.7 - 0.45 * t) : Math.max(0, 1 - d / FUORI);
     if (g > 0.01) nastro.colpi.push([fot, name, +(g * vol).toFixed(3), +pan.toFixed(2), +t.toFixed(2)]);
     return true;
   };
   A.ambient = (name, level, pan = 0) => {
-    if (nastro) (nastro.continui[name] = nastro.continui[name] || {})[fot] = [+Math.min(1, level || 0).toFixed(3), +pan.toFixed(2)];
+    if (VIVO && window.__K !== undefined) fot = window.__K;
+    if (nastro && (!VIVO || A.world)) (nastro.continui[name] = nastro.continui[name] || {})[fot] = [+Math.min(1, level || 0).toFixed(3), +pan.toFixed(2)];
   };
   // gli incendi messi dalla mappa (le citta' in fiamme) e le torce (piccole) nel gioco
   // sono muti: qui crepitano anche loro, come gli edifici accesi (effects.js
