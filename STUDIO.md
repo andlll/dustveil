@@ -21499,3 +21499,22 @@ manifest e disegnato nel menu, dove un motore di ricerca non legge.
   (l'anteprima di chi condivide il link), la scheda schema.org (VideoGame, autore ed editore) e una riga in
   `noscript`. In inglese come la pagina. Nessun indirizzo assoluto: il gioco sta anche sui portali.
 - I motori di ricerca rileggono il sito dopo la pubblicazione, coi loro tempi (giorni o settimane).
+
+
+### 9.395 Il trailer: nella piazza di Roma ognuno fa la sua cosa
+
+*L'autore, sul quarto montaggio: la scena "in citta' con i soldati che marciano, l'anfiteatro e il tempio" (a 27,5 s)
+non convince; "mettiamo alcuni soldati che bruciano le casse, in generale quelli che ci sono gia' fagli fare cose
+diverse non solo marciare ... mettere dei nemici che arrivano".*
+
+- *Scena nuova* (`urbe_p`, stessa mappa e stesso posto; `urbe` resta ai montaggi 2 e 3): tre mucchi di casse, quelle
+  del livello 1 (`o_box1`, `o_box2`), con nove guerrieri che danno fuoco, ognuno col suo tempo; quattro di loro poi
+  vanno dove si combatte. Altri quattro corrono incontro ai nemici, tre civili scappano verso ovest.
+- *I nemici* arrivano da tre parti: fra la chiesa in rovina e il tempio, fra il tempio e le case, dalla strada a
+  destra. Con un bersaglio solo finivano tutti nello stesso mucchio: divisi, gli scontri sono tre, piccoli e lontani.
+- Ognuno nasce al suo primo ordine, prima della ripresa: nati tutti insieme, i civili nel frattempo si spostavano
+  da soli fin dentro le casse. Gli sbuffi di fumo delle casse sono sfasati (partivano tutti nello stesso passo).
+- La telecamera sta un poco piu' in alto, perche' il tempio resti intero piu' a lungo. Durata e stacchi non cambiano.
+
+*Prove*: `controlla urbe_p`: non compare e non sparisce niente nell'inquadratura, al piu' una coppia di soldati che
+si sfiora. Il gioco non cambia, la versione nemmeno.
