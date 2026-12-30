@@ -45,6 +45,7 @@ export const SQ3 = Math.sqrt(3), K = 1 / SQ3, T = G.T, HALF = G.HALF;
 export const NODE_CUT = HALF * Math.SQRT2 * (Math.sqrt(6) + Math.sqrt(2)) / 4 + 4; // (cos 15 gradi)
 const STRIP = 24;             // larghezza delle strisce, px sullo schermo
 const TURRET_FRONT = HALF * Math.SQRT2 * K; // dal centro della torretta allo spigolo davanti, sullo schermo
+const TURRET_SIDE = HALF * Math.SQRT2;      // e a quelli laterali
 const SHIFT_MARGIN = 8;
 const GATE_INSET = 20;        // il pezzo sotto una porta finisce 20 px (a terra) dentro di lei
 const GATE_LEAN = 3;          // il pezzo sopra una porta entra di 3 px nel suo pilastro
@@ -172,6 +173,7 @@ export function buildNet(recs) {
     t.depth = -(t.cy + TURRET_FRONT);
     const tc = G.torre.tc, sz = G.torre.size;
     t.box = [t.cx - tc[0], t.cy - tc[1], t.cx - tc[0] + sz[0], t.cy - tc[1] + sz[1]];
+    t.body = [t.cx - TURRET_SIDE, t.box[1], t.cx + TURRET_SIDE, t.cy + TURRET_FRONT]; // (senza il posto dell'ombra a destra)
   }
   // (§9.356) la palizzata ai nodi: chi parte da li' (A), il primo che ci
   // arriva (B), tutti i pezzi del nodo, e chi ne disegna il palo (il primo
@@ -240,12 +242,18 @@ function strips(ox, oy, w, h, sx, sy, ds, front, planes) {
 // (n la normale del pezzo verso chi guarda): lo spigolo davanti del pezzo
 // tocca la faccia della torretta da cui esce l'asse
 export function turretOffset(D, n, half = T / 2) {
+  const [nx, ny, best] = turretFace(D);
+  return (HALF + 1 - half * (n[0] * nx + n[1] * ny)) / best;
+}
+// la faccia della torretta da cui esce la direzione D: la sua normale (a
+// terra) e quanto D le va incontro
+function turretFace(D) {
   let best = -Infinity, N = null;
   for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
     const v = [a * Math.SQRT1_2, b * Math.SQRT1_2], p = D[0] * v[0] + D[1] * v[1];
     if (p > best) { best = p; N = v; }
   }
-  return (HALF + 1 - half * (n[0] * N[0] + n[1] * N[1])) / best;
+  return [N[0], N[1], best];
 }
 export { gnorm };
 
@@ -261,26 +269,46 @@ function pieceGeo(r, net) {
   if (tb) {
     const se = turretOffset(D, n);
     tx = tb.cx + D[0] * se; ty = tb.cy * SQ3 + D[1] * se;
-  } else if (gb) { tx -= D[0] * GATE_LEAN; ty -= D[1] * GATE_LEAN; }
+  } else if (gb) { tx -= D[0] * GATE_LEAN; ty -= D[1] * GATE_LEAN - ((gb.geo && gb.geo.sink) || 0) * SQ3; } // (§9.393: giu' con la porta)
   const ox = tx - g.ref[0], oy = ty * K - g.ref[1];
   // il taglio in A (sotto la torretta, o dentro la porta)
   const ta = turretAt(net, r.ax, r.ay), ga = !ta && gateAt(net, r.ax, r.ay, r);
   let cx = r.ax, cy = r.ay;
-  if (ga) { cx -= dx * GATE_INSET; cy -= dy * GATE_INSET * K; }
+  if (ga) { const e = GATE_INSET - ((ga.geo && ga.geo.slip) || 0); cx -= dx * e; cy -= dy * e * K; }
   const sl = dhypot(r.bx - r.ax, r.by - r.ay) || 1, ds = [(r.bx - r.ax) / sl, (r.by - r.ay) / sl];
   const fy = n[1] * (T / 2) * K;
   const front = (s) => cy + ds[1] * s + fy;
   const planes = [[ds[0], ds[1], cx * ds[0] + cy * ds[1]]];
-  const st = strips(ox, oy, g.size[0], g.size[1], cx, cy, ds, front, planes);
+  // [§9.393] sotto una porta il taglio finisce dove finisce davvero la testata
+  // (il suo spigolo dietro): di sbieco, in alto, i merli andavano oltre il
+  // pilastro e si vedevano dalla grata
+  const head = ga ? [[Math.sign(ds[0]), 0, Math.sign(ds[0]) * cx - Math.abs(n[0]) * T / 2]] : [];
+  const st = strips(ox, oy, g.size[0], g.size[1], cx, cy, ds, front, [...planes, ...head]); // (planes: anche per l'ombra)
   // le depth vicino ai giunti: sopra il giunto B, sotto il giunto A
   for (const s of st) {
-    if (tb && boxHit(s.box, tb.box)) s.depth = Math.min(s.depth, tb.depth - 0.5);
+    const over = tb && boxHit(s.box, tb.box);
+    if (over) s.depth = Math.min(s.depth, tb.depth - 0.5);
     if (gb && gb.geo && boxHit(s.box, gb.geo.box)) s.depth = Math.min(s.depth, gb.geo.dmin - 0.5);
     if (ta && boxHit(s.box, ta.box)) s.depth = Math.max(s.depth, ta.depth + 0.5);
-    if (ga && ga.geo && boxHit(s.box, ga.geo.box)) s.depth = Math.max(s.depth, ga.geo.dmax + 0.5);
+    if (ga && ga.geo && boxHit(s.box, ga.geo.box)) {
+      // [§9.393] un pezzo corto fra la torretta (dietro) e la porta (davanti):
+      // il fondo della porta sta piu' indietro dello spigolo davanti della
+      // torretta, e mettendo il pezzo dietro la porta finiva dietro anche
+      // alla torretta, tagliato. Li' e' la porta che viene avanti
+      if (over) { for (const q of ga.geo.strips) if (boxHit(s.box, q.box)) q.depth = Math.min(q.depth, s.depth - 0.5); }
+      else s.depth = Math.max(s.depth, ga.geo.dmax + 0.5);
+    }
   }
   r.geo = { spr: "cinta_" + r.mname, testa: gb && g.testa ? "cinta_" + r.mname + "_testa" : null,
             shadow: "cinta_" + r.mname + "_ombra", ox, oy, w: g.size[0], h: g.size[1], planes, strips: st, len };
+}
+
+// [§9.393] la torretta dietro una porta, al di la' del pezzo in mezzo (se il
+// pezzo e' corto la porta le passa davanti sullo schermo)
+const upPiece = (r, net) => (net.at.get(nodeKey(r.bx, r.by)) || []).find(({ r: m, oy }) => m !== r && m.k === "m" && !m.wood && oy < r.by) || null;
+function turretBeyond(r, net) {
+  const u = upPiece(r, net);
+  return u && turretAt(net, u.ox, u.oy);
 }
 
 // la porta: attaccata a una torretta (A o B nel nodo) con la testata sulla
@@ -293,28 +321,35 @@ function gateGeo(r, net) {
   const [la, lb] = rising ? [g.refl, g.refr] : [g.refr, g.refl]; // (A in basso)
   const [dx, dy, len] = gdir(r.ax, r.ay, r.bx, r.by);
   const n = gnorm([dx, dy]), fy = n[1] * (T / 2) * K;
-  const ta = turretAt(net, r.ax, r.ay), tb = turretAt(net, r.bx, r.by);
-  let ox, oy;
+  const ta = turretAt(net, r.ax, r.ay), tb = turretAt(net, r.bx, r.by), tt = tb ? null : turretBeyond(r, net);
+  // [§9.393] di quanto scende (px sullo schermo): quanto la torretta in cima
+  // alla fila, come il muro che ne esce. Prima la porta restava sull'asse, o
+  // scendeva con la torretta in fondo, e fra lei e il muro c'era un gradino
+  const top = tb || tt, sink = top ? top.cy - top.y : ta && !upPiece(r, net) ? ta.cy - ta.y : 0;
+  let ox, oy, slip = 0; // slip: di quanto si sposta lungo l'asse (a terra, verso B)
   if (tb) {
     const se = turretOffset([-dx, -dy], n);
     ox = tb.cx - dx * se - lb[0]; oy = (tb.cy * SQ3 - dy * se) * K - lb[1];
   } else if (ta) {
-    const se = turretOffset([dx, dy], n);
-    ox = ta.cx + dx * se - la[0]; oy = (ta.cy * SQ3 + dy * se) * K - la[1];
+    // (la testata sulla faccia della torretta, che puo' essere scesa di piu')
+    slip = -(ta.y + sink - ta.cy) * SQ3 * turretFace([dx, dy])[1] / turretFace([dx, dy])[2];
+    const se = turretOffset([dx, dy], n) + slip;
+    ox = ta.x + dx * se - la[0]; oy = (ta.y * SQ3 + dy * se) * K + sink - la[1];
   } else {
-    ox = (r.ax + r.bx) / 2 - (la[0] + lb[0]) / 2; oy = (r.ay + r.by) / 2 - (la[1] + lb[1]) / 2;
+    ox = (r.ax + r.bx) / 2 - (la[0] + lb[0]) / 2; oy = (r.ay + r.by) / 2 - (la[1] + lb[1]) / 2 + sink;
   }
   const sl = dhypot(r.bx - r.ax, r.by - r.ay) || 1, ds = [(r.bx - r.ax) / sl, (r.by - r.ay) / sl];
   const front = (s) => r.ay + ds[1] * s + fy;
   const st = strips(ox, oy, g.size[0], g.size[1], r.ax, r.ay, ds, front, []);
   for (const s of st) {
     if (tb && boxHit(s.box, tb.box)) s.depth = Math.min(s.depth, tb.depth - 0.5);
+    if (tt && boxHit(s.box, tt.body)) s.depth = Math.min(s.depth, tt.depth - 1);
     if (ta && boxHit(s.box, ta.box)) s.depth = Math.max(s.depth, ta.depth + 0.5);
   }
   let dmin = Infinity, dmax = -Infinity;
   for (const s of st) { if (s.depth < dmin) dmin = s.depth; if (s.depth > dmax) dmax = s.depth; }
   r.geo = { spr: "cinta_porta_" + r.mname, shadow: "cinta_porta_" + r.mname + "_ombra", ox, oy, w: g.size[0], h: g.size[1],
-            planes: [], strips: st, box: [ox, oy, ox + g.size[0], oy + g.size[1]], dmin, dmax, len };
+            planes: [], strips: st, box: [ox, oy, ox + g.size[0], oy + g.size[1]], dmin, dmax, len, sink, slip };
 }
 
 // [STUDIO.md §9.356, disegni dell'autore] La palizzata: il disegno e' un
