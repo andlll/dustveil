@@ -21462,3 +21462,40 @@ e l'altra dovrebbe esserci una schermata con titolo [...] Minutaggio direi sul m
 il piu' grande dei 400 ms attorno. Nel menu il sub bass da 20,4 volte a 0,7, l'organ da 6,1 a 1,1, string2 da
 6,2 a 0,9; altrove da 47,9 volte (il fagotto) a 1 o meno. Fa eccezione il drone del brano 1: da 28,9 a 4,3
 volte, ma lo spigolo e' di 0,0003, sotto il soffio. Test nuovo in `sfx.test.mjs`.
+
+
+### 9.393 Mura: la porta vicina a una torretta tagliava il muro in mezzo
+
+*L'autore, guardando i trailer: "le torrette dei muri verticali sono sovrapposte male coi muri sotto"; e sullo
+screenshot dell'assedio: "guarda il cambio di direzione ... il muro sotto si sovrappone male e sembra tagliato".*
+
+- *La causa* (`cintadraw.js` pieceGeo). Un pezzo corto fra una torretta (in alto) e una porta (sotto) deve
+  stare davanti alla torretta e dietro la porta. Il fondo della porta pero' sta piu' indietro dello spigolo
+  davanti della torretta: messo dietro la porta, il pezzo finiva dietro anche alla torretta, a strisce. Restava
+  un taglio in diagonale, e i merli sospesi sulla torretta. Succedeva in tutte e sei le direzioni: col centro
+  della porta fino a circa 300 px a terra dalla torretta (370 in salita a 45 gradi), e nei muri a 75 gradi, i
+  "verticali", anche oltre 460.
+- *La regola nuova*: dove il pezzo copre la torretta e' la porta a venire avanti, solo nelle strisce che lo
+  toccano; e la porta passa davanti alla torretta oltre il pezzo (`turretBeyond`).
+- *I merli dalla grata*: il pezzo sotto la porta era tagliato di sbieco e in alto andava oltre il pilastro. Ora
+  finisce allo spigolo dietro della sua testata.
+- *Il gradino*: nei tratti a 8 gradi la torretta "scende" di 12 px (§9.337) e il muro che ne esce con lei, ma la
+  porta restava sull'asse (o scendeva con la torretta in fondo). Ora tutta la fila, muro, porta e muro, segue la
+  torretta in cima (`sink`; `slip`: di quanto la porta si sposta lungo l'asse per toccare la torretta in fondo).
+- E' solo disegno: maschere, passaggi e salvataggi non cambiano.
+
+*Prove*: un banco nel gioco con una torretta, un muro sopra e uno sotto, nelle sei direzioni, con le due facce
+e la porta a varie distanze, guardato prima e dopo; la scena dell'assedio del trailer. Test nuovo
+`cinta.test.mjs`: 420 casi di davanti e dietro e l'altezza della fila; col codice di prima falliscono tutti e due.
+
+
+### 9.394 Mount Fuji Software nella descrizione del sito
+
+*L'autore: "l'indicizzazione trova il sito ma non ci sono riferimenti a mount Fuji software, sarebbe da inserirli
+nella descrizione del sito".* La pagina e' un canvas e non aveva nessuna descrizione: lo studio c'era solo nel
+manifest e disegnato nel menu, dove un motore di ricerca non legge.
+
+- `index.html`: il titolo "Dust Veil: Collapse | Mount Fuji Software", la descrizione, l'autore, le righe `og:`
+  (l'anteprima di chi condivide il link), la scheda schema.org (VideoGame, autore ed editore) e una riga in
+  `noscript`. In inglese come la pagina. Nessun indirizzo assoluto: il gioco sta anche sui portali.
+- I motori di ricerca rileggono il sito dopo la pubblicazione, coi loro tempi (giorni o settimane).
