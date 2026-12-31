@@ -21518,3 +21518,21 @@ diverse non solo marciare ... mettere dei nemici che arrivano".*
 
 *Prove*: `controlla urbe_p`: non compare e non sparisce niente nell'inquadratura, al piu' una coppia di soldati che
 si sfiora. Il gioco non cambia, la versione nemmeno.
+
+
+### 9.396 Il trailer delle funzioni: il guerriero che girava su se stesso nel multiplayer
+
+*L'autore: "alla parte del multiplayer, c'e' un soldato sulla sinistra che si avvita su se stesso, risolviamo
+(lasciamolo fermo o togliamolo proprio)".*
+
+- *Nel video* (`duo`): era uno dei due guerrieri in alto a sinistra che il riquadro di selezione non prende. Ora
+  sono in difesa (`comp` 200) e restano fermi, di guardia, per tutta la scena. Il resto e' com'era.
+- *Il perche'* e' nel gioco (`units.js`, `autoAttack`, `move100`): il guerriero in attacco punta un nemico visto
+  fino a 700 px, ma calcola la strada solo se e' entro 100; sopra i 400 si muove col campo che ha gia', quello
+  dell'ultimo ordine, che porta dov'e' gia'. Cavaliere e picchiere la calcolano sempre.
+- *Misurato* in una partita, un nemico fermo e visto da un compagno: a 350 e 450 px partono tutti; a 550 e 650
+  partono cavalieri e picchieri, i guerrieri no (27 px e si fermano). Con `move100: false` partono anche loro.
+  Non cambiato: tocca il combattimento, decide l'autore.
+
+*Prove*: i due guerrieri nello stesso punto dal primo all'ultimo dei 522 fotogrammi; le due partite collegate
+hanno la stessa impronta alla fine.
