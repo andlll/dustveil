@@ -717,6 +717,32 @@ export function scrMove(p, inst, tx, ty) {
   inst.diroy = inst.goal_y;
 }
 
+// [§9.397, segnalazione dell'autore] Il campo che l'unita' ha porta a
+// (x, y)? Si guarda il valore delle celle attorno a quel punto (2 celle: la
+// sua puo' essere occupata): vicino alla fine del campo e' basso. Chi
+// insegue un bersaglio col campo di un altro ordine (l'ultimo eseguito,
+// quello dell'ondata) arriva in fondo a quello e li' gira su se stesso: il
+// passo verso il bersaglio lo porta nella cella accanto, il campo indietro.
+const LEADS_NEAR = 6;
+export function leadsTo(p, field, x, y) {
+  if (!(field instanceof Int32Array)) return false;
+  const gx = Math.floor(x / GRID), gy = Math.floor(y / GRID);
+  for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+    if (!p.inside(gx + dx, gy + dy)) continue;
+    const v = field[(gy + dy) * p.gw + gx + dx];
+    if (v !== -1 && v <= LEADS_NEAR) return true;
+  }
+  return false;
+}
+
+// [§9.397] La strada finisce qui: l'unita' e' in fondo al suo campo, o in
+// una zona da cui il campo non passa.
+export function endOfField(p, inst) {
+  const f = inst.flow_field, gx = Math.floor(inst.x / GRID), gy = Math.floor(inst.y / GRID);
+  if (!(f instanceof Int32Array) || !p.inside(gx, gy) || p.flowAt(f, gx, gy) !== -1) return false;
+  return f[gy * p.gw + gx] !== -1 || !p.escapeCell(f, gx, gy, 6);
+}
+
 // scr_move_flow_field [C]: direzione dalla cella (se valida), avanzamento
 // di autospeed SENZA controllo di collisione.
 // [§6.2 D] la direzione e' quella verso un punto di passaggio lungo il
@@ -1240,6 +1266,22 @@ export function goNear(w, p, i, t) {
   generateFields(p, i, i.dirox, i.diroy);
   if (i.action !== 1) i.alarm.set(0, 5);
   i.action = 1; i.warwork = 0; i.creation = 0;
+  return true;
+}
+// [§9.397] In cammino verso (dirox, diroy), lontano, ma la strada e' finita
+// (endOfField): dalla meta non si arriva qui (un edificio da incendiare o un
+// nemico scelto oltre un fiume) e l'unita' girava su se stessa, un passo
+// verso la meta e uno indietro. Se la meta si raggiunge, il suo campo (al
+// piu' ogni ROAD_RETRY passi); se no il punto raggiungibile piu' vicino a `t`
+// (goNear), o fermi. Vero se l'ordine e' cambiato: chi chiama lo chiude.
+const ROAD_RETRY = 15;
+export function roadEnded(w, p, i, t) {
+  if (!endOfField(p, i)) return false;
+  if (p.reachable(i.x, i.y, i.dirox, i.diroy, pathEnemy(i))) {
+    if ((w._stepNo + i.id) % ROAD_RETRY === 0) generateFields(p, i, i.dirox, i.diroy);
+    return false;
+  }
+  if (!goNear(w, p, i, t)) waitHere(w, p, i);
   return true;
 }
 export const canReach = (w, i, t) => w.path.reachable(i.x, i.y, t.x, t.y, pathEnemy(i));

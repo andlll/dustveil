@@ -21532,7 +21532,38 @@ si sfiora. Il gioco non cambia, la versione nemmeno.
   dell'ultimo ordine, che porta dov'e' gia'. Cavaliere e picchiere la calcolano sempre.
 - *Misurato* in una partita, un nemico fermo e visto da un compagno: a 350 e 450 px partono tutti; a 550 e 650
   partono cavalieri e picchieri, i guerrieri no (27 px e si fermano). Con `move100: false` partono anche loro.
-  Non cambiato: tocca il combattimento, decide l'autore.
+  Corretto poi nel gioco: §9.397.
 
 *Prove*: i due guerrieri nello stesso punto dal primo all'ultimo dei 522 fotogrammi; le due partite collegate
 hanno la stessa impronta alla fine.
+
+
+### 9.397 Nessuno gira su se stesso: la strada deve portare dove si va
+
+*L'autore, dopo §9.396: "Si poi applica anche il fix nel gioco e cerca casistiche simili per le altre unita'".*
+
+*La causa comune.* Un'unita' va verso A ma segue una strada (il flow field) che finisce in B. Arrivata in B fa un
+passo verso A, il campo la riporta indietro, e cosi' via: gira su se stessa. Cercata con un contatore (in cammino da
+90 passi, oltre 540 gradi in tutto, meno di 40 px di strada) su casi costruiti e su partite intere.
+
+| chi | quando | ora |
+|---|---|---|
+| guerriero | un nemico visto fra 400 e 700 px: la strada si calcolava solo entro 100 | sempre, come gli altri (`move100` tolto) |
+| guerriero, picchiere | gia' in cammino per altro (si separa da un compagno) quando vede il nemico | se la strada non porta al bersaglio si rifa' (`chasePath`, `leadsTo`) |
+| arciere nemico | arrivato con l'ondata, un soldato a 400-600 px | una strada sua (`pushThrough`, `chaseField`) |
+| nemici in marcia | in fondo alla strada dell'ondata, la meta oltre 400 px | arrivati (ruolo 32), da li' vanno da soli |
+| nemici senza campo | addosso a un albero: due modi di muoversi che si annullavano | uno solo (`chaseField`) |
+| fanti | un edificio da incendiare dove non si arriva (oltre un fiume) | al punto raggiungibile piu' vicino, e fermi (`roadEnded`, come §9.71) |
+| arcieri | un nemico scelto, o una torre da presidiare, dove non si arriva: per sempre | lo stesso |
+| lavoratori | l'albero scelto e' in mezzo al bosco: fermi o in tondo anche per 90 s | dopo 2 s tagliano quello che hanno davanti (`woodStuck`, `otherTree`) |
+
+- *Partite intere* (soldati di tutti i tipi, ordini a turno, 5000-9000 passi), passi passati a girare: livello 4 da
+  circa 29000 a 120, livello 5 da circa 30000 a 1150, livello 2 da 14000 a 290, schermaglia da 3000 a 110. Il
+  tempo di calcolo per passo e' lo stesso.
+- *Legna*: cinque prove di `workers.mjs`, i viaggi da 319 a 381, i bloccati da 3 a 0. Vale anche per la CPU.
+- *Resta*: intoppi di uno o due secondi fra unita' che si urtano; si sciolgono da soli.
+- *Macchine d'assedio*: nessun caso, la loro strada si rifa' gia' quando la meta cambia (§8.14).
+
+*Prove*: `spin.mjs` nuova (nella CI): col gioco di prima fallisce in 10 casi, ora passa. `pathing.test.mjs`: due
+prove nuove, 278 in tutto. Passano le prove nel browser di combattimento, ordini, lavoratori, presidio, livelli 4-9,
+CPU, salvataggi, `pvp`, `netfake`, `replay` e `determinism`.

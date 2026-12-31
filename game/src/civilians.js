@@ -620,6 +620,31 @@ function segmentHitsBox(x0, y0, x1, y1, l, t, r, b) {
 }
 const WAIT_MAX = 60; // passi di attesa di fila per la precedenza (1 s), ominoMove
 const DEP_NEAR = 150; // §9.60: px da un deposito entro cui chi raccoglie passa sopra i compagni
+// [§9.397, richiesta dell'autore: "cerca casistiche simili"] L'albero scelto
+// in mezzo al bosco, chiuso dagli altri: a meno di 100 px il civile ci va
+// dritto e restava contro gli alberi davanti, fermo o girando su se stesso,
+// anche per minuti (schermaglia: 90 s senza un viaggio). Se per WOOD_STUCK
+// passi non si avvicina al suo albero, taglia il piu' vicino a lui (quello
+// che gli sbarra la strada), non uno gia' provato (woodBad).
+const WOOD_STUCK = 120, WOOD_NEAR = 200, WOOD_TRIED = 4;
+function woodStuck(w, i, t) {
+  const d = w.distanceToInstance(i, t), now = w._stepNo, c = i.woodTry;
+  if (i.action !== 1 || d > WOOD_NEAR) { i.woodTry = null; return false; }
+  if (!c || c.id !== t.id || now - c.last > 2 || d < c.best - 2) { i.woodTry = { id: t.id, best: d, at: now, last: now }; return false; }
+  c.last = now;
+  return now - c.at >= WOOD_STUCK;
+}
+function otherTree(w, i, t) {
+  const bad = i.woodBad = [...(i.woodBad || []), t.id].slice(-WOOD_TRIED);
+  i.woodTry = null;
+  let best = null, bd = WOOD_NEAR;
+  for (const o of w.all("albero")) {
+    if (!o.alive || bad.includes(o.id) || !known(i, o) || Math.abs(o.x - i.x) > WOOD_NEAR * 2 || Math.abs(o.y - i.y) > WOOD_NEAR * 2) continue;
+    const d = w.distanceToInstance(i, o);
+    if (d < bd) { bd = d; best = o; }
+  }
+  return best;
+}
 function toWorkSpot(w, i, res) {
   const s = res && meleeSpot(w, i, res, null, WORK);
   if (s) mpPotentialStep(w, i, s[0], s[1], i.autospeed);
@@ -1197,8 +1222,12 @@ function workStep(i, w, p, stop) {
         // "nascosti", con le miniere da 1250 oro di §9.79)
         if (pointDistance(i.dirox, i.diroy, own.x, own.y) > 10) { i.dirox = own.x; i.diroy = own.y; fieldTo(w, p, i, own.x, own.y); }
       }
-      if (w.distanceToInstance(i, own) < 20 && cellFree()) {
-        i.woodwork = 0;
+      const near = woodStuck(w, i, own) ? otherTree(w, i, own) : null; // §9.397
+      if (near) {
+        i.woodx = i.dirox = near.x; i.woody = i.diroy = near.y;
+        fieldTo(w, p, i, near.x, near.y, false);
+      } else if (w.distanceToInstance(i, own) < 20 && cellFree()) {
+        i.woodwork = 0; i.woodBad = null;
         begin(2, i.woodx, i.woody);
       } else if (pointDistance(i.x, i.y, i.woodx, i.woody) < 250 && !((i.woodAt || 0) > w._stepNo)) {
         // [§8.19] la meta e' l'albero, col suo campo (prima solo woodx: il
