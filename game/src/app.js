@@ -402,8 +402,8 @@ async function main() {
   useRivers(room.rivers || [], room.roads || [], room.bridges || [], room.patches || []);
   // [§9.216] le chiazze d'erba del pennello: le loro particelle (non
   // sull'acqua ne' sulle montagne). Dopo le istanze della room (l'acqua sotto
-  // i ponti dipinti dipende da loro: riverCells); in un salvataggio ci sono
-  // gia' (i sistemi di particelle si salvano)
+  // i ponti dipinti dipende da loro: riverCells); con un salvataggio le
+  // rimette lui (§9.399: snapshot.js, effects.js plantsRestore)
   // ([§9.224] e i loro sprite a terra, cotti nel suolo: anche dopo un
   // salvataggio, che non li ha: flatOnly)
   const useMeadows = (flatOnly = false) => {

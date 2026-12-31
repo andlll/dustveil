@@ -7,8 +7,9 @@
 // - la griglia dei costi, quella delle porte e quella degli ostacoli fissi
 //   (pathing.js), la griglia
 //   della scoperta della nebbia (fog.js; vista e ombra si ricalcolano a
-//   ogni disegno), i sistemi di particelle con le particelle vive
-//   (l'erba decorativa dura per sempre) e i semi della semina;
+//   ogni disegno), i sistemi di particelle con le particelle vive e i semi
+//   della semina; [§9.399] erba, grano, fiori e schiuma no: di ogni gruppo
+//   il numero da cui ricresce uguale (plants.js);
 // - posizione e zoom della view.
 // Non ci sono: comportamenti, asset, indici (byName, griglia delle celle:
 // si ricostruiscono), lo stato del puntatore e della tastiera.
@@ -17,13 +18,16 @@ import { Alarms } from "./alarms.js";
 import { encodeGraph, decodeGraph, SAVE_VERSION } from "./save.js";
 import { simRngState, simRngRestore } from "./rng.js"; // §9.152
 import { isUiObject, indexNames } from "./world.js"; // §9.152
+import { plantsState, plantsRestore } from "./effects.js"; // §9.399
 
 const isInstance = (o) => typeof o.object === "string" && typeof o.id === "number" && o.alarm instanceof Alarms;
-const OPTS = { isInstance, skipInstanceKeys: ["parents", "cells", "_qs", "steerField", "chaseFf", "lmc", "_far", "_bb", "_tStep", "_tSum", "_trk", "_slot", "edgeT"], classes: { Alarms }, roundKeys: ["parts"] };
+const OPTS = { isInstance, skipInstanceKeys: ["parents", "cells", "_qs", "steerField", "chaseFf", "lmc", "_far", "_bb", "_tStep", "_tSum", "_trk", "_slot", "edgeT",
+                                         "grass_rows", "crop_rows"], classes: { Alarms }, roundKeys: ["parts"] };
 
 export function captureGame({ world, g, manager, path, fog, cam, room }) {
   const P = world.particles;
   P.syncAll(); // §9.373: le eta' dei sistemi fermi
+  const plants = plantsState(world); // §9.399
   const state = encodeGraph({
     instances: world.instances.filter((i) => i.alive && !i.fx), // §9.152: non le cosmetiche
     nextId: world.nextId,
@@ -38,7 +42,8 @@ export function captureGame({ world, g, manager, path, fog, cam, room }) {
                dayLen: manager.dayLen }, // §9.143 (la musica: quanto e' avanzato il giorno)
     path: { cost: path.cost, enemyBlock: path.enemyBlock, enemyPass: path.enemyPass, solid: path.solid },
     fog: { explored: fog.explored },
-    particles: { systems: P.systems, seq: P.seq },
+    particles: { systems: P.systems.filter((s) => !plants.own.has(s)), seq: P.seq },
+    plants: plants.list,
     cam: { x: cam.x, y: cam.y, scaleview: cam.scaleview },
     rng: simRngState(), // §9.152: la sequenza della partita riprende uguale
   }, OPTS);
@@ -71,10 +76,10 @@ export const UI_GLOBALS = ["scaleview", "sz", "sele", "multi", "startx", "starty
 // selezionato, il doppio clic in corso, il gruppo di controllo)
 export const SELECTION_KEYS = ["selected", "dcAt", "assi", "_mouseOver", // (e il puntatore sopra l'istanza)
                                "alLife", "_fogStamp"]; // §9.155: gli allarmi della minimappa e la nebbia di chi guarda
-// i campi delle istanze che tengono stato grafico (particelle di fuoco ed
-// erba, righe del grano): diversi con le opzioni grafiche di chi guarda
-const VISUAL_KEYS = ["fire_ps", "fire_emitter", "fire_part", "grass_rows", "grass_system",
-                     "grass_emitter", "crop_rows", "skRain", "skRainPs",
+// i campi delle istanze che tengono stato grafico (particelle di fuoco,
+// germogli; erba e righe del grano sono gia' in OPTS): diversi con le opzioni grafiche di chi guarda
+const VISUAL_KEYS = ["fire_ps", "fire_emitter", "fire_part", "grass_system",
+                     "grass_emitter", "skRain", "skRainPs",
                      "leafHit"]; // §9.155: le foglie del colpo, solo sugli alberi sullo schermo di chi guarda
 const HASH_OPTS = { ...OPTS, skipInstanceKeys: [...OPTS.skipInstanceKeys, "hover", "hov", ...VISUAL_KEYS, ...SELECTION_KEYS] };
 export function stateParts({ world, g, manager, path }) {
@@ -149,6 +154,7 @@ export function restoreGame(data, { world, g, manager, path, fog, cam }) {
   const P = world.particles;
   P.systems = s.particles.systems;
   P.seq = s.particles.seq;
+  plantsRestore(world, s.plants || []); // §9.399 (la 0.2631 le aveva fra i sistemi)
   P.count = P.systems.reduce((n, ps) => n + ps.parts.length, 0);
   cam.scaleview = s.cam.scaleview;
   cam.centerFirst = false; // §9.107: la view salvata, cosi' com'era

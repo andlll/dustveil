@@ -156,6 +156,7 @@ cd game && npm test                                  # test unitari (node --test
 python3 -m http.server 8123 --directory game         # in un altro terminale
 node game/test/browser/soak.mjs http://localhost:8123 3000   # Chromium: 3000 passi per room
 node game/test/browser/saves.mjs http://localhost:8123 4000  # salva, ricarica, stato identico
+node game/test/browser/plants.mjs                       # erba, grano, fiori e schiuma non si salvano filo per filo: ricaricati, sono gli stessi (§9.399)
 node game/test/browser/melee.mjs match                  # mischia: il colpo cominciato arriva fino in fondo
 node game/test/browser/monastery.mjs                    # livello 3: riparare e incendiare il monastero, arieti e mura
 node game/test/browser/rally.mjs                        # unita' appena prodotte verso la bandiera di raccolta

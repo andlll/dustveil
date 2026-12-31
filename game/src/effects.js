@@ -14,6 +14,7 @@ import { vrand } from "./rng.js"; // §9.152
 import { baseOf } from "./multiplayer.js"; // §9.167
 import { audio } from "./audio.js"; // §9.170
 import { meadowPoints, FLAT_KEYS } from "./meadows.js"; // §9.216, §9.224
+import { grow, thin, groupEntry, regrow } from "./plants.js"; // §9.399
 
 const P = (w) => w.particles;
 
@@ -318,29 +319,33 @@ const SCHIUMA = [0.5, 0.65].map((a) => partType({
   colour: { rgb: [228, 248, 238, 252, 242, 255] }, alpha: [a], life: [99999999, 99999999],
 }));
 
+// la schiuma di tutta l'acqua: i suoi sistemi (§9.399: un gruppo solo)
+function foamCreate(w, wm) {
+  const { C, gw, gh, grid } = wm, out = new Set();
+  let n = 0;
+  for (let cy = 1; cy < gh - 1; cy++) {
+    for (let cx = 1; cx < gw - 1; cx++) {
+      const k = cy * gw + cx;
+      if (!grid[k] || (grid[k - 1] && grid[k + 1] && grid[k - gw] && grid[k + gw])) continue;
+      if (vrand() * SCHIUMA_EVERY >= 1) continue;
+      n++;
+      const x = (cx + vrand()) * C, y = (cy + vrand()) * C;
+      const ps = waterSystem(w, wm, "foam", "grass", x, y);
+      if (ps) { P(w).create(ps, x, y, SCHIUMA[n % 2], 1); out.add(ps); }
+    }
+  }
+  return [...out];
+}
+
 export function waterLife(w, cam) {
   const P_ = P(w);
   if (P_.hidden.has("grass")) return;
   const wm = waterMap(w);
   if (!wm) return;
-  const { C, gw, gh, grid } = wm;
-  // la schiuma, una volta (i salvataggi la riportano: kind "foam:<pezzo>")
+  // la schiuma, una volta (un caricamento la riporta: kind "foam:<pezzo>")
   if (!wm.foam) {
     wm.foam = true;
-    if (!P_.systems.some((ps) => ps.alive && typeof ps.kind === "string" && ps.kind.startsWith("foam:"))) {
-      let n = 0;
-      for (let cy = 1; cy < gh - 1; cy++) {
-        for (let cx = 1; cx < gw - 1; cx++) {
-          const k = cy * gw + cx;
-          if (!grid[k] || (grid[k - 1] && grid[k + 1] && grid[k - gw] && grid[k + gw])) continue;
-          if (vrand() * SCHIUMA_EVERY >= 1) continue;
-          n++;
-          const x = (cx + vrand()) * C, y = (cy + vrand()) * C;
-          const ps = waterSystem(w, wm, "foam", "grass", x, y);
-          if (ps) P_.create(ps, x, y, SCHIUMA[n % 2], 1);
-        }
-      }
-    }
+    if (!P_.systems.some((ps) => ps.alive && typeof ps.kind === "string" && ps.kind.startsWith("foam:"))) w._foam = grow(P_, () => foamCreate(w, wm));
   }
   for (let k = 0; k < RIFLESSI_TRIES; k++) {
     const x = cam.x + vrand() * cam.w, y = cam.y + vrand() * cam.h;
@@ -736,6 +741,7 @@ export const MEADOW_PARTS = {
 export function clipDecor(w, i, blocked, keep = false) {
   for (const s of i.grass_rows || []) {
     w.particles.wake(s); // §9.373
+    if (!keep && !s.allParts) { thin(w.particles, s, (q) => blocked(q.x, q.y)); continue; } // §9.399
     if (keep && !s.allParts) s.allParts = s.parts.slice();
     const out = (s.allParts || s.parts).filter((q) => !blocked(q.x, q.y));
     w.particles.count += out.length - s.parts.length;
@@ -745,8 +751,8 @@ export function clipDecor(w, i, blocked, keep = false) {
 // [§9.390] L'erba alta (macchie e chiazze) non sta dentro un edificio: chi e'
 // nato nella sua pianta (la maschera), davanti all'edificio per la depth, gli
 // finiva disegnato sul tetto e sui muri. Si toglie quando l'edificio nasce e
-// all'inizio della partita (app.js); al caricamento no (una partita ripresa e'
-// identica a com'era salvata). Le mura no (la loro pianta e' sottile).
+// all'inizio della partita (app.js); al caricamento manca la stessa di
+// prima (plantsRestore). Le mura no (la loro pianta e' sottile).
 // grassFree: gli edifici per cui vale
 export const grassFree = (name) => /^(enemy_)?(centro|casa|house|caserma|stalla|torre|magazzino|barn|chiesa|castello)$/.test(name);
 // la pianta a terra di un edificio: per le case quella del loro stile (cNm):
@@ -789,7 +795,8 @@ export function clearGrass(w, b) {
 }
 // una chiazza d'erba: le sue particelle (meadowPoints), a fasce come le
 // macchie (le unita' ci restano immerse); restituisce le fasce
-export function meadowCreate(w, m, blocked) {
+export const meadowCreate = (w, m, blocked) => grow(P(w), () => meadowRows(w, m, blocked));
+function meadowRows(w, m, blocked) {
   const ps = P(w).systemCreate(-1, "grass"), pts = meadowPoints(m, blocked);
   let k = 0;
   // ([§9.224] le particelle che ondeggiano; foglie, fiori rosa e foglioline
@@ -803,6 +810,9 @@ export const decorSize = (name) => DECOR_SIZE[name] || [500, 300];
 
 export function decorCreate(i, w) {
   i.sprite_index = null;
+  i.grass_rows = grow(P(w), () => decorRows(i, w));
+}
+function decorRows(i, w) {
   const ps = P(w).systemCreate(-1, "grass");
   const em = P(w).emitterCreate(ps);
   const [rx, ry] = decorSize(i.object);
@@ -816,7 +826,7 @@ export function decorCreate(i, w) {
     [list[k], list[j]] = [list[j], list[k]];
   }
   for (const t of list) P(w).burst(ps, em, t, 1);
-  i.grass_rows = P(w).bands(ps, DECOR_BAND);
+  return P(w).bands(ps, DECOR_BAND);
 }
 
 // ---------------------------------------------------------------- campi
@@ -857,7 +867,7 @@ function cropRows(i, w) {
 
 export function campoCreate(i, w) {
   i.sprite_index = "campo_grano";
-  i.crop_rows = cropRows(i, w);
+  i.crop_rows = grow(P(w), () => cropRows(i, w));
 }
 
 // [§9.33, richiesta dell'autore] Bruciando, le spighe delle righe diventano
@@ -887,6 +897,50 @@ export function campoStep(i, w) {
 export function campoDestroy(i, w) {
   for (const ps of i.crop_rows || []) P(w).systemDestroy(ps);
   fireStop(i, w);
+}
+
+// [§9.399] I gruppi di piante di un salvataggio (plants.js; e la schiuma):
+// { list, own }: una voce per gruppo, con di chi e' (id: l'istanza, crop: le
+// sue righe di grano; m: la chiazza, nell'ordine della mappa; foam), e i
+// sistemi che cosi' non si salvano. Quello che non si puo' rifare dal seme
+// (un campo in fiamme) porta i suoi sistemi (rows).
+export function plantsState(w) {
+  const list = [], own = new Set();
+  const add = (of, rows) => {
+    const live = (rows || []).filter((s) => s.alive);
+    if (!live.length) return;
+    const e = groupEntry(rows);
+    if (e) for (const s of rows) own.add(s);
+    list.push({ ...of, ...(e || { rows: live }) });
+  };
+  for (const i of w.instances) {
+    if (!i.alive || i.fx) continue;
+    add({ id: i.id }, i.grass_rows);
+    add({ id: i.id, crop: 1 }, i.crop_rows);
+  }
+  (w.meadowRows || []).forEach((rows, m) => add({ m }, rows));
+  add({ foam: 1 }, w._foam);
+  return { list, own };
+}
+// e al caricamento (snapshot.js: istanze e sistemi salvati al loro posto)
+export function plantsRestore(w, list) {
+  const P_ = P(w), blocked = (x, y) => w.inTerrain(x, y, x, y), redo = [];
+  const byId = new Map(w.instances.filter((i) => i.alive).map((i) => [i.id, i]));
+  w.meadowRows = (w.meadowList || []).map(() => []);
+  for (const e of list) {
+    const i = byId.get(e.id), m = w.meadowList && w.meadowList[e.m], wm = e.foam ? waterMap(w) : null;
+    const make = e.foam ? wm && (() => foamCreate(w, wm)) : m ? () => meadowRows(w, m, blocked)
+      : i ? () => (e.crop ? cropRows : decorRows)(i, w) : null;
+    if (!make) continue; // una chiazza o un fiume che la mappa non ha piu'
+    const { rows, same } = e.rows ? { rows: e.rows, same: true } : regrow(P_, make, e);
+    if (e.foam) { w._foam = rows; wm.foam = true; } else if (m) w.meadowRows[e.m] = rows; else i[e.crop ? "crop_rows" : "grass_rows"] = rows;
+    if (!same && !e.foam && !e.crop) redo.push(rows);
+  }
+  // un gruppo che non e' piu' quello di allora: tagliato come a inizio
+  // partita (app.js useMeadows), dal terreno e dagli edifici di adesso
+  for (const rows of redo) clipDecor(w, { grass_rows: rows }, blocked);
+  if (redo.length) for (const i of w.instances) if (i.alive && grassFree(i.object)) clearGrass(w, i);
+  P_.systems = P_.systems.filter((s) => s.alive).sort((a, b) => a.id - b.id);
 }
 
 // campo_fond [C]: germogli che compaiono e svaniscono nel rombo del

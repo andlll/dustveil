@@ -96,12 +96,13 @@ jobs:
           npm install --no-save playwright@1.56.1
           npx playwright install --with-deps chromium
 
-      - name: Prove nel browser (soak, salvataggi, mischia, monastero, raccolta, fuoco, arieti, catapulte, attacco, giri sul posto, incendi, ponte, edifici nemici, depositi, soldati sovrapposti, presidio, presidio nemico, mura nuove, suggerimenti, zoom, ambiente, sabbia e mare, fiumi a linee, danni, ostacoli, cantieri vicini, risorse, viaggi lunghi, soldati ammassati, mura nemiche, stealth del livello 7, anelli della pioggia, registro e replay dei comandi, ordini come comandi, partita a due, partita a due in rete, collegamento non riuscito, livello 5, livello 6, zip in un iframe, schermo intero nella cornice, vista del menu)
+      - name: Prove nel browser (soak, salvataggi, piante nei salvataggi, mischia, monastero, raccolta, fuoco, arieti, catapulte, attacco, giri sul posto, incendi, ponte, edifici nemici, depositi, soldati sovrapposti, presidio, presidio nemico, mura nuove, suggerimenti, zoom, ambiente, sabbia e mare, fiumi a linee, danni, ostacoli, cantieri vicini, risorse, viaggi lunghi, soldati ammassati, mura nemiche, stealth del livello 7, anelli della pioggia, registro e replay dei comandi, ordini come comandi, partita a due, partita a due in rete, collegamento non riuscito, livello 5, livello 6, zip in un iframe, schermo intero nella cornice, vista del menu)
         run: |
           python3 -m http.server 8123 --directory game > /dev/null 2>&1 &
           for k in $(seq 1 30); do curl -sf http://localhost:8123/index.html > /dev/null && break; sleep 1; done
           node game/test/browser/soak.mjs http://localhost:8123 3000 menu match lvl01 lvl02 lvl03 lvl04 lvl05 lvl06 lvl07 lvl08 lvl09 sk_padus sk_urbs sk_silva sk_rivo sk_bardonis sk_salento sk_comacina sk_pontine sk_susa sk_sannio
           node game/test/browser/saves.mjs http://localhost:8123 4000 match lvl01 lvl02 lvl03 lvl04 lvl05 lvl06 lvl07 lvl08 lvl09 sk_padus sk_urbs sk_silva sk_rivo sk_bardonis sk_salento sk_comacina sk_pontine sk_susa sk_sannio
+          node game/test/browser/plants.mjs
           node game/test/browser/melee.mjs match
           node game/test/browser/monastery.mjs
           node game/test/browser/rally.mjs

@@ -21584,10 +21584,43 @@ occupano inutilmente spazio togliamole pure".*
 - *Restano*: `localStorage` al posto di IndexedDB (serve dove il browser non lo da', non e' un formato vecchio); la
   lettura delle mappe dell'editor della versione 1 (sono mappe, non partite).
 - *Il peso dei file* non e' roba vecchia: sono erba, grano, fiori e particelle, salvati uno per uno. Senza, compressi:
-  match da 622 a 47 KB, livello 5 da 1237 a 274, Urbs da 1672 a 89, livello 8 da 654 a 353. Per ora com'erano: si
-  potrebbero rifare al caricamento invece di salvarli, decide l'autore.
+  match da 622 a 47 KB, livello 5 da 1237 a 274, Urbs da 1672 a 89, livello 8 da 654 a 353. Rifatti poi al
+  caricamento: §9.399.
 
 *Prove*: la stessa partita, prima e dopo, su 13 mappe per 1800 passi: impronte identiche. Dieci salvataggi della 0.2631
 aperti dalla versione nuova: stato identico; gli stessi senza `g.tr`: rifiutati, con l'avviso. `saves.mjs` su 13
 mappe, `trophies`, `skcustom`, `burn`, `alarms`, `garrison`, `enemygarrison`, `catapults`, `enemyfields`, `ripples`,
 `ambience`, `replay`, `spin`. `npm test`: 278.
+
+
+### 9.399 Erba, grano e fiori non si salvano piu' filo per filo
+
+*L'autore, alla domanda se ricreare le piante al caricamento invece di salvarle (§9.398): "Si secondo me ha molto piu'
+senso, anche perche' parliamo di effetti estetici".*
+
+- *Come* (`plants.js`): ogni gruppo di particelle ferme (una macchia, una chiazza del pennello, le righe di un campo)
+  nasce da un numero suo. Nel salvataggio va una voce per gruppo: quel numero, l'eta', e un bit per particella se ne
+  mancano. Al caricamento il gruppo ricresce uguale, filo per filo, con gli stessi numeri di sistema (a pari depth si
+  disegna nello stesso ordine).
+- *Quello che cambia in partita*: l'erba tolta da un edificio costruito sopra resta tolta, anche se poi l'edificio e'
+  crollato. Un campo in fiamme si salva per intero, come prima (dura una dozzina di secondi). Bruciato, non ha piu'
+  spighe. Il campo nemico non ancora visto resta nascosto.
+- *La schiuma dell'acqua* e' lo stesso tipo di effetto e segue la stessa strada.
+- *Dopo un aggiornamento* che cambia la mappa o l'erba, un gruppo non e' piu' quello di allora: lo dice un'impronta
+  nella voce. Il salvataggio si apre lo stesso, e l'erba si toglie da fiumi, montagne ed edifici come a inizio partita.
+- I salvataggi della 0.2631, con le piante per intero, si aprono ancora. `SAVE_VERSION` resta 1.
+
+| mappa | file, prima | ora | blocco del gioco al salvataggio, prima | ora |
+|---|---|---|---|---|
+| match | 622 KB | 50 KB | 47 ms | 8 ms |
+| livello 2 | 353 KB | 97 KB | 28 ms | 11 ms |
+| livello 5 | 1242 KB | 276 KB | 88 ms | 23 ms |
+| livello 8 | 653 KB | 354 KB | 64 ms | 29 ms |
+| Silva | 1068 KB | 280 KB | 78 ms | 32 ms |
+| Urbs | 1675 KB | 90 KB | 120 ms | 11 ms |
+
+*Prove*: `plants.mjs` nuova (nella CI): ogni particella confrontata prima e dopo, con una casa nell'erba, una torre
+abbattuta, un campo bruciato e uno in fiamme, una seconda volta, e con un'impronta cambiata; sei mappe, uguali. Quattro
+salvataggi della 0.2631 aperti e risalvati: uguali. Due fotografie di match, prima di salvare e dopo il caricamento:
+nessun pixel diverso. Impronte della partita invariate su 13 mappe. `saves.mjs` su 20 mappe, `editor`, `meadows`,
+`skcustom`, `burn`, `enemyfields`, `ambience`, `ripples`, `spin`, `determinism`. `plants.test.mjs`: cinque prove, 283 in tutto.
