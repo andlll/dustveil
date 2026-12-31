@@ -21624,3 +21624,5 @@ abbattuta, un campo bruciato e uno in fiamme, una seconda volta, e con un'impron
 salvataggi della 0.2631 aperti e risalvati: uguali. Due fotografie di match, prima di salvare e dopo il caricamento:
 nessun pixel diverso. Impronte della partita invariate su 13 mappe. `saves.mjs` su 20 mappe, `editor`, `meadows`,
 `skcustom`, `burn`, `enemyfields`, `ambience`, `ripples`, `spin`, `determinism`. `plants.test.mjs`: cinque prove, 283 in tutto.
+
+*Versione* 0.2632 (§9.395-§9.399).
