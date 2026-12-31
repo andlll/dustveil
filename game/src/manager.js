@@ -60,14 +60,6 @@ export class Manager {
     this.minimViewHoverBis = 0;
   }
 
-  // Il livello 1 senza alba anche da un salvataggio fatto prima che lo
-  // fosse, magari ad alba cominciata (snapshot.js)
-  endlessNight() {
-    if (this.room !== "lvl01") return;
-    this.g.night = 1;
-    this.al.set(1, -1);
-  }
-
   // Eventi di tastiera del manager [C, KeyPress_*/KeyRelease_*/Keyboard_*].
   keys(input, cam) {
     const g = this.g;

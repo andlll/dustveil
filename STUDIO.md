@@ -21499,3 +21499,130 @@ manifest e disegnato nel menu, dove un motore di ricerca non legge.
   (l'anteprima di chi condivide il link), la scheda schema.org (VideoGame, autore ed editore) e una riga in
   `noscript`. In inglese come la pagina. Nessun indirizzo assoluto: il gioco sta anche sui portali.
 - I motori di ricerca rileggono il sito dopo la pubblicazione, coi loro tempi (giorni o settimane).
+
+
+### 9.395 Il trailer: nella piazza di Roma ognuno fa la sua cosa
+
+*L'autore, sul quarto montaggio: la scena "in citta' con i soldati che marciano, l'anfiteatro e il tempio" (a 27,5 s)
+non convince; "mettiamo alcuni soldati che bruciano le casse, in generale quelli che ci sono gia' fagli fare cose
+diverse non solo marciare ... mettere dei nemici che arrivano".*
+
+- *Scena nuova* (`urbe_p`, stessa mappa e stesso posto; `urbe` resta ai montaggi 2 e 3): tre mucchi di casse, quelle
+  del livello 1 (`o_box1`, `o_box2`), con nove guerrieri che danno fuoco, ognuno col suo tempo; quattro di loro poi
+  vanno dove si combatte. Altri quattro corrono incontro ai nemici, tre civili scappano verso ovest.
+- *I nemici* arrivano da tre parti: fra la chiesa in rovina e il tempio, fra il tempio e le case, dalla strada a
+  destra. Con un bersaglio solo finivano tutti nello stesso mucchio: divisi, gli scontri sono tre, piccoli e lontani.
+- Ognuno nasce al suo primo ordine, prima della ripresa: nati tutti insieme, i civili nel frattempo si spostavano
+  da soli fin dentro le casse. Gli sbuffi di fumo delle casse sono sfasati (partivano tutti nello stesso passo).
+- La telecamera sta un poco piu' in alto, perche' il tempio resti intero piu' a lungo. Durata e stacchi non cambiano.
+
+*Prove*: `controlla urbe_p`: non compare e non sparisce niente nell'inquadratura, al piu' una coppia di soldati che
+si sfiora. Il gioco non cambia, la versione nemmeno.
+
+
+### 9.396 Il trailer delle funzioni: il guerriero che girava su se stesso nel multiplayer
+
+*L'autore: "alla parte del multiplayer, c'e' un soldato sulla sinistra che si avvita su se stesso, risolviamo
+(lasciamolo fermo o togliamolo proprio)".*
+
+- *Nel video* (`duo`): era uno dei due guerrieri in alto a sinistra che il riquadro di selezione non prende. Ora
+  sono in difesa (`comp` 200) e restano fermi, di guardia, per tutta la scena. Il resto e' com'era.
+- *Il perche'* e' nel gioco (`units.js`, `autoAttack`, `move100`): il guerriero in attacco punta un nemico visto
+  fino a 700 px, ma calcola la strada solo se e' entro 100; sopra i 400 si muove col campo che ha gia', quello
+  dell'ultimo ordine, che porta dov'e' gia'. Cavaliere e picchiere la calcolano sempre.
+- *Misurato* in una partita, un nemico fermo e visto da un compagno: a 350 e 450 px partono tutti; a 550 e 650
+  partono cavalieri e picchieri, i guerrieri no (27 px e si fermano). Con `move100: false` partono anche loro.
+  Corretto poi nel gioco: §9.397.
+
+*Prove*: i due guerrieri nello stesso punto dal primo all'ultimo dei 522 fotogrammi; le due partite collegate
+hanno la stessa impronta alla fine.
+
+
+### 9.397 Nessuno gira su se stesso: la strada deve portare dove si va
+
+*L'autore, dopo §9.396: "Si poi applica anche il fix nel gioco e cerca casistiche simili per le altre unita'".*
+
+*La causa comune.* Un'unita' va verso A ma segue una strada (il flow field) che finisce in B. Arrivata in B fa un
+passo verso A, il campo la riporta indietro, e cosi' via: gira su se stessa. Cercata con un contatore (in cammino da
+90 passi, oltre 540 gradi in tutto, meno di 40 px di strada) su casi costruiti e su partite intere.
+
+| chi | quando | ora |
+|---|---|---|
+| guerriero | un nemico visto fra 400 e 700 px: la strada si calcolava solo entro 100 | sempre, come gli altri (`move100` tolto) |
+| guerriero, picchiere | gia' in cammino per altro (si separa da un compagno) quando vede il nemico | se la strada non porta al bersaglio si rifa' (`chasePath`, `leadsTo`) |
+| arciere nemico | arrivato con l'ondata, un soldato a 400-600 px | una strada sua (`pushThrough`, `chaseField`) |
+| nemici in marcia | in fondo alla strada dell'ondata, la meta oltre 400 px | arrivati (ruolo 32), da li' vanno da soli |
+| nemici senza campo | addosso a un albero: due modi di muoversi che si annullavano | uno solo (`chaseField`) |
+| fanti | un edificio da incendiare dove non si arriva (oltre un fiume) | al punto raggiungibile piu' vicino, e fermi (`roadEnded`, come §9.71) |
+| arcieri | un nemico scelto, o una torre da presidiare, dove non si arriva: per sempre | lo stesso |
+| lavoratori | l'albero scelto e' in mezzo al bosco: fermi o in tondo anche per 90 s | dopo 2 s tagliano quello che hanno davanti (`woodStuck`, `otherTree`) |
+
+- *Partite intere* (soldati di tutti i tipi, ordini a turno, 5000-9000 passi), passi passati a girare: livello 4 da
+  circa 29000 a 120, livello 5 da circa 30000 a 1150, livello 2 da 14000 a 290, schermaglia da 3000 a 110. Il
+  tempo di calcolo per passo e' lo stesso.
+- *Legna*: cinque prove di `workers.mjs`, i viaggi da 319 a 381, i bloccati da 3 a 0. Vale anche per la CPU.
+- *Resta*: intoppi di uno o due secondi fra unita' che si urtano; si sciolgono da soli.
+- *Macchine d'assedio*: nessun caso, la loro strada si rifa' gia' quando la meta cambia (§8.14).
+
+*Prove*: `spin.mjs` nuova (nella CI): col gioco di prima fallisce in 10 casi, ora passa. `pathing.test.mjs`: due
+prove nuove, 278 in tutto. Passano le prove nel browser di combattimento, ordini, lavoratori, presidio, livelli 4-9,
+CPU, salvataggi, `pvp`, `netfake`, `replay` e `determinism`.
+
+
+### 9.398 Salvataggi: via i ripieghi per quelli delle versioni di prima
+
+*L'autore: "Sui salvataggi: fai conto che il gioco non e' neanche stato pubblicato per cui se ci sono cose Legacy che
+occupano inutilmente spazio togliamole pure".*
+
+- *Tolto*: tutto quello che serviva solo a leggere salvataggi vecchi. Campi mancanti in `snapshot.js` (numeri casuali,
+  ostacoli, varchi nemici, durata del giorno, zoom fino a 2,0, montagne e fiumi dipinti), flow field di angoli e
+  `gridMark` assente (`pathing.js`), pioggia e campi di grano di prima (`effects.js`, con le 1700 spighe bruciate),
+  `atk_signal`, `endlessNight`, il presidio e il sasso senza i loro campi, le partite senza contatori dei trofei
+  (`part`), i file `.json`.
+- *Riconoscerli*: un salvataggio senza `g.tr` (di prima di §9.371, 25/12/2026) non e' valido: "Not a valid save file" e
+  il livello comincia da capo. `SAVE_VERSION` resta 1: quelli della 0.2631, online ora, si leggono ancora.
+- *Restano*: `localStorage` al posto di IndexedDB (serve dove il browser non lo da', non e' un formato vecchio); la
+  lettura delle mappe dell'editor della versione 1 (sono mappe, non partite).
+- *Il peso dei file* non e' roba vecchia: sono erba, grano, fiori e particelle, salvati uno per uno. Senza, compressi:
+  match da 622 a 47 KB, livello 5 da 1237 a 274, Urbs da 1672 a 89, livello 8 da 654 a 353. Rifatti poi al
+  caricamento: §9.399.
+
+*Prove*: la stessa partita, prima e dopo, su 13 mappe per 1800 passi: impronte identiche. Dieci salvataggi della 0.2631
+aperti dalla versione nuova: stato identico; gli stessi senza `g.tr`: rifiutati, con l'avviso. `saves.mjs` su 13
+mappe, `trophies`, `skcustom`, `burn`, `alarms`, `garrison`, `enemygarrison`, `catapults`, `enemyfields`, `ripples`,
+`ambience`, `replay`, `spin`. `npm test`: 278.
+
+
+### 9.399 Erba, grano e fiori non si salvano piu' filo per filo
+
+*L'autore, alla domanda se ricreare le piante al caricamento invece di salvarle (§9.398): "Si secondo me ha molto piu'
+senso, anche perche' parliamo di effetti estetici".*
+
+- *Come* (`plants.js`): ogni gruppo di particelle ferme (una macchia, una chiazza del pennello, le righe di un campo)
+  nasce da un numero suo. Nel salvataggio va una voce per gruppo: quel numero, l'eta', e un bit per particella se ne
+  mancano. Al caricamento il gruppo ricresce uguale, filo per filo, con gli stessi numeri di sistema (a pari depth si
+  disegna nello stesso ordine).
+- *Quello che cambia in partita*: l'erba tolta da un edificio costruito sopra resta tolta, anche se poi l'edificio e'
+  crollato. Un campo in fiamme si salva per intero, come prima (dura una dozzina di secondi). Bruciato, non ha piu'
+  spighe. Il campo nemico non ancora visto resta nascosto.
+- *La schiuma dell'acqua* e' lo stesso tipo di effetto e segue la stessa strada.
+- *Dopo un aggiornamento* che cambia la mappa o l'erba, un gruppo non e' piu' quello di allora: lo dice un'impronta
+  nella voce. Il salvataggio si apre lo stesso, e l'erba si toglie da fiumi, montagne ed edifici come a inizio partita.
+- I salvataggi della 0.2631, con le piante per intero, si aprono ancora. `SAVE_VERSION` resta 1.
+
+| mappa | file, prima | ora | blocco del gioco al salvataggio, prima | ora |
+|---|---|---|---|---|
+| match | 622 KB | 50 KB | 47 ms | 8 ms |
+| livello 2 | 353 KB | 97 KB | 28 ms | 11 ms |
+| livello 5 | 1242 KB | 276 KB | 88 ms | 23 ms |
+| livello 8 | 653 KB | 354 KB | 64 ms | 29 ms |
+| Silva | 1068 KB | 280 KB | 78 ms | 32 ms |
+| Urbs | 1675 KB | 90 KB | 120 ms | 11 ms |
+
+*Prove*: `plants.mjs` nuova (nella CI): ogni particella confrontata prima e dopo, con una casa nell'erba, una torre
+abbattuta, un campo bruciato e uno in fiamme, una seconda volta, e con un'impronta cambiata; sei mappe, uguali. Quattro
+salvataggi della 0.2631 aperti e risalvati: uguali. Due fotografie di match, prima di salvare e dopo il caricamento:
+nessun pixel diverso. Impronte della partita invariate su 13 mappe. `saves.mjs` su 20 mappe, `editor`, `meadows`,
+`skcustom`, `burn`, `enemyfields`, `ambience`, `ripples`, `spin`, `determinism`. `plants.test.mjs`: cinque prove, 283 in tutto.
+
+*Versione* 0.2632 (§9.395-§9.399).

@@ -156,6 +156,7 @@ cd game && npm test                                  # test unitari (node --test
 python3 -m http.server 8123 --directory game         # in un altro terminale
 node game/test/browser/soak.mjs http://localhost:8123 3000   # Chromium: 3000 passi per room
 node game/test/browser/saves.mjs http://localhost:8123 4000  # salva, ricarica, stato identico
+node game/test/browser/plants.mjs                       # erba, grano, fiori e schiuma non si salvano filo per filo: ricaricati, sono gli stessi (§9.399)
 node game/test/browser/melee.mjs match                  # mischia: il colpo cominciato arriva fino in fondo
 node game/test/browser/monastery.mjs                    # livello 3: riparare e incendiare il monastero, arieti e mura
 node game/test/browser/rally.mjs                        # unita' appena prodotte verso la bandiera di raccolta
@@ -192,6 +193,7 @@ node game/test/browser/colosseo.mjs                    # Colosseo: posti attorno
 node game/test/browser/trophies.mjs                    # trofei: vittoria, cucchiaio, incendi, trucchi, salvataggio, avvisi, pagina del menu (§9.371; a parti: schermaglia livelli trucchi menu)
 node game/test/browser/pareggio.mjs                    # schermaglia a punteggio finita pari: "PAREGGIO" contro la CPU e a due (§9.374)
 node game/test/browser/attackorder.mjs                  # gruppo misto mandato ad attaccare: tutti arrivano a colpire
+node game/test/browser/spin.mjs                         # nessuno gira su se stesso: nemici lontani, ondate, bosco, oltre il fiume
 node game/test/browser/burn.mjs                         # edifici di legno: fiamme visibili e frecce incendiarie
 node game/test/browser/bridge.mjs                       # livello 4: i civili riparano il ponte, i soldati lo attraversano
 node game/test/browser/enemybuildings.mjs               # edifici nemici nuovi: frecce, cura, fuoco, rovine

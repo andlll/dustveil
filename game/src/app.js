@@ -18,7 +18,7 @@ import { World } from "./world.js";
 import { Pathing } from "./pathing.js";
 import { cavaliere, infantry, controlGroups, behaviourClicker, behaviourAction, corpse, enemyDummy, movementGeneral, ENEMY_LIFE, recountSelection, formation, settleOverlaps } from "./units.js";
 import { producer, unitClicker, cancelClicker, PRODUCERS, produceAction, cancelAction } from "./production.js";
-import { enemyMelee, enemyArcher, atkSignalObject, settleEnemies, defendBuildings } from "./enemies.js";
+import { enemyMelee, enemyArcher, settleEnemies, defendBuildings } from "./enemies.js";
 import { alarmsStep } from "./attackalarm.js";
 import { enemyBuilding, oBox, church, crossEffect, roleAssign, ENEMY_BUILDINGS } from "./enemybuild.js";
 import { enemyManager, enemyManagerLv2, enemyManagerLv3, enemyManagerLv4, enemyManagerLv5, enemyManagerLv6, lockedTower, levelStep, lvl05Setup, objectiveMarks } from "./levels.js";
@@ -402,8 +402,8 @@ async function main() {
   useRivers(room.rivers || [], room.roads || [], room.bridges || [], room.patches || []);
   // [§9.216] le chiazze d'erba del pennello: le loro particelle (non
   // sull'acqua ne' sulle montagne). Dopo le istanze della room (l'acqua sotto
-  // i ponti dipinti dipende da loro: riverCells); in un salvataggio ci sono
-  // gia' (i sistemi di particelle si salvano)
+  // i ponti dipinti dipende da loro: riverCells); con un salvataggio le
+  // rimette lui (§9.399: snapshot.js, effects.js plantsRestore)
   // ([§9.224] e i loro sprite a terra, cotti nel suolo: anche dopo un
   // salvataggio, che non li ha: flatOnly)
   const useMeadows = (flatOnly = false) => {
@@ -564,7 +564,6 @@ async function main() {
   for (const n of Object.keys(objects).filter((k) => k.endsWith("_corpse"))) world.register(n, corpse(n));
   for (const n of WOOD_RUINS) world.register(n, woodRuin(n));
   for (const n of ["enemy_warrior", "enemy_picchiere", "enemy_cavaliere"]) world.register(n, enemyMelee(n, path));
-  world.register("atk_signal", atkSignalObject());
   for (const n of Object.keys(CITY_FIRES)) world.register(n, cityBuilding(n));
   world.register("firestarter", fireStarter(true));
   world.register("firestarter_small", fireStarter(false));

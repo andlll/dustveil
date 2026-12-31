@@ -12,10 +12,7 @@
 // - i trofei del livello 10 arrivano col livello.
 //
 // I contatori della partita stanno in g.tr: si salvano con lei, ma sono
-// fuori dall'impronta della partita in rete (snapshot.js UI_GLOBALS). Un
-// salvataggio di prima dei trofei non li ha: la partita vale per i
-// completamenti e per i totali, non per le sfide, di cui non si sa com'e'
-// andata finora (g.tr.part).
+// fuori dall'impronta della partita in rete (snapshot.js UI_GLOBALS).
 
 import { dhypot } from "./dmath.js"; // §9.152
 import { isSkirmish, elapsed, SK_ROOMS, SK_OPTIONS } from "./skirmish.js";
@@ -122,7 +119,7 @@ function saveTrophies(p) {
 export const earnedCount = (p) => TROPHIES.filter((t) => p.got[t.id]).length;
 
 // ------------------------------------------------------------- la partita
-export const newTally = () => ({ off: 0, part: 0, won: 0, lost: 0, soldiers: 0, siege: 0, fort: 0, seen: 0, low: 0, broke: 0, pRun: 0 });
+export const newTally = () => ({ off: 0, won: 0, lost: 0, soldiers: 0, siege: 0, fort: 0, seen: 0, low: 0, broke: 0, pRun: 0 });
 
 // Le mura (di pietra e di legno, vecchie e nuove), torrette e porte comprese
 const OLD_WALLS = ["mura_ori", "mura_vert", "porta_ori", "porta_vert"];
@@ -146,21 +143,21 @@ export function wallBetween(w, x1, y1, x2, y2) {
 // I trofei che da' una vittoria: t i contatori della partita, stat i totali
 // (gia' aggiornati con questa vittoria)
 export function victoryTrophies(w, t) {
-  const g = w.g, room = w.room, out = [], full = !t.part;
+  const g = w.g, room = w.room, out = [];
   if (room === "match") out.push("tutorial");
   const m = /^lvl0(\d)$/.exec(room);
   if (m) {
     out.push(room);
     const plus = {
       lvl01: () => w.number("o_box1") + w.number("o_box2") === 0,
-      lvl02: () => full && t.soldiers < TR.lvl02Lost,
-      lvl03: () => full && !t.low,
+      lvl02: () => t.soldiers < TR.lvl02Lost,
+      lvl03: () => !t.low,
       lvl04: () => !!(g.l4 && g.l4.north),
-      lvl05: () => full && t.siege === 0,
+      lvl05: () => t.siege === 0,
       lvl06: () => !!(g.l6 && g.l6.towers > 0 && g.l6.towersOk >= g.l6.towers),
-      lvl07: () => full && !t.seen,
+      lvl07: () => !t.seen,
       lvl08: () => !!(g.l8 && g.l8.goldN > 0 && g.l8.goldLeft === 0),
-      lvl09: () => full && !t.broke,
+      lvl09: () => !t.broke,
     }[room];
     if (plus && plus()) out.push(room + "_plus");
   }
@@ -170,11 +167,11 @@ export function victoryTrophies(w, t) {
     if (hard) out.push("sk_hard");
     if (S.difficulty === "rigged") out.push("sk_rigged");
     if (hard && S.resources === "low" && S.pop === 50) out.push("sk_spartan");
-    if (full && !t.fort) out.push("sk_open");
+    if (!t.fort) out.push("sk_open");
     if (elapsed(g) < TR.fast) out.push("sk_fast");
   }
   // (non nel livello 7: l'arciere e' solo, e morto lui si perde)
-  if (full && t.lost === 0 && room !== "lvl07") out.push("no_losses");
+  if (t.lost === 0 && room !== "lvl07") out.push("no_losses");
   return out;
 }
 
@@ -190,12 +187,8 @@ export class Trophies {
     this.ticks = 0;
   }
 
-  // i contatori della partita (un salvataggio di prima dei trofei: part)
-  get t() {
-    const g = this.w.g;
-    if (!g.tr) g.tr = { ...newTally(), part: 1 };
-    return g.tr;
-  }
+  // i contatori della partita
+  get t() { return this.w.g.tr; }
 
   get live() { return this.on && !this.t.off; }
 

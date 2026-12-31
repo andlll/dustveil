@@ -9,7 +9,7 @@ import { hintOnce } from "./hints.js";
 import { tr } from "./i18n.js";
 import { ANIM } from "./animTables.js";
 import { pointDirection, pointDistance, lengthdirX, lengthdirY, degtorad, irandomRange } from "./gm.js";
-import { GRID, generateFields, scrMove, moveFlowField, mpPotentialStep, arriveIfBlocked, seesGoal, seesTarget, armStopTimer, stopTimer, rallyRetry, onFormationSlot, destinationBack, rallyGo, snapToSlot, moveStalled } from "./pathing.js";
+import { GRID, generateFields, scrMove, moveFlowField, mpPotentialStep, arriveIfBlocked, seesGoal, seesTarget, armStopTimer, stopTimer, rallyRetry, onFormationSlot, destinationBack, rallyGo, snapToSlot, moveStalled, roadEnded } from "./pathing.js";
 import { REPOS_WAIT, shootable, firingSpot, aimArrow, arrowStopped, towerTarget, towerArrow } from "./archery.js";
 import { phaseOf, walkCycle, boxSelect, escapeDeselect, unitDrawEnd, unitPanel, controlGroups, dcOn, dcArm } from "./units.js";
 import { baseCounters, revealBuilding } from "./enemybuild.js";
@@ -363,6 +363,15 @@ export function allyArcher(p) {
     if (i.action === 1) {
       const moveOrder = (i.warwork === 0 || i.warwork === 4) && i.presidiowork === 0; // §6.2 D
       if (moveOrder && moveStalled(w, p, i)) return; // §9.71
+      // [§9.397] il nemico scelto col clic destro, o la torre da presidiare,
+      // dove non si arriva: il piu' vicino possibile (chi e' a tiro lo si
+      // tira anche da li'). L'arciere della nebbia ha gia' il suo (huntChase)
+      if (((i.warwork === 1 && i.repos !== 1 && !(i.hunter && i.atkorder === 1)) || i.presidiowork === 1)
+          && pointDistance(i.x, i.y, i.dirox, i.diroy) > 500
+          && roadEnded(w, p, i, i.atkorder === 1 && i.atktarget ? i.atktarget : { x: i.dirox, y: i.diroy })) {
+        i.atkorder = 0; i.atktarget = null; i.presidiowork = 0;
+        return;
+      }
       // [§9.64] verso la torre o il castello da presidiare: col campo anche
       // da vicino se in linea retta c'e' un ostacolo (prima: dritto, e con
       // un edificio in mezzo camminava sul posto)

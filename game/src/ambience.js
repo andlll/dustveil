@@ -46,7 +46,7 @@ const CLOUD_TILT = 8;            // ruotata fino a 8 gradi; specchiata a caso
 const CLOUD_CELL = [1100, 800];  // una nuvola ogni tanti px di room
 const ALPHA = 0.24;             // il nero pieno della sagoma
 // [§9.90, richiesta dell'autore] Il vento della partita, g.wind (0-1, a
-// caso, state.js; si salva con le globali; i salvataggi di prima: 0,5).
+// caso, state.js; si salva con le globali; dove manca, 0,5).
 // Le nuvole vanno da 0,8 a 1,5 px a passo (erano 0,32: troppo lente),
 // verso ovest e un po' a sud, come cade la pioggia (effects.js rainStart,
 // piu' inclinata col vento); erba, fiori e spighe ondeggiano di piu', piu'
@@ -58,7 +58,7 @@ export const windSpeed = (g) => WIND_SPEED[0] + (WIND_SPEED[1] - WIND_SPEED[0]) 
 // [§9.95, richiesta dell'autore] Le pale dei mulini (alleato: barn, mul1;
 // nemico: enemy_mulino, mub; 0,3 fotogrammi a passo [C]) girano piu' in
 // fretta col vento: da MILL_SPEED[0] col vento minimo a MILL_SPEED[1] col
-// massimo (vento medio, e salvataggi di prima: 0,32). Solo estetico.
+// massimo (vento medio: 0,32). Solo estetico.
 export const MILL_SPEED = [0.3, 0.34];
 export const millSpeed = (g) => MILL_SPEED[0] + (MILL_SPEED[1] - MILL_SPEED[0]) * windLevel(g);
 
@@ -169,7 +169,7 @@ function leavesStep(w, cam) {
 // [§9.84] Il cielo coperto (0-1, w.overcast): segue la pioggia, ogni passo
 // di OVERCAST_EASE della distanza (il 99% in ~5 s). [§9.92] Si salva
 // (snapshot.js): decide quando le gocce cominciano, e le gocce quando la
-// pioggia spegne i fuochi; i salvataggi di prima ripartono dal valore giusto.
+// pioggia spegne i fuochi.
 // [§9.91] Resta coperto finche' nascono gocce (`rain`, il sistema della
 // pioggia: rain.level, effects.js rainStep): smesso di piovere, si
 // rasserena solo quando le gocce sono calate fino a 0. Lo chiama

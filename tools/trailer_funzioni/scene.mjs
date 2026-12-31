@@ -110,6 +110,7 @@ export const SCENE = {
     for (const n of ["albero", "miniera_oro"]) for (const i of H.all(n)) if (Math.abs(i.x - X) < 840 && Math.abs(i.y - Y - 160) < 380) H.rm(i);
     const A = [...H.block("ally_warrior", X - 580, Y - 40, 12, 3, 66, 60), ...H.block("ally_arciere", X - 760, Y - 10, 8, 2, 62, 60)], C = H.block("ally_cavaliere", X - 600, Y + 260, 6, 3, 100, 88);
     const E = [...H.block("p2_warrior", X + 460, Y - 40, 12, 3, 66, 60), ...H.block("p2_arciere", X + 660, Y - 10, 8, 2, 62, 60)], D = H.block("p2_picchiere", X + 460, Y + 270, 8, 4, 66, 60);
+    for (const u of [A[0], A[1]]) u.comp = 200; // [§9.396] i due che il riquadro non prende restano di guardia, fermi (in difesa)
     [...A, ...E].forEach((u, k) => { u.life = Math.round(u.life * (0.35 + 0.65 * ((k * 7) % 11) / 10)); });
     const uno = S.parte === 1, v = uno ? 1 : -1; H.guarda(X - 500 * v, Y + 90, 1.3); H.esplora([X - 500 * v, Y, 900, 700]);
     S.tick = (k) => H.scorri(k, 224, 364, 300 * v, 0);

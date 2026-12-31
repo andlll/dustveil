@@ -75,8 +75,6 @@ test("campagna: il livello e la sua sfida", () => {
   assert.deepEqual(v("lvl08", { l8: { goldN: 3, goldLeft: 1 } }), ["lvl08"]);
   assert.deepEqual(v("lvl09", {}, { broke: 1 }), ["lvl09"]);
   assert.ok(v("lvl02", {}, { lost: 0 }).includes("no_losses"));
-  // un salvataggio di prima dei trofei: il livello si', le sfide che non si sanno no
-  assert.deepEqual(v("lvl05", {}, { part: 1, lost: 0 }), ["lvl05"]);
 });
 
 test("schermaglia: difficolta', Spartano, citta' aperta, lampo; mappe e stili", () => {
@@ -177,9 +175,7 @@ test("salvataggio: dati rovinati, avvisi da vedere, due schede, il platino", () 
   new Trophies(fake("lvl01")).earn("lvl01");
 });
 
-test("i contatori fuori dall'impronta della partita in rete; un salvataggio di prima vale in parte", () => {
+test("i contatori fuori dall'impronta della partita in rete", () => {
   assert.ok(UI_GLOBALS.includes("tr"));
-  assert.equal(newGlobals("lvl01").tr.part, 0);
-  const w = fake("lvl01"); delete w.g.tr;
-  assert.equal(new Trophies(w).t.part, 1);
+  assert.deepEqual(newGlobals("lvl01").tr, newTally());
 });

@@ -2,7 +2,7 @@
 // una griglia piccola, contro valori calcolati a mano dal GML.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Pathing, GRID, arriveIfBlocked } from "../src/pathing.js";
+import { Pathing, GRID, arriveIfBlocked, leadsTo, endOfField, roadEnded } from "../src/pathing.js";
 
 const fakeWorld = { all: () => [], bbox: () => null, setPos(i, x, y) { i.x = x; i.y = y; } };
 
@@ -139,4 +139,38 @@ test("assedio: nearestReached, la cella raggiunta piu' vicina a una meta irraggi
   const from = p.goalField(16, 16, false, true);          // dalla riva sinistra
   const c = p.nearestReached(from, 7, 1);                  // meta sull'altra riva
   assert.deepEqual(c, [2, 1]);                             // a ridosso dell'ostacolo, per quanto la macchina ci sta
+});
+
+test("§9.397 leadsTo: il campo dell'ultimo ordine non porta a un bersaglio lontano", () => {
+  const p = grid(Array(3).fill(".".repeat(30)));
+  const f = p.flowField(p.goalField(GRID * 2, GRID * 1));
+  const at = (x, y) => [x * GRID + 16, y * GRID + 16];
+  assert.equal(leadsTo(p, f, ...at(2, 1)), true);
+  assert.equal(leadsTo(p, f, ...at(5, 1)), true, "la meta si e' spostata di poco");
+  assert.equal(leadsTo(p, f, ...at(20, 1)), false);
+  assert.equal(leadsTo(p, null, ...at(2, 1)), false, "nessun campo");
+  p.cost[1 * p.gw + 2] = 1000; // sulla meta ora c'e' qualcuno: valgono le celle attorno
+  assert.equal(leadsTo(p, p.flowField(p.goalField(GRID * 2, GRID * 1)), ...at(2, 1)), true);
+});
+
+test("§9.397 roadEnded: in fondo alla strada, la meta oltre il fiume -> il punto raggiungibile piu' vicino, e l'ordine e' chiuso", () => {
+  const river = Array.from({ length: 5 }, () => "..........#.........");
+  const w = { ...fakeWorld, _stepNo: 0 };
+  const mk = (rows) => {
+    const p = grid(rows), a = {};
+    const i = { id: 0, object: "ally_warrior", x: 2 * GRID + 16, y: 2 * GRID + 16, action: 1, warwork: 4, step: 0, speed: 0, alarm: { set: (k, v) => { a[k] = v; }, get: (k) => a[k] || 0 } };
+    i.dirox = 17 * GRID + 16; i.diroy = 2 * GRID + 16;
+    i.flow_field = p.flowField(p.goalField(i.x, i.y)); // l'ordine non ha trovato strada: il campo finisce dov'e'
+    return { p, i };
+  };
+  const { p, i } = mk(river);
+  assert.equal(endOfField(p, i), true);
+  assert.equal(roadEnded(w, p, i, { x: i.dirox, y: i.diroy }), true);
+  assert.deepEqual([Math.floor(i.dirox / GRID), Math.floor(i.diroy / GRID), i.action, i.warwork], [9, 2, 1, 0], "la riva, davanti alla meta");
+  assert.equal(endOfField(p, i), false, "col campo verso la riva");
+  // senza il fiume la meta si raggiunge: l'ordine resta, col campo giusto
+  const o = mk(river.map((r) => r.replace("#", ".")));
+  assert.equal(roadEnded(w, o.p, o.i, { x: o.i.dirox, y: o.i.diroy }), false);
+  assert.equal(o.i.warwork, 4);
+  assert.equal(leadsTo(o.p, o.i.flow_field, o.i.dirox, o.i.diroy), true);
 });

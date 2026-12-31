@@ -93,12 +93,9 @@ export class Pathing {
 
   cellsOf(inst) { return this._cellsOf(inst); }
 
-  // Dopo un caricamento (snapshot.js): gli ostacoli fissi salvati o, nei
-  // salvataggi di prima, quelli della griglia dei costi (con le celle delle
-  // unita' ferme: al piu' una macchina d'assedio gira attorno a un soldato).
+  // Dopo un caricamento (snapshot.js): gli ostacoli fissi salvati
   restoreSolid(solid) {
-    if (solid) this.solid.set(solid);
-    else for (let k = 0; k < this.cost.length; k++) this.solid[k] = this.cost[k] >= 1000 ? 1 : 0;
+    this.solid.set(solid);
     this.solidVer++;
   }
 
@@ -189,7 +186,6 @@ export class Pathing {
   // non l'ha liberata. [§9.30] Prima solo le famiglie di initCost: i pali e
   // le statue (props.js), che segnano la griglia da soli, perdevano le loro
   // celle se accanto spariva un edificio, e le unita' ci andavano contro.
-  // (Nei salvataggi di prima gridMark manca: lo si deduce dalle famiglie.)
   markInstance(inst, value) {
     const s = value >= 1000 ? 1 : 0;
     for (const k of this._cellsOf(inst)) {
@@ -205,7 +201,7 @@ export class Pathing {
     const x0 = gx * GRID, y0 = gy * GRID, x1 = x0 + GRID, y1 = y0 + GRID;
     for (const o of w._nearList([x0, y0, x1, y1])) {
       if (o === inst || !o.alive) continue;
-      if (o.gridMark === undefined ? !(o.solid && HOLDERS.some((f) => w.is(o, f))) : o.gridMark !== 1) continue;
+      if (o.gridMark !== 1) continue;
       if (w.collisionRectangle(x0, y0, x1, y1, null, true, null, o)) return true;
     }
     return false;
@@ -497,8 +493,7 @@ export class Pathing {
   // [§6.2, ottimizzazione A] il flow field non si calcola piu' per tutte le
   // celle: e' il goal field stesso, e la direzione di una cella si ricava
   // quando serve (flowAt), con la stessa regola. Prima erano 47.000 celle
-  // calcolate per leggerne poche decine. I salvataggi vecchi hanno flow
-  // field di angoli (Float32Array): flowAt li legge come prima.
+  // calcolate per leggerne poche decine.
   flowField(goal) {
     return goal;
   }
@@ -509,7 +504,6 @@ export class Pathing {
     if (!this.inside(gx, gy)) return 0;
     const { gw, gh } = this;
     const k = gy * gw + gx;
-    if (!(field instanceof Int32Array)) return field[k]; // salvataggi vecchi
     const c = field[k];
     if (c === -1) return -1;
     let best = c, bi = -1;
@@ -715,6 +709,32 @@ export function scrMove(p, inst, tx, ty) {
   generateFields(p, inst, inst.goal_x, inst.goal_y);
   inst.dirox = inst.goal_x;
   inst.diroy = inst.goal_y;
+}
+
+// [§9.397, segnalazione dell'autore] Il campo che l'unita' ha porta a
+// (x, y)? Si guarda il valore delle celle attorno a quel punto (2 celle: la
+// sua puo' essere occupata): vicino alla fine del campo e' basso. Chi
+// insegue un bersaglio col campo di un altro ordine (l'ultimo eseguito,
+// quello dell'ondata) arriva in fondo a quello e li' gira su se stesso: il
+// passo verso il bersaglio lo porta nella cella accanto, il campo indietro.
+const LEADS_NEAR = 6;
+export function leadsTo(p, field, x, y) {
+  if (!(field instanceof Int32Array)) return false;
+  const gx = Math.floor(x / GRID), gy = Math.floor(y / GRID);
+  for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+    if (!p.inside(gx + dx, gy + dy)) continue;
+    const v = field[(gy + dy) * p.gw + gx + dx];
+    if (v !== -1 && v <= LEADS_NEAR) return true;
+  }
+  return false;
+}
+
+// [§9.397] La strada finisce qui: l'unita' e' in fondo al suo campo, o in
+// una zona da cui il campo non passa.
+export function endOfField(p, inst) {
+  const f = inst.flow_field, gx = Math.floor(inst.x / GRID), gy = Math.floor(inst.y / GRID);
+  if (!(f instanceof Int32Array) || !p.inside(gx, gy) || p.flowAt(f, gx, gy) !== -1) return false;
+  return f[gy * p.gw + gx] !== -1 || !p.escapeCell(f, gx, gy, 6);
 }
 
 // scr_move_flow_field [C]: direzione dalla cella (se valida), avanzamento
@@ -1000,8 +1020,7 @@ export function walkLine(p, x0, y0, x1, y1) {
 // andava dritti anche con un edificio, un albero o un fiume in mezzo, e
 // l'unita' oscillava contro l'ostacolo (decine di passi a 270/300 gradi)
 // finche' non rinunciava. Senza vista si continua sul percorso. Solo per i
-// semplici spostamenti (chi chiama lo sa); i flow field di angoli dei
-// salvataggi vecchi non sanno dire cosa e' percorribile: come prima.
+// semplici spostamenti (chi chiama lo sa); senza campo si va dritti.
 // [§9.20] La linea si guarda contro gli ostacoli fissi (clearSolid), non
 // nel campo: il campo, calcolato all'ordine e condiviso dal gruppo, ha per
 // ostacoli anche le celle delle unita' ferme in quel momento, che poi se ne
@@ -1240,6 +1259,22 @@ export function goNear(w, p, i, t) {
   generateFields(p, i, i.dirox, i.diroy);
   if (i.action !== 1) i.alarm.set(0, 5);
   i.action = 1; i.warwork = 0; i.creation = 0;
+  return true;
+}
+// [§9.397] In cammino verso (dirox, diroy), lontano, ma la strada e' finita
+// (endOfField): dalla meta non si arriva qui (un edificio da incendiare o un
+// nemico scelto oltre un fiume) e l'unita' girava su se stessa, un passo
+// verso la meta e uno indietro. Se la meta si raggiunge, il suo campo (al
+// piu' ogni ROAD_RETRY passi); se no il punto raggiungibile piu' vicino a `t`
+// (goNear), o fermi. Vero se l'ordine e' cambiato: chi chiama lo chiude.
+const ROAD_RETRY = 15;
+export function roadEnded(w, p, i, t) {
+  if (!endOfField(p, i)) return false;
+  if (p.reachable(i.x, i.y, i.dirox, i.diroy, pathEnemy(i))) {
+    if ((w._stepNo + i.id) % ROAD_RETRY === 0) generateFields(p, i, i.dirox, i.diroy);
+    return false;
+  }
+  if (!goNear(w, p, i, t)) waitHere(w, p, i);
   return true;
 }
 export const canReach = (w, i, t) => w.path.reachable(i.x, i.y, t.x, t.y, pathEnemy(i));

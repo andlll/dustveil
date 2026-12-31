@@ -586,7 +586,7 @@ export function catapultBullet(enemySide) {
     create(i) { Object.assign(i, { active: 0, time: 0, deviance: 0, godown: 0, rota: 0, startspeed: 0 }); i.speed = 5; },
     step(i) {
       i.time += 1;
-      i.deviance = i.time * i.startspeed - (i.fall ?? 0.1) * i.time * i.time; // §9.79 (0.1: sasso di un salvataggio di prima)
+      i.deviance = i.time * i.startspeed - i.fall * i.time * i.time; // §9.79
       i.depth = -i.y;
       i.rota += 15;
     },

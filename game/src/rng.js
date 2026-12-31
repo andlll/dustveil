@@ -55,8 +55,16 @@ export function freshSeed() {
 
 // gli effetti: xorshift128+ a 32 bit, seminato una volta da freshSeed
 let V = null;
+const vstate = (s) => [s | 1, (s * 2654435761) | 0, 0x6c078965, 0x5bd1e995];
+// [§9.399] fn() con vrand che riparte da `seed` (sempre la stessa sequenza);
+// poi gli effetti riprendono dalla loro (plants.js)
+export function withVrand(seed, fn) {
+  const was = V;
+  V = vstate(seed);
+  try { for (let k = 0; k < 8; k++) vrand(); return fn(); } finally { V = was; }
+}
 export function vrand() {
-  if (!V) { const s = freshSeed(); V = [s | 1, (s * 2654435761) | 0, 0x6c078965, 0x5bd1e995]; }
+  if (!V) V = vstate(freshSeed());
   let t = V[0];
   const s = V[3];
   V[0] = V[1]; V[1] = V[2]; V[2] = s;

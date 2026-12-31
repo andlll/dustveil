@@ -66,7 +66,7 @@ export const MONTAGGI = {
     // le voci: una scena per battuta
     ["lago_p", 13.765, 0.45], ["cantiere_p", 17.247, 0.55], ["campi_p", 20.549, 0.4], ["foresta_p", 24.051, 0.4],
     // il secondo strato: due terzi di battuta
-    ["urbe", 27.539, 0.35], ["miniera_p", 30.267, 0.4], ["monastero", 32.268, 0.6],
+    ["urbe_p", 27.539, 0.35], ["miniera_p", 30.267, 0.4], ["monastero", 32.268, 0.6],
     ["palude_p", 34.448, 0.617], // il buio comincia sulla battuta, a 37,65
     // il terzo: la notte
     ["nebbia_p", 41.232, 0.35], ["ponte4", 44.615, 0.3, 0.5], // la campata in piu' a 45,37 (§9.388: non si finisce)
@@ -225,6 +225,36 @@ export const SCENE = {
 
   // ------------------------------------------------ la guerra
   // la fanteria da' fuoco alle case: frecce incendiarie, e le case che bruciano rischiarano la notte
+  // [§9.395] la stessa piazza, ma ognuno fa la sua cosa: a gruppetti danno fuoco alle casse (quelle del
+  // livello 1), una squadra attraversa di corsa, la gente scappa e i nemici arrivano dalla citta' in fiamme
+  urbe_p: { room: "sk_urbs", sec: 3.2, setup(H, S) {
+    H.kill("enemy_eco");
+    const C = [["o_box1", 3925, 3285], ["o_box2", 4012, 3335], ["o_box2", 4400, 3262], ["o_box1", 4478, 3318], ["o_box2", 3985, 3640], ["o_box1", 4058, 3692]].map(([o, x, y]) => H.unit(o, x, y));
+    H.G.g.dialogochest = 1; // (niente dialogo del livello 1)
+    C.forEach((c, n) => c.alarm.set(0, 4 + n * 7)); // gli sbuffi di fumo non tutti insieme
+    // ognuno nasce al suo primo ordine, prima della ripresa: [fotogramma, cosa fa, dove]
+    const V = [];
+    const uno = (o, x, y, ...q) => { let u; q.forEach(([k, f, ...r], n) => V.push([k, () => { if (!n) u = H.unit(o, x, y); if (u.alive) f(u, ...r); }])); };
+    const fuoco = (u, n) => H.hit([u], C[n].x, C[n].y - 10), va = (u, x, y) => H.go([u], x, y), carica = (u, x, y) => H.charge([u], x, y);
+    // chi brucia le casse, e poi via
+    uno("ally_warrior", 3890, 3440, [-150, fuoco, 0]); uno("ally_warrior", 4010, 3470, [-137, fuoco, 1]); uno("ally_warrior", 4170, 3370, [-150, fuoco, 1], [34, va, 4200, 3080]);
+    uno("ally_warrior", 4240, 3180, [-88, fuoco, 2]); uno("ally_warrior", 4400, 3420, [-129, fuoco, 2], [64, va, 4465, 3435]); uno("ally_warrior", 4490, 3450, [-118, fuoco, 3], [30, va, 4540, 3440]);
+    uno("ally_warrior", 3880, 3720, [-120, fuoco, 4]); uno("ally_warrior", 3860, 3590, [-101, fuoco, 4]); uno("ally_warrior", 4180, 3780, [-142, fuoco, 5], [52, va, 4210, 3440]);
+    // due coppie vanno incontro ai nemici, una a sinistra e una a destra: tre scontri piccoli e lontani, non una mischia
+    for (const [x, y, k, X, Y] of [[4110, 3700, -150, 3900, 3120], [4215, 3740, -146, 4330, 3130], [4130, 3810, -140, 3960, 3170], [4240, 3840, -132, 4400, 3110]]) uno("ally_warrior", x, y, [k, va, X, Y]);
+    // i nemici: fra la chiesa in rovina e il tempio, fra il tempio e le case, e dalla strada a destra
+    for (const [x, y, k, X, Y] of [[3780, 2900, -60, 3880, 3200], [3700, 2840, -52, 3800, 3180], [3770, 2760, -20, 3900, 3200], [4420, 2985, -40, 4330, 3200], [4480, 2920, -30, 4400, 3180], [4440, 2830, -4, 4330, 3180]]) uno("enemy_warrior", x, y, [k, carica, X, Y]);
+    for (const [x, y, k] of [[4660, 3500, -40], [4740, 3560, -30], [4690, 3620, -14]]) uno("enemy_picchiere", x, y, [k, carica, 4470, 3390]);
+    // la gente scappa
+    for (const [x, y, k, X, Y] of [[4200, 3150, -58, 3400, 3040], [4150, 3080, -40, 3460, 2980], [4330, 3140, -84, 3440, 3010]]) uno("enemy_omino", x, y, [k, H.fuga, X, Y]);
+    const ora = (k) => {
+      for (const v of V) if (v[0] === k) v[1]();
+      for (const c of C) if (c.alive) c.life = Math.max(c.life, 20);
+    };
+    for (let k = -160; k < 0; k++) { ora(k); H.G.advance(1); }
+    S.tick = ora;
+    S.camera = H.cam2([4060, 3190, 0.98], [4120, 3215, 0.88]);
+  } },
   incendio: { room: "lvl05", sec: 3.9, setup(H, S) {
     H.clearUnits(8500, 2750, 1600); H.night(0.74);
     const C = [[8240, 2680], [8488, 2538], [8550, 2758], [8328, 2914], [8666, 2938], [8774, 2662]].map(([x, y]) => H.near("enemy_house", x, y));

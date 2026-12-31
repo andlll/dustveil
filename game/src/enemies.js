@@ -1,6 +1,6 @@
 // Nemici in mischia: enemy_warrior, enemy_picchiere, enemy_cavaliere.
 // Trascrizione di src/objects/enemy_*/ e di scr_movimento_nemici_ff,
-// scr_atk_signal, scr_find_free_spawn_enemy. Nomi originali.
+// scr_find_free_spawn_enemy. Nomi originali.
 //
 // Lo stesso codice in tre copie che si sono allontanate: le differenze
 // sono nella tabella MELEE [C, confronto evento per evento: STUDIO.md
@@ -16,7 +16,7 @@ import { hintOnce, dialogOpen } from "./hints.js";
 import { sightK, seenNear } from "./fog.js";
 import { ANIM } from "./animTables.js";
 import { pointDirection, pointDistance, lengthdirX, lengthdirY, degtorad, irandomRange } from "./gm.js";
-import { GRID, mpPotentialStep, moveFlowField, destinationBack, makeWay, waiting, waitHere, canReach, nearestReachable, chaseStuck, stuckWait, WAIT_RETRY, onFormationSlot, mayYieldTo, yieldStep, yieldClear } from "./pathing.js";
+import { GRID, mpPotentialStep, moveFlowField, leadsTo, endOfField, destinationBack, makeWay, waiting, waitHere, canReach, nearestReachable, chaseStuck, stuckWait, WAIT_RETRY, onFormationSlot, mayYieldTo, yieldStep, yieldClear } from "./pathing.js";
 import { meleeSpot, FIRE, MELEE_UNSTACK } from "./melee.js";
 import { bloodHit } from "./blood.js";
 import { complexOf, complexPoint, complexNear } from "./complex.js";
@@ -99,21 +99,6 @@ export function freeSpawnEnemy(i, w) {
   }
 }
 
-// scr_atk_signal [C]: un segnale d'attacco se il nemico colpisce fuori
-// dalla view (non piu' di uno ogni 500 px), che la minimappa disegnava come
-// ico_battle per 1,25 s (manager Draw_GUI). [§9.108] Al suo posto le zone
-// d'allarme di attackalarm.js (da qualunque colpo, per zona, finche' dura la
-// battaglia). atk_signal resta registrato per i salvataggi di prima.
-export function atkSignalObject() {
-  return {
-    create(i) { i.alarm.set(0, 75); i.alarm.set(1, 15); i.alarm.set(2, 60); i.bounce = 0; i.fade = 0; },
-    alarm0(i, w) { w.destroy(i); },
-    alarm1(i) { i.bounce = 2; },
-    alarm2(i) { i.bounce = 1; },
-    step(i) { if (i.bounce === 0) i.fade += 1 / 15; if (i.bounce === 1) i.fade -= 1 / 15; },
-  };
-}
-
 // [§9.82] Vicino alla meta (o senza un flow field proprio) i nemici vanno
 // dritti con mp_potential_step [C]; con un ostacolo fisso in mezzo (un
 // edificio, le mura, un bosco) restavano a girare contro l'ostacolo: nel
@@ -122,7 +107,7 @@ export function atkSignalObject() {
 // inversioni di marcia al minuto. Ora, con la linea chiusa, un campo verso
 // la meta (dei nemici: passa dalle loro porte), come gli alleati (§6.2 D);
 // tenuto finche' la meta non si sposta di 3 celle, al piu' 2 s.
-function chaseField(w, p, i) {
+function chaseField(w, p, i, orElse = null) {
   const gx = Math.floor(i.dirox / GRID), gy = Math.floor(i.diroy / GRID);
   let c = i.chaseFf;
   if (!c || Math.max(Math.abs(gx - c.gx), Math.abs(gy - c.gy)) > 3 || w._stepNo - c.at > 120 || c.ver !== p.solidVer) {
@@ -131,7 +116,10 @@ function chaseField(w, p, i) {
   // dalla sua cella la meta non si raggiunge (chiuso in un anello di
   // alberi, crowd.mjs "circondato"): come prima, dritto
   const ux = Math.floor(i.x / GRID), uy = Math.floor(i.y / GRID);
-  if (!p.inside(ux, uy) || c.f[uy * p.gw + ux] === -1) { mpPotentialStep(w, i, i.dirox, i.diroy, i.autospeed); return; }
+  if (!p.inside(ux, uy) || c.f[uy * p.gw + ux] === -1) {
+    if (orElse) orElse(); else mpPotentialStep(w, i, i.dirox, i.diroy, i.autospeed);
+    return;
+  }
   const own = i.flow_field;
   i.flow_field = c.f;
   moveFlowField(w, p, i);
@@ -160,12 +148,28 @@ const marchPace = (i) => (i.pace && !i.warwork ? i.pace : 1);
 // direzioni, e quando si sovrapponeva a qualcosa scivolava a destra o in
 // basso. Qui avanza dritto verso la destinazione, come farebbe il flow
 // field in campo aperto.
+// [§9.397] Chi insegue (warwork 1) col campo dell'ondata, che non porta
+// al suo bersaglio: un campo suo (chaseField). L'arciere arrivato con
+// l'ondata girava su se stesso alla meta, con un soldato in vista a 500 px.
+// Chi marcia ed e' in fondo al campo dell'ondata, ma con la sua meta oltre
+// (ruolo 31, piu' di 400 px): arrivato con l'ondata (ruolo 32), da qui va da
+// solo. Senza un campo, addosso a un albero o a un edificio: chaseField, che
+// e' quello che segue appena se ne stacca; il passo dritto ce lo riportava.
 function pushThrough(w, p, i) {
-  if (i.flow_field) { moveFlowField(w, p, i); return; }
-  i.direction = pointDirection(i.x, i.y, i.dirox, i.diroy);
-  const nx = i.x + lengthdirX(i.autospeed, i.direction), ny = i.y + lengthdirY(i.autospeed, i.direction);
-  if (w.terrainBlocks && w.terrainBlocks(i, nx, ny)) return; // [§9.97] non dentro un fiume a linee
-  w.setPos(i, nx, ny);
+  if (i.flow_field) {
+    if (i.warwork === 1 && !i.firework && !i.retreat && !leadsTo(p, i.flow_field, i.dirox, i.diroy)) { chaseField(w, p, i); return; }
+    if (i.role === 31 && !i.road && !i.pace && pointDistance(i.x, i.y, i.dirox, i.diroy) > 400 && endOfField(p, i)) i.role = 32;
+    moveFlowField(w, p, i);
+    return;
+  }
+  const straight = () => {
+    i.direction = pointDirection(i.x, i.y, i.dirox, i.diroy);
+    const nx = i.x + lengthdirX(i.autospeed, i.direction), ny = i.y + lengthdirY(i.autospeed, i.direction);
+    if (w.terrainBlocks && w.terrainBlocks(i, nx, ny)) return; // [§9.97] non dentro un fiume a linee
+    w.setPos(i, nx, ny);
+  };
+  if (!i.firework && !p.clearSolid(i.x, i.y, i.dirox, i.diroy)) chaseField(w, p, i, straight);
+  else straight();
 }
 
 // [§9.116, segnalazione dell'autore] "I nemici si accavallano e si

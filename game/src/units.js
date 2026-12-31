@@ -16,7 +16,7 @@ import { tr } from "./i18n.js";
 import { hintOnce } from "./hints.js";
 import { ANIM } from "./animTables.js";
 import { pointDirection, pointDistance, lengthdirX, lengthdirY, degtorad, irandomRange } from "./gm.js";
-import { GRID, generateFields, scrMove, moveFlowField, mpPotentialStep, arriveIfBlocked, seesGoal, armStopTimer, stopTimer, rallyRetry, onFormationSlot, destinationBack, rallyGo, snapToSlot, makeWay, waiting, waitHere, canReach, nearestReachable, moveStalled, goNear, WAIT_RETRY } from "./pathing.js";
+import { GRID, generateFields, scrMove, moveFlowField, leadsTo, roadEnded, mpPotentialStep, arriveIfBlocked, seesGoal, armStopTimer, stopTimer, rallyRetry, onFormationSlot, destinationBack, rallyGo, snapToSlot, makeWay, waiting, waitHere, canReach, nearestReachable, moveStalled, goNear, WAIT_RETRY } from "./pathing.js";
 import { meleeSpot, FIRE, MELEE_UNSTACK } from "./melee.js";
 import { lmStep, lmReady } from "./lastmile.js";
 import { bloodHit } from "./blood.js";
@@ -389,11 +389,11 @@ const INFANTRY = {
   ally_warrior: { rank: 3, life: 75, corpse: "warrior_corpse", icon: "ico_guerriero", alarm8: 3000,
                   damage: { 75: 7, 60: 7, 125: 7, 100: 7, 55: 15, 90: 4, 50: 5 }, // §9.44: 50, il lavoratore nemico
                   // il guerriero e' la versione piu' recente
-                  clickFirst: false, exactStop: false, nearRank: true, move100: true,
+                  clickFirst: false, exactStop: false, nearRank: true,
                   faceTarget: true, rally100: true, occupyAtCreate: false, globalLeft: false },
   ally_picchiere: { rank: 2, life: 60, corpse: "picchiere_corpse", icon: "ico_picchiere", alarm8: 1200,
                     damage: { 75: 3, 60: 3, 125: 3, 100: 3, 55: 5, 90: 8, 50: 5 },
-                    clickFirst: true, exactStop: true, nearRank: false, move100: false,
+                    clickFirst: true, exactStop: true, nearRank: false,
                     faceTarget: false, rally100: false, occupyAtCreate: true, globalLeft: true },
 };
 
@@ -530,7 +530,7 @@ export function infantry(name, p) {
         i.action = 6;
       }
       flowMovement(i, w, p, { nearRank: T.nearRank });
-      if (autoAttack(i, w, p, { move100: T.move100, faceTarget: T.faceTarget }) === "exit") return;
+      if (autoAttack(i, w, p, { faceTarget: T.faceTarget }) === "exit") return;
       if (!T.clickFirst) leftClick(i, w);
     },
 
@@ -729,6 +729,8 @@ function flowMovement(i, w, p, { nearRank = false, speed = 4 } = {}) {
   if (i.action === 1 && i.firework === 1 && i.targetid) {
     [i.dirox, i.diroy] = meleeSpot(w, i, i.targetid, null, FIRE);
     makeWay(w, p, i, "ally_unit"); // §9.31
+    // [§9.397] all'edificio non ci si arriva: il piu' vicino possibile
+    if (pointDistance(i.x, i.y, i.dirox, i.diroy) > 400 && roadEnded(w, p, i, i.targetid)) { i.firework = 0; i.targetid = null; return; }
     // [§9.31] sovrapposto all'edificio: dritto verso il proprio posto, fuori
     if (w.overlap(i, i.x, i.y, i.targetid)) {
       const dir = pointDirection(i.x, i.y, i.dirox, i.diroy);
@@ -902,15 +904,33 @@ export function swingVictim(w, i, v) {
   return st && (!v || w.distanceToInstance(i, v) >= 10) ? st : v;
 }
 
+// La strada verso il bersaglio (dirox, diroy): partendo e, [§9.397] ogni
+// CHASE_EVERY passi, se quella che si ha non ci porta (il bersaglio si e'
+// spostato, o l'unita' era gia' in cammino per altro, come chi si separa da
+// un compagno). Da vicino e liberi il campo non serve (flowMovement).
+const CHASE_EVERY = 15;
+function chasePath(i, w, p) {
+  if (i.action !== 1) {
+    i.alarm.set(0, 15);
+    scrMove(p, i, i.dirox, i.diroy);
+    p.free(i);
+  } else if ((w._stepNo + i.id) % CHASE_EVERY === 0 && !leadsTo(p, i.flow_field, i.dirox, i.diroy)
+      && (pointDistance(i.x, i.y, i.dirox, i.diroy) > 400 || !w.placeFreeForSlot(i, i.x, i.y))) {
+    scrMove(p, i, i.dirox, i.diroy);
+  }
+}
+
 // Step "Attacco" [C, guerriero azione 10 / cavaliere azione 12]: senza un
 // bersaglio scelto col clic destro, l'unita' attacca il nemico piu' vicino
 // se e' a meno di 10 px, ci va incontro se e' entro `comp` (700 in attacco,
 // 50 in difesa) e visibile. Restituisce "exit" dove il GML fa exit.
-// Varianti [C]: il guerriero va col flow field (scr_move) solo se il
-// nemico e' entro 100 px (move100) e, colpendo il bersaglio scelto, si gira
-// verso di lui (faceTarget).
-function autoAttack(i, w, p, { move100 = false, faceTarget = false } = {}) {
-  const near100 = (t) => !move100 || w.distanceToInstance(i, t) < 100 * iso(i.direction);
+// Variante [C]: il guerriero, colpendo il bersaglio scelto, si gira verso di
+// lui (faceTarget).
+// [§9.397, segnalazione dell'autore] L'originale calcolava la strada del
+// guerriero solo per un nemico entro 100 px: da oltre 400 seguiva il campo
+// dell'ultimo ordine, che finiva dov'era gia', e girava su se stesso. Ora
+// come cavaliere e picchiere, sempre (chasePath).
+function autoAttack(i, w, p, { faceTarget = false } = {}) {
   if (!w.exists("enemy_unit")) {
     if (i.warwork === 1 || i.warwork === 2 || i.action === 2) {
       i.action = 0; i.warwork = 0; i.speed = 0; p.occupy(i); i.target_eu = null;
@@ -956,11 +976,7 @@ function autoAttack(i, w, p, { move100 = false, faceTarget = false } = {}) {
       const n = w.nearest(i.x, i.y, "enemy_unit");
       i.dirox = n.x;
       i.diroy = n.y;
-      if (i.action !== 1) {
-        i.alarm.set(0, 15);
-        if (near100(ta)) scrMove(p, i, i.dirox, i.diroy);
-        p.free(i);
-      }
+      chasePath(i, w, p);
       i.action = 1;
       i.warwork = 1;
     }
@@ -1004,7 +1020,7 @@ function autoAttack(i, w, p, { move100 = false, faceTarget = false } = {}) {
     if (i.target_eu && (i.warwork === 0 || i.warwork === 1)) {
       i.dirox = i.target_eu.x;
       i.diroy = i.target_eu.y;
-      if (i.action !== 1) { i.alarm.set(0, 15); if (near100(i.target_eu)) scrMove(p, i, i.dirox, i.diroy); p.free(i); }
+      chasePath(i, w, p);
       i.action = 1;
       i.warwork = 1;
     }

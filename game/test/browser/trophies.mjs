@@ -138,8 +138,8 @@ if (part("trucchi")) {
   check("una morte per parte", a.soldiers === 1 && a.lost === 1 && a.kills === 1, a);
   await page.goto(`${base}/index.html?room=lvl02&nostart=1&load=slot`);
   await page.waitForFunction(() => window.__game && window.__game.ready, null, { timeout: 120000 });
-  const b = await page.evaluate(() => ({ soldiers: window.__game.g.tr.soldiers, part: window.__game.g.tr.part, kills: window.__game.trophies.p.stat.kills }));
-  check("caricata: i contatori della partita e i totali", b.soldiers === 1 && b.part === 0 && b.kills === 1, b);
+  const b = await page.evaluate(() => ({ soldiers: window.__game.g.tr.soldiers, kills: window.__game.trophies.p.stat.kills }));
+  check("caricata: i contatori della partita e i totali", b.soldiers === 1 && b.kills === 1, b);
   const key = (k, up) => page.keyboard[up ? "up" : "down"](k);
   await page.evaluate(() => { window.__game.input.inside = true; });
   const food = await page.evaluate(() => window.__game.g.food);

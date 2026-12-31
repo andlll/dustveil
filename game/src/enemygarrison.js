@@ -56,7 +56,6 @@ export function garrisonCreate(i, w) {
 // sinistra secondo il bersaglio). true se ha tirato.
 export function garrisonShoot(i, w, every, alarm) {
   const G = ENEMY_GARRISON[i.object];
-  if (i.npresidio === undefined) garrisonCreate(i, w); // salvataggio di prima
   if (i.arm !== 1 || i.npresidio <= 0 || i.watch) return false;
   const a = towerTarget(w, i, "ally_unit", 600);
   if (!a) return false;
@@ -88,7 +87,6 @@ const incoming = (w, b) => { let n = 0; for (const e of w.all("enemy_arciere")) 
 export function garrisonAI(i, w) {
   if (w.room === "menu" || i.watch || (w._stepNo + i.id) % CHECK !== 0) return;
   const G = ENEMY_GARRISON[i.object];
-  if (i.npresidio === undefined) garrisonCreate(i, w);
   const threat = w.nearWithin(i, "ally_unit", THREAT, THREAT);
   if (threat) i.calmSince = w._stepNo;
   if (i.life < LOW * i.slife) { while (i.npresidio > 0) garrisonSendOut(i, w); return; }
