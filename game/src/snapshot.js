@@ -15,10 +15,8 @@
 
 import { Alarms } from "./alarms.js";
 import { encodeGraph, decodeGraph, SAVE_VERSION } from "./save.js";
-import { ZOOM_MAX } from "./camera.js";
 import { simRngState, simRngRestore } from "./rng.js"; // §9.152
 import { isUiObject, indexNames } from "./world.js"; // §9.152
-import { RETIRED_OBJECTS } from "./mapfile.js"; // §9.310
 
 const isInstance = (o) => typeof o.object === "string" && typeof o.id === "number" && o.alarm instanceof Alarms;
 const OPTS = { isInstance, skipInstanceKeys: ["parents", "cells", "_qs", "steerField", "chaseFf", "lmc", "_far", "_bb", "_tStep", "_tSum", "_trk", "_slot", "edgeT"], classes: { Alarms }, roundKeys: ["parts"] };
@@ -75,7 +73,7 @@ export const SELECTION_KEYS = ["selected", "dcAt", "assi", "_mouseOver", // (e i
                                "alLife", "_fogStamp"]; // §9.155: gli allarmi della minimappa e la nebbia di chi guarda
 // i campi delle istanze che tengono stato grafico (particelle di fuoco ed
 // erba, righe del grano): diversi con le opzioni grafiche di chi guarda
-const VISUAL_KEYS = ["fire_ps", "fire_emitter", "fire_part", "grass_rows", "grass_system", "grass_system_black",
+const VISUAL_KEYS = ["fire_ps", "fire_emitter", "fire_part", "grass_rows", "grass_system",
                      "grass_emitter", "crop_rows", "skRain", "skRainPs",
                      "leafHit"]; // §9.155: le foglie del colpo, solo sugli alberi sullo schermo di chi guarda
 const HASH_OPTS = { ...OPTS, skipInstanceKeys: [...OPTS.skipInstanceKeys, "hover", "hov", ...VISUAL_KEYS, ...SELECTION_KEYS] };
@@ -114,18 +112,16 @@ export function restoreGame(data, { world, g, manager, path, fog, cam }) {
       if (!def) throw new Error("oggetto sconosciuto nel salvataggio: " + o.object);
       o.parents = def.parents;
       o.cells = null;
-      o.ui = isUiObject(o.object, def.parents); // §9.152 (anche i salvataggi di prima)
+      o.ui = isUiObject(o.object, def.parents); // §9.152
     },
   });
   for (const k of Object.keys(g)) delete g[k];
   Object.assign(g, s.g);
-  // [§9.310] le montagne e i fiumi dipinti dei salvataggi di prima: i loro
-  // sprite non ci sono piu' (la room ha ora quelli del generatore)
-  world.instances = s.instances.filter((i) => !RETIRED_OBJECTS.has(i.object));
+  world.instances = s.instances;
   world.nextId = s.nextId;
-  world.fxNextId = s.fxNextId ?? Math.min(-1, ...s.instances.map((i) => i.id - 1)); // §9.152
-  world._stepNo = s.stepNo || 0;
-  simRngRestore(s.rng ?? null); // §9.152 (i salvataggi di prima: senza)
+  world.fxNextId = s.fxNextId; // §9.152
+  world._stepNo = s.stepNo;
+  simRngRestore(s.rng); // §9.152
   world.byName = new Map();
   world.grid = new Map();
   for (const i of world.instances) {
@@ -142,20 +138,19 @@ export function restoreGame(data, { world, g, manager, path, fog, cam }) {
   manager.al = s.manager.al;
   manager.fogalpha = s.manager.fogalpha;
   manager.rain = s.manager.rain;
-  if (s.manager.dayLen) manager.dayLen = s.manager.dayLen; // §9.143 (non nei salvataggi di prima: music.js se la cava)
-  world.overcast = s.manager.overcast; // §9.92 (undefined nei salvataggi di prima: overcastStep lo rimette)
-  manager.endlessNight();
+  manager.dayLen = s.manager.dayLen; // §9.143
+  world.overcast = s.manager.overcast; // §9.92
   world.twilight = manager.twilight(); // §9.88: la visuale del crepuscolo gia' al primo disegno
   path.cost.set(s.path.cost);
   path.enemyBlock.set(s.path.enemyBlock);
-  if (s.path.enemyPass) path.enemyPass.set(s.path.enemyPass); else path.enemyPass.fill(0); // §9.75; i salvataggi di prima non l'hanno
-  path.restoreSolid(s.path.solid); // i salvataggi di prima non l'hanno
+  path.enemyPass.set(s.path.enemyPass); // §9.75
+  path.restoreSolid(s.path.solid);
   fog.explored.set(s.fog.explored);
   const P = world.particles;
   P.systems = s.particles.systems;
   P.seq = s.particles.seq;
   P.count = P.systems.reduce((n, ps) => n + ps.parts.length, 0);
-  cam.scaleview = Math.min(ZOOM_MAX, s.cam.scaleview); // i salvataggi di quando si arrivava a 2,0
+  cam.scaleview = s.cam.scaleview;
   cam.centerFirst = false; // §9.107: la view salvata, cosi' com'era
   cam.zoomTarget = null; // §9.83: uno zoom in corso al caricamento si ferma
   cam.x = s.cam.x;

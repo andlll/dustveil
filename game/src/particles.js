@@ -43,8 +43,8 @@ const SHAPES = { flare: "__pt_flare", line: "__pt_line", pixel: "__pt_pixel", ri
 const TAU = Math.PI * 2, DEG = Math.PI / 180;
 // [§9.90] Il vento (Particles.wind, 0-1, ambience.js) sulle piante: i tipi
 // con l'orientamento che oscilla (wiggle) e non relativo alla direzione, cioe'
-// erba, spighe, fiori, germogli (nessun altro tipo oscilla cosi'; anche nei
-// salvataggi di prima). Col vento massimo l'oscillazione e' SWAY_AMP volte
+// erba, spighe, fiori, germogli (nessun altro tipo oscilla cosi'). Col vento
+// massimo l'oscillazione e' SWAY_AMP volte
 // piu' ampia e SWAY_RATE volte piu' rapida, e le piante si piegano verso
 // ovest (dove va il vento) di SWAY_LEAN volte l'ampiezza. Con wind 0 come
 // prima. [§9.94, richiesta dell'autore] col vento forte era troppo e

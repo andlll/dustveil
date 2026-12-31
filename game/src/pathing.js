@@ -93,12 +93,9 @@ export class Pathing {
 
   cellsOf(inst) { return this._cellsOf(inst); }
 
-  // Dopo un caricamento (snapshot.js): gli ostacoli fissi salvati o, nei
-  // salvataggi di prima, quelli della griglia dei costi (con le celle delle
-  // unita' ferme: al piu' una macchina d'assedio gira attorno a un soldato).
+  // Dopo un caricamento (snapshot.js): gli ostacoli fissi salvati
   restoreSolid(solid) {
-    if (solid) this.solid.set(solid);
-    else for (let k = 0; k < this.cost.length; k++) this.solid[k] = this.cost[k] >= 1000 ? 1 : 0;
+    this.solid.set(solid);
     this.solidVer++;
   }
 
@@ -189,7 +186,6 @@ export class Pathing {
   // non l'ha liberata. [§9.30] Prima solo le famiglie di initCost: i pali e
   // le statue (props.js), che segnano la griglia da soli, perdevano le loro
   // celle se accanto spariva un edificio, e le unita' ci andavano contro.
-  // (Nei salvataggi di prima gridMark manca: lo si deduce dalle famiglie.)
   markInstance(inst, value) {
     const s = value >= 1000 ? 1 : 0;
     for (const k of this._cellsOf(inst)) {
@@ -205,7 +201,7 @@ export class Pathing {
     const x0 = gx * GRID, y0 = gy * GRID, x1 = x0 + GRID, y1 = y0 + GRID;
     for (const o of w._nearList([x0, y0, x1, y1])) {
       if (o === inst || !o.alive) continue;
-      if (o.gridMark === undefined ? !(o.solid && HOLDERS.some((f) => w.is(o, f))) : o.gridMark !== 1) continue;
+      if (o.gridMark !== 1) continue;
       if (w.collisionRectangle(x0, y0, x1, y1, null, true, null, o)) return true;
     }
     return false;
@@ -497,8 +493,7 @@ export class Pathing {
   // [§6.2, ottimizzazione A] il flow field non si calcola piu' per tutte le
   // celle: e' il goal field stesso, e la direzione di una cella si ricava
   // quando serve (flowAt), con la stessa regola. Prima erano 47.000 celle
-  // calcolate per leggerne poche decine. I salvataggi vecchi hanno flow
-  // field di angoli (Float32Array): flowAt li legge come prima.
+  // calcolate per leggerne poche decine.
   flowField(goal) {
     return goal;
   }
@@ -509,7 +504,6 @@ export class Pathing {
     if (!this.inside(gx, gy)) return 0;
     const { gw, gh } = this;
     const k = gy * gw + gx;
-    if (!(field instanceof Int32Array)) return field[k]; // salvataggi vecchi
     const c = field[k];
     if (c === -1) return -1;
     let best = c, bi = -1;
@@ -1026,8 +1020,7 @@ export function walkLine(p, x0, y0, x1, y1) {
 // andava dritti anche con un edificio, un albero o un fiume in mezzo, e
 // l'unita' oscillava contro l'ostacolo (decine di passi a 270/300 gradi)
 // finche' non rinunciava. Senza vista si continua sul percorso. Solo per i
-// semplici spostamenti (chi chiama lo sa); i flow field di angoli dei
-// salvataggi vecchi non sanno dire cosa e' percorribile: come prima.
+// semplici spostamenti (chi chiama lo sa); senza campo si va dritti.
 // [§9.20] La linea si guarda contro gli ostacoli fissi (clearSolid), non
 // nel campo: il campo, calcolato all'ordine e condiviso dal gruppo, ha per
 // ostacoli anche le celle delle unita' ferme in quel momento, che poi se ne

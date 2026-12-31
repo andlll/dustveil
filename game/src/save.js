@@ -61,8 +61,13 @@ export function verify(signed) {
   return checksumOf(JSON.stringify(data)) === _checksum ? data : null;
 }
 
+// [§9.398] I salvataggi delle versioni di prima della pubblicazione non si
+// leggono: niente ripieghi per i campi che non avevano. Li riconosce la
+// mancanza dell'ultimo campo aggiunto (g.tr, §9.371). Quando il formato
+// cambiera' dopo la pubblicazione: SAVE_VERSION.
 export function isValidSave(data) {
-  return !!data && data.game === GAME && data.v === SAVE_VERSION && typeof data.room === "string" && !!data.state;
+  return !!data && data.game === GAME && data.v === SAVE_VERSION && typeof data.room === "string"
+    && !!(data.state && data.state.g && data.state.g.tr);
 }
 
 // ------------------------------------------------------- array tipizzati
@@ -299,9 +304,7 @@ export async function gunzipBase64(b64) {
 // dello slot (gzip in byte, senza base64) va in IndexedDB, che ha uno spazio
 // molto piu' grande; in localStorage resta solo l'intestazione (room, data)
 // che il menu legge senza aspettare. Senza IndexedDB (alcune finestre
-// private) si torna a localStorage come prima. I salvataggi vecchi, tutti in
-// localStorage, si leggono ancora; il primo salvataggio nuovo della stessa
-// room li toglie (e libera lo spazio).
+// private) si torna a localStorage come prima.
 
 // uno slot per room: "535.save.match", "535.save.lvl01", ...
 const slotKey = (room) => "535.save." + room;
@@ -362,9 +365,9 @@ export async function saveSlot(data) {
       st(HEAD).put(head, data.room);
     });
     heads.set(data.room, head);
-    // in localStorage solo l'intestazione: prima si toglie lo slot vecchio
-    // (che puo' essere grande), poi la si scrive; se non c'e' posto basta
-    // quella in IndexedDB
+    // in localStorage solo l'intestazione: prima si toglie quello che c'era
+    // (un corpo scritto quando IndexedDB mancava), poi la si scrive; se non
+    // c'e' posto basta quella in IndexedDB
     lsRemove(slotKey(data.room));
     try { localStorage.setItem(slotKey(data.room), JSON.stringify({ ...head, idb: 1 })); } catch (e) { /* va bene lo stesso */ }
     return gz ? gz.length : json.length;
@@ -398,8 +401,8 @@ export async function loadSlot(room) {
   try {
     const raw = lsGet(slotKey(room));
     const e = raw ? JSON.parse(raw) : null;
-    // nello slot di localStorage c'e' il corpo (salvataggi vecchi, o senza
-    // IndexedDB): quello; se no IndexedDB
+    // nello slot di localStorage c'e' il corpo (scritto senza IndexedDB):
+    // quello; se no IndexedDB
     if (e && (e.gz || e.json)) return parseSave(e.gz ? await gunzipBase64(e.gz) : e.json);
     const b = await idb([BODY], "readonly", (st) => st(BODY).get(room));
     if (!b) return null;
@@ -443,7 +446,7 @@ export async function takePending() {
 // ".dvgame" (Dust Veil): lo stesso JSON firmato, compresso con gzip (una
 // partita della schermaglia sono ~6 MB di JSON). Senza CompressionStream
 // resta in chiaro, con la stessa estensione. Il caricamento accetta i due
-// casi (i primi due byte del gzip) e anche i ".json" di prima. [§9.135]
+// casi (i primi due byte del gzip). [§9.135]
 // In piu' i byte mescolati (packFile), cosi' che non si apra come archivio.
 export const SAVE_EXT = ".dvgame";
 function fileName(room) {
@@ -495,8 +498,8 @@ export function packFile(bytes) {
   return out;
 }
 const isGzip = (b) => b[0] === 0x1f && b[1] === 0x8b;
-// il testo del file: ".dvgame" mescolato (DVG1), gzip (1f 8b all'inizio) o
-// JSON in chiaro (i ".json" di prima)
+// il testo del file: ".dvgame" mescolato (DVG1), o la mappa dell'editor
+// (mapstore.js): gzip (1f 8b all'inizio), JSON senza CompressionStream
 export async function bytesText(buf) {
   if (DVG_MAGIC.every((v, k) => buf[k] === v)) buf = scramble(buf.subarray(4));
   return isGzip(buf) ? gunzipBytes(buf) : new TextDecoder().decode(buf);
@@ -509,7 +512,7 @@ export function openFile() {
   return new Promise((resolve) => {
     const input = document.createElement("input");
     input.type = "file";
-    input.accept = SAVE_EXT + ",.json";
+    input.accept = SAVE_EXT;
     input.style.cssText = "position:fixed;left:-9999px;top:-9999px;";
     document.body.appendChild(input);
     input.onchange = async () => {

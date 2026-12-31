@@ -21567,3 +21567,27 @@ passo verso A, il campo la riporta indietro, e cosi' via: gira su se stessa. Cer
 *Prove*: `spin.mjs` nuova (nella CI): col gioco di prima fallisce in 10 casi, ora passa. `pathing.test.mjs`: due
 prove nuove, 278 in tutto. Passano le prove nel browser di combattimento, ordini, lavoratori, presidio, livelli 4-9,
 CPU, salvataggi, `pvp`, `netfake`, `replay` e `determinism`.
+
+
+### 9.398 Salvataggi: via i ripieghi per quelli delle versioni di prima
+
+*L'autore: "Sui salvataggi: fai conto che il gioco non e' neanche stato pubblicato per cui se ci sono cose Legacy che
+occupano inutilmente spazio togliamole pure".*
+
+- *Tolto*: tutto quello che serviva solo a leggere salvataggi vecchi. Campi mancanti in `snapshot.js` (numeri casuali,
+  ostacoli, varchi nemici, durata del giorno, zoom fino a 2,0, montagne e fiumi dipinti), flow field di angoli e
+  `gridMark` assente (`pathing.js`), pioggia e campi di grano di prima (`effects.js`, con le 1700 spighe bruciate),
+  `atk_signal`, `endlessNight`, il presidio e il sasso senza i loro campi, le partite senza contatori dei trofei
+  (`part`), i file `.json`.
+- *Riconoscerli*: un salvataggio senza `g.tr` (di prima di §9.371, 25/12/2026) non e' valido: "Not a valid save file" e
+  il livello comincia da capo. `SAVE_VERSION` resta 1: quelli della 0.2631, online ora, si leggono ancora.
+- *Restano*: `localStorage` al posto di IndexedDB (serve dove il browser non lo da', non e' un formato vecchio); la
+  lettura delle mappe dell'editor della versione 1 (sono mappe, non partite).
+- *Il peso dei file* non e' roba vecchia: sono erba, grano, fiori e particelle, salvati uno per uno. Senza, compressi:
+  match da 622 a 47 KB, livello 5 da 1237 a 274, Urbs da 1672 a 89, livello 8 da 654 a 353. Per ora com'erano: si
+  potrebbero rifare al caricamento invece di salvarli, decide l'autore.
+
+*Prove*: la stessa partita, prima e dopo, su 13 mappe per 1800 passi: impronte identiche. Dieci salvataggi della 0.2631
+aperti dalla versione nuova: stato identico; gli stessi senza `g.tr`: rifiutati, con l'avviso. `saves.mjs` su 13
+mappe, `trophies`, `skcustom`, `burn`, `alarms`, `garrison`, `enemygarrison`, `catapults`, `enemyfields`, `ripples`,
+`ambience`, `replay`, `spin`. `npm test`: 278.

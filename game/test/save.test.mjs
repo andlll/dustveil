@@ -62,13 +62,16 @@ test("funzioni e classi sconosciute fanno fallire il salvataggio", () => {
 });
 
 test("checksum: un numero cambiato a mano scarta il salvataggio", () => {
-  const data = { game: "535", v: SAVE_VERSION, room: "match", date: 1, state: { g: { gold: 50 } } };
+  const data = { game: "535", v: SAVE_VERSION, room: "match", date: 1, state: { g: { gold: 50, tr: {} } } };
   const text = JSON.stringify(sign(data));
   assert.deepEqual(parseSave(text), data);
   assert.equal(parseSave(text.replace('"gold":50', '"gold":5000')), null);
   assert.equal(parseSave("non json"), null);
   assert.equal(verify({ a: 1 }), null);
   assert.equal(parseSave(JSON.stringify(sign({ ...data, game: "nimbus" }))), null);
+  // [§9.398] di prima della pubblicazione: senza i contatori dei trofei (§9.371), o di un altro formato
+  assert.equal(parseSave(JSON.stringify(sign({ ...data, state: { g: { gold: 50 } } }))), null);
+  assert.equal(parseSave(JSON.stringify(sign({ ...data, v: SAVE_VERSION + 1 }))), null);
 });
 
 test("gzip + base64", async () => {
@@ -78,10 +81,10 @@ test("gzip + base64", async () => {
   assert.equal(await gunzipBase64(z), s);
 });
 
-// [§9.135] il file ".dvgame": gzip mescolato con l'intestazione "DVG1"; si
-// leggono anche il gzip semplice e il JSON in chiaro dei file di prima
-test("file .dvgame: mescolato, non gzip, e si rilegge; anche i formati di prima", async () => {
-  const json = JSON.stringify(sign({ game: "535", v: SAVE_VERSION, room: "match", state: { a: [1, 2, 3], s: "x".repeat(5000) } }));
+// [§9.135] il file ".dvgame": gzip mescolato con l'intestazione "DVG1"; il gzip
+// semplice e il JSON in chiaro sono le mappe dell'editor (mapstore.js)
+test("file .dvgame: mescolato, non gzip, e si rilegge; il gzip e il JSON delle mappe", async () => {
+  const json = JSON.stringify(sign({ game: "535", v: SAVE_VERSION, room: "match", state: { g: { tr: {} }, a: [1, 2, 3], s: "x".repeat(5000) } }));
   const gz = await gzipBytes(json);
   const file = packFile(gz);
   assert.deepEqual([...file.subarray(0, 4)], [0x44, 0x56, 0x47, 0x31]);

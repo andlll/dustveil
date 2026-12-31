@@ -85,8 +85,7 @@ function rainFollow(w, P_, ps, em) {
 // smesso di piovere scende a 0 negli stessi 5 s, e solo dopo il cielo si
 // rasserena. Le gocce gia' in aria finiscono di cadere (il sistema si toglie
 // quando e' vuoto; prima spariva di colpo). Restituisce il sistema, o null
-// quando e' finito (manager.rain). Il livello si salva col sistema; i
-// salvataggi di prima (flusso automatico) ripartono a pioggia piena.
+// quando e' finito (manager.rain). Il livello si salva col sistema.
 // [§9.92, richiesta dell'autore] I fuochi li spegne (manager alarm 2) solo
 // con ps.level ad almeno RAIN_PUT_OUT: ~2,5 s dopo le prime gocce, fino a
 // ~2,5 s dopo che hanno cominciato a calare. Il livello non dipende dalle
@@ -97,7 +96,6 @@ export const RAIN_PUT_OUT = 0.5;
 export function rainStep(w, ps) {
   if (!ps || !ps.alive) return null;
   const P_ = P(w), em = ps.emitters[0];
-  if (ps.level === undefined) { ps.level = 1; if (em) { em.full = em.n; em.n = 0; } }
   const up = w.g.raining === 1 && w.overcast === 1;
   ps.level = Math.max(0, Math.min(1, ps.level + (up ? 1 : -1) / RAIN_RAMP));
   if (ps.level === 0 && w.g.raining !== 1) {
@@ -825,16 +823,8 @@ export function decorCreate(i, w) {
 
 // campo Create [C]: 700 spighe nel rombo del campo (part_crop, alpha
 // 0,3-0,7, depth -1); ora a righe, cropRows qui sotto (§8.16)
-// campo Step, quando prende fuoco [C]: le spighe spariscono, 1700 spighe
-// bruciate che svaniscono in 700-800 passi, sprite "campo_maggese"
-const SPIGA_BRUCIATA = partType({ sprite: "part_crop", size: [0.2, 0.35, 0, 0], colour: { list: [c.black, c.black, c.gray] },
-                                  orientation: [-15, 15, 0, 4, false], alpha: [0.7, 0], life: [700, 800] });
-
-function diamond(w, ps, i, t, n) {
-  const em = P(w).emitterCreate(ps);
-  P(w).region(em, i.x - 145, i.x + 145, i.y - 90, i.y + 90, "diamond", "linear");
-  P(w).burst(ps, em, t, n);
-}
+// campo Step, quando prende fuoco [C]: 1700 spighe bruciate che svaniscono
+// in 700-800 passi (ora quelle delle righe, campoStep), sprite "campo_maggese"
 
 // [Richiesta dell'autore, §8.16] Il grano a righe. Prima 700 spighe sparse
 // nel rombo, semitrasparenti, tutte in un sistema a depth -1: sotto ogni
@@ -881,11 +871,6 @@ const SPIGA_RIGA_BRUCIATA = partType({ sprite: "spiga", size: [0.7, 1, 0, 0], or
 export function campoStep(i, w) {
   if (i.onfire === 1 && i.firestarted === 0) {
     i.sprite_index = "campo_maggese";
-    if (i.grass_system) { // i salvataggi di prima delle righe: come l'originale
-      P(w).systemDestroy(i.grass_system);
-      i.grass_system_black = P(w).systemCreate(-1, "grass");
-      diamond(w, i.grass_system_black, i, SPIGA_BRUCIATA, 1700);
-    }
     for (const ps of i.crop_rows || []) {
       P(w).wake(ps); // §9.373
       for (const q of ps.parts) {
@@ -900,9 +885,7 @@ export function campoStep(i, w) {
 }
 
 export function campoDestroy(i, w) {
-  P(w).systemDestroy(i.grass_system);
   for (const ps of i.crop_rows || []) P(w).systemDestroy(ps);
-  P(w).systemDestroy(i.grass_system_black);
   fireStop(i, w);
 }
 

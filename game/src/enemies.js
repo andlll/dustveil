@@ -1,6 +1,6 @@
 // Nemici in mischia: enemy_warrior, enemy_picchiere, enemy_cavaliere.
 // Trascrizione di src/objects/enemy_*/ e di scr_movimento_nemici_ff,
-// scr_atk_signal, scr_find_free_spawn_enemy. Nomi originali.
+// scr_find_free_spawn_enemy. Nomi originali.
 //
 // Lo stesso codice in tre copie che si sono allontanate: le differenze
 // sono nella tabella MELEE [C, confronto evento per evento: STUDIO.md
@@ -97,21 +97,6 @@ export function freeSpawnEnemy(i, w) {
     if (inside() && w.placeFree(i, gx * G, gy * G)) { w.setPos(i, gx * G, gy * G); return; }
     if (done >= stepLen) { done = 0; dir = (dir + 1) % 4; changes++; if (changes % 2 === 0) stepLen++; }
   }
-}
-
-// scr_atk_signal [C]: un segnale d'attacco se il nemico colpisce fuori
-// dalla view (non piu' di uno ogni 500 px), che la minimappa disegnava come
-// ico_battle per 1,25 s (manager Draw_GUI). [§9.108] Al suo posto le zone
-// d'allarme di attackalarm.js (da qualunque colpo, per zona, finche' dura la
-// battaglia). atk_signal resta registrato per i salvataggi di prima.
-export function atkSignalObject() {
-  return {
-    create(i) { i.alarm.set(0, 75); i.alarm.set(1, 15); i.alarm.set(2, 60); i.bounce = 0; i.fade = 0; },
-    alarm0(i, w) { w.destroy(i); },
-    alarm1(i) { i.bounce = 2; },
-    alarm2(i) { i.bounce = 1; },
-    step(i) { if (i.bounce === 0) i.fade += 1 / 15; if (i.bounce === 1) i.fade -= 1 / 15; },
-  };
 }
 
 // [§9.82] Vicino alla meta (o senza un flow field proprio) i nemici vanno
